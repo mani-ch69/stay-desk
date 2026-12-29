@@ -46,7 +46,8 @@ private fun isNetworkConnected(context: android.content.Context): Boolean {
 @Composable
 fun SecuritySettingsScreen(
     onBackClick: () -> Unit,
-    onAppLockClick: (() -> Unit)? = null
+    onAppLockClick: (() -> Unit)? = null,
+    showBackupReset: Boolean = true
 ) {
     val context = LocalContext.current
     val securityManager = remember { com.example.staydesk.utils.SecurityManager(context) }
@@ -63,10 +64,10 @@ fun SecuritySettingsScreen(
         if (onAppLockClick != null) {
             item {
                 Text(
-                    text = "App Security",
+                    text = "Security",
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
-                    color = Color.Gray,
+                    color = StayDeskGlass.TextMuted,
                     modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 2.dp)
                 )
                 Card(
@@ -89,12 +90,13 @@ fun SecuritySettingsScreen(
                 }
             }
         }
+        if (showBackupReset) {
         item {
             Text(
                 text = "Backup & Reset Data",
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
-                color = Color.Gray,
+                color = StayDeskGlass.TextMuted,
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 2.dp)
             )
             Card(
@@ -180,7 +182,7 @@ fun SecuritySettingsScreen(
                             }
                         }
                     )
-                    HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray.copy(alpha = 0.4f))
+                    HorizontalDivider(thickness = 0.5.dp, color = StayDeskGlass.SubtleBorderColor)
                     SettingsMenuItem(
                         title = "Reset Data",
                         subtitle = "Permanently clear bookings and reset app records",
@@ -190,6 +192,7 @@ fun SecuritySettingsScreen(
                     )
                 }
             }
+        }
         }
     }
 

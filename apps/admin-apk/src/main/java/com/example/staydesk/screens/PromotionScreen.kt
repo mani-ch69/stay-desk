@@ -67,7 +67,7 @@ fun PromotionScreen() {
                     text = "Promotion",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF0F172A)
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
                 Text(
                     text = "Open your social media tools and manage your hotel promotions.",
@@ -118,7 +118,7 @@ fun PromotionScreen() {
                             text = "Meta Business Suite",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                         )
                     }
                 }
@@ -126,7 +126,7 @@ fun PromotionScreen() {
                 Text(
                     text = "Manage your hotel’s Facebook and Instagram presence, messages, posts, and promotions from Meta Business Suite.",
                     fontSize = 13.sp,
-                    color = Color(0xFF334155),
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary,
                     lineHeight = 19.sp
                 )
 
@@ -201,7 +201,7 @@ fun PromotionScreen() {
                             text = "Google Business Profile",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                         )
                     }
                 }

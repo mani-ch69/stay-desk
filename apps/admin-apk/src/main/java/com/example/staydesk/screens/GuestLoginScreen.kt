@@ -57,7 +57,7 @@ fun GuestLoginScreen(
             text = businessDetails.hotelName,
             fontSize = 24.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = Color.Black
+            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
         )
         
         Text(
@@ -83,7 +83,7 @@ fun GuestLoginScreen(
                 Spacer(Modifier.width(16.dp))
                 Column {
                     Text("ROOM NUMBER", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
-                    Text(roomNumber, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.Black)
+                    Text(roomNumber, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                 }
             }
         }

@@ -204,6 +204,19 @@ object BookingRepository {
                 }.getOrNull()
             }
 
+            val paymentTransactions = child.child("paymentTransactions").children.mapNotNull { txSnap ->
+                runCatching {
+                    val amt = readDoubleFlexible(txSnap.child("amount"), 0.0)
+                    if (amt <= 0.0) return@mapNotNull null
+                    com.example.staydesk.data.model.PaymentTransaction(
+                        id = txSnap.child("id").getValue(String::class.java) ?: (txSnap.key ?: java.util.UUID.randomUUID().toString()),
+                        amount = amt,
+                        mode = txSnap.child("mode").getValue(String::class.java)?.ifBlank { "Cash" } ?: "Cash",
+                        timestamp = readLongFlexible(txSnap.child("timestamp"), System.currentTimeMillis())
+                    )
+                }.getOrNull()
+            }
+
             val rawStatus = child.child("status").getValue(String::class.java) ?: "BOOKED"
             val status = parseStatus(rawStatus)
             val bookingSource = child.child("bookingSource").getValue(String::class.java)?.ifBlank { "" }
@@ -273,6 +286,7 @@ object BookingRepository {
                 receivedBy = child.child("receivedBy").getValue(String::class.java) ?: "",
                 paymentType = child.child("paymentType").getValue(String::class.java) ?: "Advance",
                 paymentDate = paymentDate,
+                paymentTransactions = paymentTransactions,
                 extraServices = extraServices,
                 timestamp = timestamp,
                 externalUid = externalUid,

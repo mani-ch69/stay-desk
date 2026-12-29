@@ -47,7 +47,7 @@ fun VatTaxChargesScreen() {
                             text = "VAT/Tax/Charges",
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1E293B)
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                         )
                         Text(
                             text = "Manage GST slabs, GSTIN, and service charges for ${details.hotelName.ifBlank { "your property" }}.",
@@ -74,14 +74,14 @@ fun VatTaxChargesScreen() {
                     border = StayDeskGlass.cardBorder()
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("GST Registration", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
+                        Text("GST Registration", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                         Text(
                             text = if (details.gstNumber.isNotBlank()) "GSTIN: ${details.gstNumber}" else "GSTIN not configured yet",
                             fontSize = 13.sp,
                             color = if (details.gstNumber.isNotBlank()) Color(0xFF16A34A) else Color.Gray
                         )
                         HorizontalDivider(thickness = 0.5.dp, color = Color(0xFFE2E8F0))
-                        Text("Progressive GST Rates", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
+                        Text("Progressive GST Rates", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                         Row(modifier = Modifier.fillMaxWidth()) {
                             Text("Room Tariff Range", modifier = Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
                             Text("GST %", modifier = Modifier.weight(0.5f), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Gray)

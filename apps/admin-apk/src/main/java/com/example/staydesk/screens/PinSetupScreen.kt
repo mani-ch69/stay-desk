@@ -80,7 +80,7 @@ fun PinSetupScreen(
                         "Set Security PIN",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Black,
-                        color = Color(0xFF0F172A)
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
 
                     Spacer(Modifier.height(6.dp))
@@ -88,7 +88,7 @@ fun PinSetupScreen(
                     Text(
                         "Create a 6-digit MPIN for instant and secure app lock",
                         fontSize = 13.sp,
-                        color = Color(0xFF1E293B),
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                     )
@@ -142,7 +142,7 @@ fun PinSetupScreen(
                                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.9f))
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
-                                            Text(text = num, color = Color.Black, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                                            Text(text = num, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Black)
                                         }
                                     }
                                 }
@@ -163,12 +163,12 @@ fun PinSetupScreen(
                                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.9f))
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text(text = "0", color = Color.Black, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                                    Text(text = "0", color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Black)
                                 }
                             }
                             Box(modifier = Modifier.weight(1f).height(50.dp), contentAlignment = Alignment.Center) {
                                 IconButton(onClick = { if (pin.isNotEmpty()) pin = pin.dropLast(1) }) {
-                                    Icon(Icons.AutoMirrored.Filled.Backspace, null, tint = Color.Black, modifier = Modifier.size(24.dp))
+                                    Icon(Icons.AutoMirrored.Filled.Backspace, null, tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary, modifier = Modifier.size(24.dp))
                                 }
                             }
                         }

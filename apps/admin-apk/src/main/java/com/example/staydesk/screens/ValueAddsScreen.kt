@@ -232,7 +232,7 @@ fun AboutValueAddsTab(onCreateClick: () -> Unit = {}) {
             text = "About",
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.Black
+            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
         )
 
         Spacer(Modifier.height(40.dp))
@@ -264,7 +264,7 @@ fun AboutValueAddsTab(onCreateClick: () -> Unit = {}) {
             fontSize = 28.sp,
             fontWeight = FontWeight.Black,
             lineHeight = 36.sp,
-            color = Color(0xFF1E293B)
+            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
         )
 
         Spacer(Modifier.height(24.dp))

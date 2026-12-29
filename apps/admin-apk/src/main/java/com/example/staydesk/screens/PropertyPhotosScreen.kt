@@ -84,7 +84,7 @@ fun PropertyPhotosScreen() {
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 com.example.staydesk.ui.common.StayDeskInlineThrobber(size = 18.dp, strokeWidth = 2.2.dp)
-                Text("Uploading photo...", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0F172A))
+                Text("Uploading photo...", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
             }
         }
 
@@ -98,7 +98,7 @@ fun PropertyPhotosScreen() {
                     text = "Property Photos",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B)
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
 
                 Row(modifier = Modifier.padding(top = 12.dp)) {

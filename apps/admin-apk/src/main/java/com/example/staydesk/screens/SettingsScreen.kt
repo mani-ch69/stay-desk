@@ -83,18 +83,18 @@ fun SettingsMenuItem(
                     text = title,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
-                    color = tint ?: Color.Black
+                    color = tint ?: StayDeskGlass.TextPrimary
                 )
                 Text(
                     text = subtitle,
                     fontSize = 12.sp,
-                    color = if (tint != null) tint.copy(alpha = 0.7f) else Color.Gray
+                    color = if (tint != null) tint.copy(alpha = 0.78f) else com.example.staydesk.ui.theme.StayDeskGlass.TextMuted
                 )
             }
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
-                tint = Color.LightGray,
+                tint = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted,
                 modifier = Modifier.size(20.dp)
             )
         }

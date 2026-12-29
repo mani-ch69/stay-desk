@@ -93,7 +93,27 @@ fun AddPaymentDialog(
                         }
                         Button(
                             onClick = {
-                                val newAdvance = (advancePaid.toDoubleOrNull() ?: 0.0) + (paymentAmount.toDoubleOrNull() ?: 0.0)
+                                val paidAmt = (paymentAmount.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
+                                val priorAdvance = advancePaid.toDoubleOrNull() ?: 0.0
+                                val newAdvance = priorAdvance + paidAmt
+                                val existingTx = booking.paymentTransactions.ifEmpty {
+                                    if (booking.advancePaid > 0.0) {
+                                        listOf(
+                                            com.example.staydesk.data.model.PaymentTransaction(
+                                                amount = booking.advancePaid,
+                                                mode = booking.paymentMode.ifBlank { "Cash" },
+                                                timestamp = booking.paymentDate.takeIf { it > 0L } ?: booking.timestamp
+                                            )
+                                        )
+                                    } else emptyList()
+                                }
+                                val updatedTx = if (paidAmt > 0.0) {
+                                    existingTx + com.example.staydesk.data.model.PaymentTransaction(
+                                        amount = paidAmt,
+                                        mode = paymentMethod,
+                                        timestamp = paymentDate
+                                    )
+                                } else existingTx
                                 onConfirm(booking.copy(
                                     totalAmount = totalAmount.toDoubleOrNull() ?: 0.0,
                                     discount = discount.toDoubleOrNull() ?: 0.0,
@@ -103,7 +123,8 @@ fun AddPaymentDialog(
                                     receiptNumber = receiptNumber,
                                     receivedBy = receivedBy,
                                     paymentType = paymentType,
-                                    paymentDate = paymentDate
+                                    paymentDate = paymentDate,
+                                    paymentTransactions = updatedTx
                                 ))
                             },
                             modifier = Modifier.weight(1.5f),

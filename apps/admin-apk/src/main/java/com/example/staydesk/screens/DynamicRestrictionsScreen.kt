@@ -36,7 +36,7 @@ fun DynamicRestrictionsScreen() {
                     text = "Dynamic restriction rules",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B)
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
                 Text(
                     text = "Restrictions can be useful but they can also limit visibility. Dynamic rules enable you to adjust prices and restrictions based on your needs.",

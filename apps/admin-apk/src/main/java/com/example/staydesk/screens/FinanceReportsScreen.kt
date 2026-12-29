@@ -210,7 +210,7 @@ fun FinanceReportsScreen(
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Box(modifier = Modifier.padding(32.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text("No financial transactions found for selected filter", color = Color(0xFF334155), fontSize = 13.sp)
+                        Text("No financial transactions found for selected filter", color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary, fontSize = 13.sp)
                     }
                 }
             }

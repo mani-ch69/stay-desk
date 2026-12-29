@@ -56,7 +56,7 @@ fun MessagingPreferencesScreen(onBackClick: (() -> Unit)? = null) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color(0xFF1E293B)
+                            tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                         )
                     }
                 }
@@ -64,13 +64,13 @@ fun MessagingPreferencesScreen(onBackClick: (() -> Unit)? = null) {
                     "Messaging Preferences",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B)
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
             }
             Text(
                 "Make changes to your guest templates, replies, and notifications from here",
                 fontSize = 12.sp,
-                color = Color.Gray,
+                color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)
             )
 
@@ -122,7 +122,7 @@ fun GeneralSettingsTab(messaging: MessagingConfig, onSave: (MessagingConfig) -> 
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Notifications", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("Control the new message notifications sent to your reservations email address.", fontSize = 12.sp, color = Color.Gray)
+                    Text("Control the new message notifications sent to your reservations email address.", fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
 
                     Spacer(Modifier.height(24.dp))
 
@@ -134,7 +134,7 @@ fun GeneralSettingsTab(messaging: MessagingConfig, onSave: (MessagingConfig) -> 
                     }
 
                     Spacer(Modifier.height(16.dp))
-                    HorizontalDivider(thickness = 0.5.dp, color = Color(0xFFE2E8F0))
+                    HorizontalDivider(thickness = 0.5.dp, color = com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor)
                     Spacer(Modifier.height(16.dp))
 
                     NotificationSwitchRow(
@@ -160,7 +160,7 @@ fun NotificationSwitchRow(
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
         Column(modifier = Modifier.weight(1f)) {
             if (label.isNotEmpty()) Text(label, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text(subLabel, fontSize = 12.sp, color = if (label.isEmpty()) Color.Black else Color.Gray)
+            Text(subLabel, fontSize = 12.sp, color = if (label.isEmpty()) com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary else com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(
@@ -182,7 +182,7 @@ fun MessageTemplatesTab(messaging: MessagingConfig, onSave: (MessagingConfig) ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Templates", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text("Create, update, and manage guest message templates", fontSize = 12.sp, color = Color.Gray)
+                    Text("Create, update, and manage guest message templates", fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                 }
                 Button(onClick = { showCreateDialog = true }, shape = RoundedCornerShape(4.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2))) {
                     Text("Create template", fontSize = 12.sp)
@@ -198,7 +198,7 @@ fun MessageTemplatesTab(messaging: MessagingConfig, onSave: (MessagingConfig) ->
                     border = StayDeskGlass.cardBorder(),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text("No message templates created yet.", modifier = Modifier.padding(20.dp), color = Color.Gray, fontSize = 13.sp)
+                    Text("No message templates created yet.", modifier = Modifier.padding(20.dp), color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted, fontSize = 13.sp)
                 }
             }
         } else {
@@ -271,7 +271,7 @@ fun TemplateCard(
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(template.title, color = Color(0xFF1976D2), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
-                Text(template.content, fontSize = 12.sp, color = Color.DarkGray)
+                Text(template.content, fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                 Spacer(Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { onDelete() }) {
@@ -305,7 +305,7 @@ fun AutomaticRepliesTab(messaging: MessagingConfig, onSave: (MessagingConfig) ->
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Automatic Replies", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("Toggle automatic replies for common guest requests.", fontSize = 12.sp, color = Color.Gray)
+                    Text("Toggle automatic replies for common guest requests.", fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                     Spacer(Modifier.height(16.dp))
 
                     messaging.autoReplies.forEach { (topic, enabled) ->
@@ -329,7 +329,7 @@ fun AutoReplyRow(topic: String, enabled: Boolean, onToggle: (Boolean) -> Unit) {
         Text(topic, modifier = Modifier.weight(1f), fontSize = 13.sp)
         Switch(checked = enabled, onCheckedChange = onToggle)
     }
-    HorizontalDivider(thickness = 0.5.dp, color = Color(0xFFE2E8F0))
+    HorizontalDivider(thickness = 0.5.dp, color = com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor)
 }
 
 @Composable
@@ -346,7 +346,7 @@ fun TemplateSchedulerTab(messaging: MessagingConfig, onSave: (MessagingConfig) -
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Template Scheduler", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("Templates below are automatically triggered for guests.", fontSize = 12.sp, color = Color.Gray)
+                    Text("Templates below are automatically triggered for guests.", fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                 }
             }
         }
@@ -359,7 +359,7 @@ fun TemplateSchedulerTab(messaging: MessagingConfig, onSave: (MessagingConfig) -
                     border = StayDeskGlass.cardBorder(),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text("No scheduled templates yet. Enable scheduling from the Templates tab.", modifier = Modifier.padding(20.dp), color = Color.Gray, fontSize = 13.sp)
+                    Text("No scheduled templates yet. Enable scheduling from the Templates tab.", modifier = Modifier.padding(20.dp), color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted, fontSize = 13.sp)
                 }
             }
         } else {
@@ -374,7 +374,7 @@ fun TemplateSchedulerTab(messaging: MessagingConfig, onSave: (MessagingConfig) -
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(tpl.triggerEvent, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF1976D2))
                         Text(tpl.title, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(tpl.content, fontSize = 12.sp, color = Color.Gray)
+                        Text(tpl.content, fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                         Spacer(Modifier.height(12.dp))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -407,7 +407,7 @@ fun SecuritySettingsTab(
     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             Text("Security settings", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Text("Specify which email address can send messages to guests.", fontSize = 12.sp, color = Color.Gray)
+            Text("Specify which email address can send messages to guests.", fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
         }
         item {
             Card(
@@ -442,7 +442,7 @@ fun SecuritySettingsTab(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Block all email communication", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text("Prevent any email address from sending messages to guests.", fontSize = 12.sp, color = Color.Gray)
+                            Text("Prevent any email address from sending messages to guests.", fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                         }
                         Switch(
                             checked = messaging.blockAllEmails,

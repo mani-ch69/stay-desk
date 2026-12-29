@@ -37,7 +37,7 @@ fun RatePlansScreen(onBack: () -> Unit) {
                         text = "Add a new rate plan",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1E293B)
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
                     OutlinedButton(
                         onClick = onBack,
@@ -103,7 +103,7 @@ data class RatePlanItemData(
 @Composable
 fun RatePlanCategorySection(title: String, subtitle: String, plans: List<RatePlanItemData>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text = title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.Black)
+        Text(text = title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
         Text(text = subtitle, fontSize = 12.sp, color = Color.Gray, lineHeight = 16.sp)
         
         Spacer(Modifier.height(8.dp))
@@ -137,7 +137,7 @@ fun RatePlanRow(plan: RatePlanItemData) {
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = plan.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.Black)
+            Text(text = plan.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
             Spacer(Modifier.height(4.dp))
             Text(text = plan.description, fontSize = 11.sp, color = Color.Gray, lineHeight = 14.sp)
         }

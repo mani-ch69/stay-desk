@@ -81,6 +81,8 @@ fun BookingManagementScreen(
 
     val context = LocalContext.current
     val businessDetails by com.example.staydesk.data.BusinessDetailsRepository.details.collectAsState()
+    val hotelId by com.example.staydesk.data.HotelSession.hotelId.collectAsState()
+    val financeSettings = com.example.staydesk.screens.FinanceCalculations.rememberFinanceSettings(hotelId.orEmpty())
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     var isFilterVisible by remember { mutableStateOf(false) }
@@ -118,7 +120,7 @@ fun BookingManagementScreen(
                 textStyle = LocalTextStyle.current.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = Color(0xFF0F172A)
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 ),
                 modifier = Modifier
                     .weight(1f)
@@ -127,7 +129,7 @@ fun BookingManagementScreen(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = com.example.staydesk.ui.theme.StayDeskGlass.BorderColor,
-                    focusedContainerColor = Color.White.copy(alpha = 0.85f),
+                    focusedContainerColor = com.example.staydesk.ui.theme.StayDeskGlass.HeaderColor,
                     unfocusedContainerColor = com.example.staydesk.ui.theme.StayDeskGlass.CardColor
                 )
             )
@@ -316,7 +318,15 @@ fun BookingManagementScreen(
                         booking = booking,
                         rooms = rooms,
                         onEdit = { showEditDialog = true },
-                        onPrint = { com.example.staydesk.utils.ReceiptHelper.printBookingReceipt(context, booking, businessDetails, roomType) },
+                        onPrint = {
+                            com.example.staydesk.utils.ReceiptHelper.printBookingReceipt(
+                                context = context,
+                                booking = booking,
+                                businessDetails = businessDetails,
+                                roomType = roomType,
+                                financeSettings = financeSettings
+                            )
+                        },
                         onWhatsApp = { com.example.staydesk.utils.ReceiptHelper.shareReceiptOnWhatsApp(context, booking, businessDetails, roomType) }
                     )
 
@@ -430,7 +440,7 @@ fun FilterDropdownFieldCompact(label: String, selected: String, onSelect: (Strin
 @Composable
 fun FilterGroup(title: String, options: List<String>, selectedList: MutableList<String>, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.Black)
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
         Spacer(Modifier.height(4.dp))
         FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             options.forEach { option ->

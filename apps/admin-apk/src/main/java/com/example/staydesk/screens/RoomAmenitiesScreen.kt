@@ -67,7 +67,7 @@ fun RoomAmenitiesScreen() {
                     text = "Top Amenities",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B)
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
                 Text(
                     text = "Let guests know which amenities are available across your rooms.",
@@ -208,7 +208,7 @@ fun AmenityItem(
                     text = if (roomNumbers.isEmpty()) "No room numbers added yet." else "Select the room numbers where this amenity is available.",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black,
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
 

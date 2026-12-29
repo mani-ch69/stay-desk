@@ -123,7 +123,7 @@ fun RoomManagementScreen(onBackClick: () -> Unit) {
                                     text = "Registered Rooms (${rooms.size})",
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = Color(0xFF0F172A)
+                                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                                 )
                             }
                             Button(
@@ -140,7 +140,7 @@ fun RoomManagementScreen(onBackClick: () -> Unit) {
                         Text(
                             text = "Manage room categories, bed options, bathrooms, capacity & amenities",
                             fontSize = 11.sp,
-                            color = Color(0xFF64748B)
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted
                         )
                     }
                 }
@@ -166,8 +166,8 @@ fun RoomManagementScreen(onBackClick: () -> Unit) {
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Icon(Icons.Default.Hotel, null, modifier = Modifier.size(48.dp), tint = Color.LightGray)
-                                Text("No rooms configured yet", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.Gray)
-                                Text("Click 'Create a new room' above to set up room type, beds, capacity, and amenities.", fontSize = 12.sp, color = Color.Gray)
+                                Text("No rooms configured yet", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
+                                Text("Click 'Create a new room' above to set up room type, beds, capacity, and amenities.", fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                             }
                         }
                     }
@@ -326,7 +326,7 @@ fun RoomManagementScreen(onBackClick: () -> Unit) {
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFFDC2626),
                             contentColor = Color.White,
-                            disabledContainerColor = Color(0xFFE2E8F0),
+                            disabledContainerColor = com.example.staydesk.ui.theme.StayDeskGlass.PillSurfaceColor,
                             disabledContentColor = Color(0xFF94A3B8)
                         )
                     ) {
@@ -356,7 +356,7 @@ fun RoomManagementScreen(onBackClick: () -> Unit) {
                 onDismissRequest = { roomPendingPinAuth = null },
                 properties = DialogProperties(usePlatformDefaultWidth = false)
             ) {
-                Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFFF1F5F9)) {
+                Surface(modifier = Modifier.fillMaxSize(), color = com.example.staydesk.ui.theme.StayDeskGlass.BackdropOverlay) {
                     UnlockScreen(
                         userName = userData["name"] ?: "Admin",
                         userEmail = maskedEmail,
@@ -401,7 +401,7 @@ fun PropertyRoomCard(
                     Icon(
                         Icons.Default.MeetingRoom,
                         contentDescription = null,
-                        tint = if (room.isAvailable) Color(0xFF0066FF) else Color.Gray,
+                        tint = if (room.isAvailable) Color(0xFF0066FF) else com.example.staydesk.ui.theme.StayDeskGlass.TextMuted,
                         modifier = Modifier.size(24.dp)
                     )
                     val cleanNumber = room.roomNumber.removePrefix("Room ").trim()
@@ -424,7 +424,7 @@ fun PropertyRoomCard(
                             text = displayTitle,
                             fontWeight = FontWeight.Black,
                             fontSize = 16.sp,
-                            color = Color(0xFF0F172A)
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                         )
                         Text(
                             text = buildString {
@@ -433,7 +433,7 @@ fun PropertyRoomCard(
                                 if (room.totalUnits > 1) append("s")
                             },
                             fontSize = 11.sp,
-                            color = Color(0xFF64748B)
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted
                         )
                     }
                 }
@@ -443,7 +443,7 @@ fun PropertyRoomCard(
                         text = if (room.isAvailable) "ON" else "OFF",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Black,
-                        color = if (room.isAvailable) Color(0xFF16A34A) else Color.Gray
+                        color = if (room.isAvailable) Color(0xFF16A34A) else com.example.staydesk.ui.theme.StayDeskGlass.TextMuted
                     )
                     Switch(
                         checked = room.isAvailable,
@@ -463,16 +463,16 @@ fun PropertyRoomCard(
             // Details Badges
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Default.Bed, null, tint = Color.Gray, modifier = Modifier.size(15.dp))
-                    Text("Beds: ${room.numberOfBeds}x ${room.bedType}", fontSize = 12.sp, color = Color.DarkGray)
+                    Icon(Icons.Default.Bed, null, tint = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted, modifier = Modifier.size(15.dp))
+                    Text("Beds: ${room.numberOfBeds}x ${room.bedType}", fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Default.Person, null, tint = Color.Gray, modifier = Modifier.size(15.dp))
-                    Text("Guests: Max ${room.maxGuests} (${room.maxAdults} Adults, ${room.maxChildren} Child)", fontSize = 12.sp, color = Color.DarkGray)
+                    Icon(Icons.Default.Person, null, tint = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted, modifier = Modifier.size(15.dp))
+                    Text("Guests: Max ${room.maxGuests} (${room.maxAdults} Adults, ${room.maxChildren} Child)", fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Default.Bathtub, null, tint = Color.Gray, modifier = Modifier.size(15.dp))
-                    Text("Bathroom: ${room.numBathrooms} (${if (room.isBathroomPrivate) "Private" else "Shared"}) • ${room.floorLevel}", fontSize = 12.sp, color = Color.DarkGray)
+                    Icon(Icons.Default.Bathtub, null, tint = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted, modifier = Modifier.size(15.dp))
+                    Text("Bathroom: ${room.numBathrooms} (${if (room.isBathroomPrivate) "Private" else "Shared"}) • ${room.floorLevel}", fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                 }
             }
 
@@ -624,19 +624,19 @@ fun AddEditRoomDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFFF8FAFC)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = if (com.example.staydesk.ui.theme.StayDeskThemeController.isDarkTheme) Color(0xFF020617) else Color(0xFFF8FAFC)) {
             Scaffold(
                 topBar = {
                     TopAppBar(
                         title = { Text(dialogTitle, fontWeight = FontWeight.Bold, fontSize = 18.sp) },
                         navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, "Close") } },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = com.example.staydesk.ui.theme.StayDeskGlass.BarColor)
                     )
                 },
                 bottomBar = {
                     Column(
                         modifier = Modifier
-                            .background(Color.White)
+                            .background(com.example.staydesk.ui.theme.StayDeskGlass.BarColor)
                             .padding(16.dp)
                             .fillMaxWidth()
                     ) {
@@ -745,7 +745,7 @@ fun AddEditRoomDialog(
                     // SECTION 1: Room Category (Exact Web Parity)
                     // ==========================================
                     SectionContainer(title = "Room Category") {
-                        Text("Room type", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.DarkGray)
+                        Text("Room type", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                         ExposedDropdownMenuBox(
                             expanded = roomTypeExpanded,
                             onExpandedChange = { roomTypeExpanded = !roomTypeExpanded }
@@ -798,7 +798,7 @@ fun AddEditRoomDialog(
                             )
                         }
 
-                        Text("Number of rooms in this category", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.DarkGray)
+                        Text("Number of rooms in this category", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                         ExposedDropdownMenuBox(
                             expanded = unitsExpanded,
                             onExpandedChange = { unitsExpanded = !unitsExpanded }
@@ -846,8 +846,8 @@ fun AddEditRoomDialog(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(Color(0xFFF8FAFC), RoundedCornerShape(8.dp))
-                                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(8.dp))
+                                    .background(com.example.staydesk.ui.theme.StayDeskGlass.InnerCardColor, RoundedCornerShape(8.dp))
+                                    .border(1.dp, com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor, RoundedCornerShape(8.dp))
                                     .padding(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -857,7 +857,7 @@ fun AddEditRoomDialog(
                                     verticalAlignment = Alignment.Bottom
                                 ) {
                                     Column(modifier = Modifier.weight(1.6f)) {
-                                        Text("Bed arrangement", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.DarkGray)
+                                        Text("Bed arrangement", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                                         ExposedDropdownMenuBox(
                                             expanded = bedExp,
                                             onExpandedChange = { bedExp = !bedExp }
@@ -891,7 +891,7 @@ fun AddEditRoomDialog(
                                     }
 
                                     Column(modifier = Modifier.weight(0.9f)) {
-                                        Text("Number of beds", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.DarkGray)
+                                        Text("Number of beds", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                                         ExposedDropdownMenuBox(
                                             expanded = countExp,
                                             onExpandedChange = { countExp = !countExp }
@@ -954,7 +954,7 @@ fun AddEditRoomDialog(
                     // SECTION 3: Guest capacity (Exact Web Parity)
                     // ==========================================
                     SectionContainer(title = "Guest capacity") {
-                        Text("Maximum number of adults (per room)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.DarkGray)
+                        Text("Maximum number of adults (per room)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                         ExposedDropdownMenuBox(
                             expanded = maxAdultsExpanded,
                             onExpandedChange = { maxAdultsExpanded = !maxAdultsExpanded }
@@ -983,7 +983,7 @@ fun AddEditRoomDialog(
                             }
                         }
 
-                        Text("Maximum number of children (per room)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.DarkGray)
+                        Text("Maximum number of children (per room)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                         ExposedDropdownMenuBox(
                             expanded = maxChildrenExpanded,
                             onExpandedChange = { maxChildrenExpanded = !maxChildrenExpanded }
@@ -1012,7 +1012,7 @@ fun AddEditRoomDialog(
                             }
                         }
 
-                        Text("Room size (sq. ft.)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.DarkGray)
+                        Text("Room size (sq. ft.)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                         OutlinedTextField(
                             value = roomSizeText,
                             onValueChange = { input -> roomSizeText = input.filter { it.isDigit() || it == '.' }.take(8) },
@@ -1028,7 +1028,7 @@ fun AddEditRoomDialog(
                     // SECTION 4: Bathroom options (Exact Web Parity)
                     // ==========================================
                     SectionContainer(title = "Bathroom options") {
-                        Text("Number of bathrooms (per room)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.DarkGray)
+                        Text("Number of bathrooms (per room)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                         ExposedDropdownMenuBox(
                             expanded = bathroomsExpanded,
                             onExpandedChange = { bathroomsExpanded = !bathroomsExpanded }
@@ -1057,7 +1057,7 @@ fun AddEditRoomDialog(
                             }
                         }
 
-                        Text("Is the bathroom private?", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.DarkGray)
+                        Text("Is the bathroom private?", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { isBathroomPrivate = true }) {
                                 RadioButton(selected = isBathroomPrivate, onClick = { isBathroomPrivate = true })
@@ -1077,7 +1077,7 @@ fun AddEditRoomDialog(
                         Text(
                             text = "Choose amenities for this room.",
                             fontSize = 12.sp,
-                            color = Color(0xFF64748B)
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted
                         )
                         RoomRepository.WEB_ROOM_AMENITIES.chunked(2).forEach { pair ->
                             Row(
@@ -1090,10 +1090,10 @@ fun AddEditRoomDialog(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(if (checked) Color(0xFFEFF6FF) else Color(0xFFF8FAFC))
+                                            .background(if (checked) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else com.example.staydesk.ui.theme.StayDeskGlass.InnerCardColor)
                                             .border(
                                                 1.dp,
-                                                if (checked) Color(0xFF93C5FD) else Color(0xFFE2E8F0),
+                                                if (checked) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor,
                                                 RoundedCornerShape(8.dp)
                                             )
                                             .clickable {
@@ -1111,7 +1111,7 @@ fun AddEditRoomDialog(
                                         Text(
                                             text = "$emoji $label",
                                             fontSize = 11.sp,
-                                            color = Color(0xFF1E293B),
+                                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                                             maxLines = 2
                                         )
                                     }
@@ -1138,9 +1138,9 @@ fun SectionContainer(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = com.example.staydesk.ui.theme.StayDeskGlass.cardColors(),
         elevation = CardDefaults.cardElevation(1.dp),
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+        border = com.example.staydesk.ui.theme.StayDeskGlass.cardBorder()
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -1150,9 +1150,9 @@ fun SectionContainer(
                 text = title,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
-                color = Color(0xFF0F172A)
+                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
             )
-            HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
+            HorizontalDivider(color = com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor, thickness = 1.dp)
             content()
         }
     }
@@ -1207,7 +1207,7 @@ fun QRDialog(room: Room, onDismiss: () -> Unit, onShare: (Bitmap) -> Unit) {
         Card(modifier = Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(24.dp)) {
             Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("R-${room.roomNumber}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text("Scan to open app", color = Color.Gray)
+                Text("Scan to open app", color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                 Spacer(modifier = Modifier.height(24.dp))
                 qrBitmap?.let { Image(it.asImageBitmap(), null, Modifier.size(200.dp)) }
                 Spacer(modifier = Modifier.height(24.dp))

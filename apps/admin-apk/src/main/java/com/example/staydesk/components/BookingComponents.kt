@@ -53,7 +53,7 @@ fun StatCard(label: String, value: String, icon: ImageVector, color: Color, modi
                 text = value, 
                 fontSize = 20.sp, 
                 fontWeight = FontWeight.Black, 
-                color = Color.Black
+                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
             )
         }
     }
@@ -175,12 +175,12 @@ fun BookingCard(
                         text = booking.guestName.ifBlank { "Guest" },
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = Color.Black
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Phone, null, modifier = Modifier.size(12.dp), tint = Color.Gray)
+                        Icon(Icons.Default.Phone, null, modifier = Modifier.size(12.dp), tint = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                         Spacer(Modifier.width(4.dp))
-                        Text(text = booking.guestPhone.ifBlank { "N/A" }, fontSize = 12.sp, color = Color.Gray)
+                        Text(text = booking.guestPhone.ifBlank { "N/A" }, fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                     }
                 }
 
@@ -195,7 +195,7 @@ fun BookingCard(
                     Text(
                         text = "Room ${booking.roomNumber}$roomQtySuffix • ${booking.numberOfGuests} Guests",
                         fontSize = 11.sp,
-                        color = Color.DarkGray
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary
                     )
                 }
             }
@@ -203,8 +203,8 @@ fun BookingCard(
             // Check-in, Check-out & Nights
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = Color(0xFFF8FAFC),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                color = com.example.staydesk.ui.theme.StayDeskGlass.InnerCardColor,
+                border = BorderStroke(1.dp, com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -213,13 +213,13 @@ fun BookingCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("Check-in", fontSize = 10.sp, color = Color.Gray)
+                        Text("Check-in", fontSize = 10.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                         Text(dfDateTime24.format(Date(booking.checkInDate)), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
                     }
 
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                     ) {
                         Text(
                             text = "$nights Night${if(nights > 1) "s" else ""}",
@@ -231,7 +231,7 @@ fun BookingCard(
                     }
 
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("Check-out", fontSize = 10.sp, color = Color.Gray)
+                        Text("Check-out", fontSize = 10.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                         Text(dfDateTime24.format(Date(booking.checkOutDate)), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF57C00))
                     }
                 }
@@ -244,8 +244,8 @@ fun BookingCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Rate: ", fontSize = 12.sp, color = Color.Gray)
-                    Text("₹ ${perNightRate.toInt()} / night", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.DarkGray)
+                    Text("Rate: ", fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
+                    Text("₹ ${perNightRate.toInt()} / night", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {

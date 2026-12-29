@@ -46,7 +46,7 @@ fun PropertyPoliciesScreen() {
                     text = "Property policies",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B)
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
                 Text(
                     text = "All your property-related policy info is here. Changes are saved to your property profile.",
@@ -61,7 +61,7 @@ fun PropertyPoliciesScreen() {
                     text = "Children & Extra Beds",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B),
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                     modifier = Modifier.padding(top = 8.dp)
                 )
             }
@@ -299,7 +299,7 @@ fun PolicySectionCard(
             Column(modifier = Modifier.padding(16.dp)) {
                 subSections.forEach { sub ->
                     Column(modifier = Modifier.padding(bottom = 16.dp)) {
-                        Text(text = sub.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                        Text(text = sub.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                         Spacer(Modifier.height(8.dp))
                         sub.items.forEach { item ->
                             Row(verticalAlignment = Alignment.Top) {

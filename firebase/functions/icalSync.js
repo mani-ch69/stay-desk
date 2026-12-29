@@ -151,8 +151,8 @@ function buildIcalCalendar({
             uid: `${b.externalUid || b.uid || b.id || b.bookingNumber}@staydesk.local`,
             start: ymdToCompact(startYmd),
             end: ymdToCompact(endYmd),
-            summary: roomKey ? 'Reserved' : `Reserved - ${b.roomType || b.roomCategoryId || 'Room'}`,
-            description: `StayDesk Reservation${b.bookingNumber ? ` #${b.bookingNumber}` : ''}`
+            summary: 'StayDesk Booked',
+            description: ''
         });
     }
 
@@ -166,8 +166,8 @@ function buildIcalCalendar({
                     uid: `closed-${hotelId}-${roomKey || 'all'}-${dateKey}@staydesk.local`,
                     start: ymdToCompact(dateKey),
                     end: ymdToCompact(addDaysYmd(dateKey, 1)),
-                    summary: 'Not available (Closed)',
-                    description: 'Closed in StayDesk Calendar'
+                    summary: 'StayDesk Not Available',
+                    description: ''
                 });
                 continue;
             }
@@ -184,8 +184,8 @@ function buildIcalCalendar({
                     uid: `closed-${hotelId}-${rk}-${dateKey}@staydesk.local`,
                     start: ymdToCompact(dateKey),
                     end: ymdToCompact(addDaysYmd(dateKey, 1)),
-                    summary: 'Not available (Closed)',
-                    description: 'Blocked in StayDesk Calendar'
+                    summary: 'StayDesk Not Available',
+                    description: ''
                 });
             }
         }

@@ -93,7 +93,7 @@ fun BiometricSetupScreen(
                         "Biometric Lock Setup",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Black,
-                        color = Color(0xFF0F172A),
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                         textAlign = TextAlign.Center
                     )
 
@@ -102,7 +102,7 @@ fun BiometricSetupScreen(
                     Text(
                         "Use your fingerprint or face recognition for instant, one-touch access to the app.",
                         fontSize = 13.sp,
-                        color = Color(0xFF1E293B),
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                         lineHeight = 19.sp

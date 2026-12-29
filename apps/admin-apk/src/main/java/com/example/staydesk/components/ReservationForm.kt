@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.staydesk.data.BusinessDetailsRepository
 import com.example.staydesk.data.HotelSession
+import com.example.staydesk.data.PropertyConfig
+import com.example.staydesk.data.PropertyConfigRepository
 import com.example.staydesk.data.RoomRepository
 import com.example.staydesk.data.model.Booking
 import com.example.staydesk.data.model.BookingStatus
@@ -135,6 +137,9 @@ fun ReservationFormContent(
     rooms: List<Room>,
     allBookings: List<Booking>,
     initialBooking: Booking? = null,
+    initialCheckIn: String? = null,
+    initialCheckOut: String? = null,
+    initialRoomId: String? = null,
     onDataChanged: (Booking) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -151,21 +156,32 @@ fun ReservationFormContent(
 
     // --- 01 STAY DETAILS STATE ---
     val todayNoon = remember { DateRangeUtils.getNoonTimestamp(System.currentTimeMillis()) }
-    var checkInDate by remember(initialBooking) {
+    val prefillCheckInMs = remember(initialCheckIn) {
+        initialCheckIn?.let { com.example.staydesk.ui.waiter.RadialCalendarCache.dateKeyToNoonMs(it) }
+    }
+    val prefillCheckOutMs = remember(initialCheckOut, prefillCheckInMs) {
+        val rawOut = initialCheckOut?.let { com.example.staydesk.ui.waiter.RadialCalendarCache.dateKeyToNoonMs(it) }
+        when {
+            prefillCheckInMs != null && rawOut != null && rawOut > prefillCheckInMs -> rawOut
+            prefillCheckInMs != null -> prefillCheckInMs + 86400000L
+            else -> null
+        }
+    }
+    var checkInDate by remember(initialBooking, prefillCheckInMs) {
         mutableLongStateOf(
-            initialBooking?.checkInDate?.takeIf { it > 0L } ?: todayNoon
+            initialBooking?.checkInDate?.takeIf { it > 0L } ?: prefillCheckInMs ?: todayNoon
         )
     }
-    var checkOutDate by remember(initialBooking) {
+    var checkOutDate by remember(initialBooking, prefillCheckOutMs) {
         mutableLongStateOf(
-            initialBooking?.checkOutDate?.takeIf { it > 0L } ?: (todayNoon + 86400000L)
+            initialBooking?.checkOutDate?.takeIf { it > 0L } ?: prefillCheckOutMs ?: (todayNoon + 86400000L)
         )
     }
     var checkInTime by remember(initialBooking) {
-        mutableStateOf(initialBooking?.checkInTime?.ifBlank { "13:00" } ?: "13:00")
+        mutableStateOf(initialBooking?.checkInTime?.ifBlank { "12:00" } ?: "12:00")
     }
     var checkOutTime by remember(initialBooking) {
-        mutableStateOf(initialBooking?.checkOutTime?.ifBlank { "11:00" } ?: "11:00")
+        mutableStateOf(initialBooking?.checkOutTime?.ifBlank { "12:00" } ?: "12:00")
     }
 
     val combinedCheckInMs = remember(checkInDate, checkInTime) { combineDateAndTime(checkInDate, checkInTime) }
@@ -208,10 +224,17 @@ fun ReservationFormContent(
         }
     }
 
-    var selectedRoomType by remember(initialBooking) {
+    var selectedRoomType by remember(initialBooking, initialRoomId) {
         val seed = initialBooking?.roomType?.trim()?.takeIf { it.isNotEmpty() }
             ?: initialBooking?.roomNumber?.let { rn ->
                 effectiveRooms.find { it.roomNumber.trim().equals(rn.trim(), ignoreCase = true) }?.roomType
+            }
+            ?: initialRoomId?.trim()?.takeIf { it.isNotEmpty() }?.let { rid ->
+                effectiveRooms.find {
+                    it.roomCategoryId.equals(rid, ignoreCase = true) ||
+                        it.roomNumber.trim().equals(rid, ignoreCase = true) ||
+                        it.roomType.trim().equals(rid, ignoreCase = true)
+                }?.roomType?.trim()?.ifBlank { rid } ?: rid
             }
             ?: ""
         mutableStateOf(seed)
@@ -281,14 +304,34 @@ fun ReservationFormContent(
     }
 
     // --- 03 AGENT DETAILS STATE ---
+    val propertyConfig by PropertyConfigRepository.config.collectAsState()
+    val configuredAgents = remember(propertyConfig.agents) {
+        val base = propertyConfig.agents.ifEmpty { PropertyConfig.defaultAgents() }
+        base.filter { it.isActive && it.name.isNotBlank() }.ifEmpty { PropertyConfig.defaultAgents() }
+    }
     var bookingSource by remember(initialBooking) {
         val seed = initialBooking?.bookingSource?.ifBlank { null }
             ?: initialBooking?.bookingAgent?.takeIf { it.isNotBlank() && it != "Manual Booking" }
             ?: "Direct / Walk-in"
         mutableStateOf(seed)
     }
-    var commission by remember(initialBooking) {
-        mutableStateOf(initialBooking?.commission?.ifBlank { "0%" } ?: "0%")
+    val agentSourceOptions = remember(configuredAgents, bookingSource) {
+        val names = configuredAgents.map { it.name }.toMutableList()
+        if (bookingSource.isNotBlank() && names.none { it.equals(bookingSource, ignoreCase = true) }) {
+            names.add(0, bookingSource)
+        }
+        if (names.isEmpty()) WEB_BOOKING_SOURCES else names
+    }
+    val selectedAgentPartner = remember(configuredAgents, bookingSource) {
+        configuredAgents.find { it.name.equals(bookingSource, ignoreCase = true) }
+    }
+    val commission = remember(selectedAgentPartner, initialBooking, bookingSource) {
+        selectedAgentPartner?.commission?.ifBlank { "0%" }
+            ?: if (initialBooking != null && bookingSource.equals(initialBooking.bookingSource, ignoreCase = true)) {
+                initialBooking.commission.ifBlank { "0%" }
+            } else {
+                "0%"
+            }
     }
 
     // --- 04 PAYMENT DETAILS STATE ---
@@ -306,19 +349,9 @@ fun ReservationFormContent(
         }
     }
 
-    var discountText by remember(initialBooking) {
-        val d = initialBooking?.discount ?: 0.0
-        mutableStateOf(if (d % 1.0 == 0.0) d.toInt().toString() else d.toString())
-    }
-    var isFullPay by remember(initialBooking) { mutableStateOf(initialBooking?.isFullPay ?: false) }
-    var advanceText by remember(initialBooking) {
-        val adv = initialBooking?.advancePaid ?: 0.0
-        mutableStateOf(if (adv <= 0.0) "0" else if (adv % 1.0 == 0.0) adv.toInt().toString() else adv.toString())
-    }
-
     // --- EXACT ADMIN WEB TAX CALCULATION (taxUtils.js) ---
     val nightlyRent = (roomRentText.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
-    val discountPct = (discountText.toDoubleOrNull() ?: 0.0).coerceIn(0.0, 100.0)
+    val discountPct = (initialBooking?.discount ?: 0.0).coerceIn(0.0, 100.0)
     val otherChargePct = 0.0 // Inclusive room tax matching web default
 
     val roomSubtotal = roundCurrency(nightlyRent * nights * roomQuantity)
@@ -332,14 +365,20 @@ fun ReservationFormContent(
     val totalAmount = amountBeforeTax
     val itcEligible = gstRate == 18
 
-    LaunchedEffect(isFullPay, totalAmount) {
-        if (isFullPay) {
-            advanceText = if (totalAmount % 1.0 == 0.0) totalAmount.toInt().toString() else totalAmount.toString()
-        }
+    // Agent commission is strictly calculated on room amount AFTER removing GST (taxableAmount)
+    val trimmedCommission = commission.trim()
+    val isPercentCommission = trimmedCommission.contains("%")
+    val commissionPct = if (isPercentCommission) {
+        trimmedCommission.replace("%", "").trim().toDoubleOrNull()?.coerceIn(0.0, 100.0) ?: 0.0
+    } else 0.0
+    val agentCommissionAmount = if (isPercentCommission) {
+        roundCurrency(taxableAmount * commissionPct / 100.0)
+    } else {
+        roundCurrency(
+            (trimmedCommission.replace("₹", "").replace(",", "").trim().toDoubleOrNull() ?: 0.0)
+                .coerceAtLeast(0.0)
+        )
     }
-
-    val advanceVal = (advanceText.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
-    val remainingAmount = roundCurrency((totalAmount - advanceVal).coerceAtLeast(0.0))
 
     var showRangePicker by remember { mutableStateOf(false) }
 
@@ -358,7 +397,7 @@ fun ReservationFormContent(
         selectedRoomType, roomQuantity, adults, children,
         guestName, guestPhone, idType, idNumber,
         bookingSource, commission, nightlyRent, discountPct,
-        totalAmount, advanceVal, isFullPay, gstRate, gstAmount, taxableAmount
+        totalAmount, gstRate, gstAmount, taxableAmount
     ) {
         val matchedRoomNumber = selectedCategoryRoom?.roomNumber?.ifBlank { "" }
             ?: initialBooking?.roomNumber?.ifBlank { "" }
@@ -408,8 +447,8 @@ fun ReservationFormContent(
                 priceIncludesTax = true,
                 itcEligible = itcEligible,
                 totalAmount = totalAmount,
-                advancePaid = advanceVal,
-                isFullPay = isFullPay || (totalAmount > 0.0 && advanceVal >= totalAmount),
+                advancePaid = initialBooking?.advancePaid ?: 0.0,
+                isFullPay = initialBooking?.isFullPay ?: false,
                 status = initialBooking?.status ?: BookingStatus.BOOKED,
                 timestamp = initialBooking?.timestamp ?: System.currentTimeMillis()
             )
@@ -443,10 +482,10 @@ fun ReservationFormContent(
                         .clickable { showRangePicker = true },
                     enabled = false,
                     colors = OutlinedTextFieldDefaults.colors(
-                        disabledTextColor = Color(0xFF0F172A),
-                        disabledBorderColor = Color(0xFFCBD5E1),
-                        disabledLabelColor = Color(0xFF475569),
-                        disabledContainerColor = Color.White,
+                        disabledTextColor = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
+                        disabledBorderColor = StayDeskGlass.SubtleBorderColor,
+                        disabledLabelColor = StayDeskGlass.TextSecondary,
+                        disabledContainerColor = StayDeskGlass.InputContainerColor,
                         disabledLeadingIconColor = MaterialTheme.colorScheme.primary
                     ),
                     shape = RoundedCornerShape(10.dp)
@@ -460,8 +499,8 @@ fun ReservationFormContent(
                     modifier = Modifier.width(74.dp),
                     shape = RoundedCornerShape(10.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color(0xFFF8FAFC),
-                        unfocusedContainerColor = Color(0xFFF8FAFC)
+                        focusedContainerColor = StayDeskGlass.InnerCardColor,
+                        unfocusedContainerColor = StayDeskGlass.InnerCardColor
                     )
                 )
             }
@@ -505,8 +544,8 @@ fun ReservationFormContent(
                         modifier = Modifier.menuAnchor().fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = Color.White,
-                            focusedContainerColor = Color.White
+                            unfocusedContainerColor = StayDeskGlass.InputContainerColor,
+                            focusedContainerColor = StayDeskGlass.InputContainerColor
                         )
                     )
                     ExposedDropdownMenu(
@@ -559,8 +598,8 @@ fun ReservationFormContent(
                         modifier = Modifier.menuAnchor().fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = Color.White,
-                            focusedContainerColor = Color.White
+                            unfocusedContainerColor = StayDeskGlass.InputContainerColor,
+                            focusedContainerColor = StayDeskGlass.InputContainerColor
                         )
                     )
                     ExposedDropdownMenu(
@@ -620,8 +659,8 @@ fun ReservationFormContent(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color.White,
-                    focusedContainerColor = Color.White
+                    unfocusedContainerColor = StayDeskGlass.InputContainerColor,
+                    focusedContainerColor = StayDeskGlass.InputContainerColor
                 )
             )
 
@@ -646,8 +685,8 @@ fun ReservationFormContent(
                         modifier = Modifier.menuAnchor().fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = Color.White,
-                            focusedContainerColor = Color.White
+                            unfocusedContainerColor = StayDeskGlass.InputContainerColor,
+                            focusedContainerColor = StayDeskGlass.InputContainerColor
                         )
                     )
                     ExposedDropdownMenu(
@@ -676,8 +715,8 @@ fun ReservationFormContent(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = Color.White,
-                        focusedContainerColor = Color.White
+                        unfocusedContainerColor = StayDeskGlass.InputContainerColor,
+                        focusedContainerColor = StayDeskGlass.InputContainerColor
                     )
                 )
             }
@@ -713,8 +752,8 @@ fun ReservationFormContent(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = Color.White,
-                        focusedContainerColor = Color.White
+                        unfocusedContainerColor = StayDeskGlass.InputContainerColor,
+                        focusedContainerColor = StayDeskGlass.InputContainerColor
                     )
                 )
             }
@@ -740,76 +779,145 @@ fun ReservationFormContent(
         WebSectionCard(
             number = "03",
             title = "Agent Details",
-            subtitle = "Source & commission parameters"
+            subtitle = "Select booking source / agent"
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                StringDropdownField(
-                    label = "Booking Source",
-                    selected = bookingSource,
-                    options = WEB_BOOKING_SOURCES,
-                    onSelect = { bookingSource = it },
-                    modifier = Modifier.weight(1.2f)
-                )
-                OutlinedTextField(
-                    value = commission,
-                    onValueChange = { commission = it },
-                    label = { Text("Commission (% or ₹)", fontSize = 11.sp) },
-                    placeholder = { Text("e.g. 10% or ₹200") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = Color.White,
-                        focusedContainerColor = Color.White
-                    )
-                )
-            }
+            StringDropdownField(
+                label = "Booking Source / Agent",
+                selected = bookingSource,
+                options = agentSourceOptions,
+                onSelect = { bookingSource = it },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         // 04 PAYMENT DETAILS
         WebSectionCard(
             number = "04",
             title = "Payment Details",
-            subtitle = "Room price, GST included total & advance"
+            subtitle = "Room price, GST (included) & agent commission"
         ) {
-            Row(
+            OutlinedTextField(
+                value = roomRentText,
+                onValueChange = {
+                    rentManuallyEdited = true
+                    roomRentText = it.filter { ch -> ch.isDigit() || ch == '.' }
+                },
+                label = { Text("Room Price (₹ / night)", fontSize = 11.sp) },
+                prefix = { Text("₹ ") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                shape = RoundedCornerShape(10.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = StayDeskGlass.InputContainerColor,
+                    focusedContainerColor = StayDeskGlass.InputContainerColor
+                )
+            )
+
+            val halfRate = gstRate / 2.0
+            val cgstAmt = roundCurrency(gstAmount / 2.0)
+            val sgstAmt = roundCurrency((gstAmount - cgstAmt).coerceAtLeast(0.0))
+            val halfLabel = if (halfRate % 1.0 == 0.0) halfRate.toInt().toString() else halfRate.toString()
+            val commPctLabel = if (commissionPct % 1.0 == 0.0) commissionPct.toInt().toString() else commissionPct.toString()
+            val commLabel = if (isPercentCommission && commissionPct > 0.0) {
+                "Agent Commission ($commPctLabel% on Room)"
+            } else {
+                "Agent Commission"
+            }
+
+            // Breakdown Card: Room Price (excl. GST), GST (included), Agent Commission (on room only)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                color = StayDeskGlass.InnerCardColor,
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
             ) {
-                OutlinedTextField(
-                    value = roomRentText,
-                    onValueChange = {
-                        rentManuallyEdited = true
-                        roomRentText = it.filter { ch -> ch.isDigit() || ch == '.' }
-                    },
-                    label = { Text("Room Price (₹ / night)", fontSize = 11.sp) },
-                    prefix = { Text("₹ ") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1.2f),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = Color.White,
-                        focusedContainerColor = Color.White
-                    )
-                )
-                OutlinedTextField(
-                    value = discountText,
-                    onValueChange = { discountText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                    label = { Text("Discount (%)", fontSize = 11.sp) },
-                    suffix = { Text("%") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(0.8f),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = Color.White,
-                        focusedContainerColor = Color.White
-                    )
-                )
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Room Price (Excl. GST)",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
+                            )
+                            Text(
+                                text = "$nights night${if (nights == 1) "" else "s"} × $roomQuantity room${if (roomQuantity == 1) "" else "s"}",
+                                fontSize = 10.5.sp,
+                                color = StayDeskGlass.TextMuted
+                            )
+                        }
+                        Text(
+                            text = formatInrPlain(taxableAmount),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
+                        )
+                    }
+
+                    HorizontalDivider(thickness = 0.5.dp, color = Color(0xFFE2E8F0))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "GST ($gstRate% Included)",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary
+                            )
+                            Text(
+                                text = "CGST $halfLabel%: ${formatInrPlain(cgstAmt)} + SGST $halfLabel%: ${formatInrPlain(sgstAmt)}",
+                                fontSize = 10.5.sp,
+                                color = StayDeskGlass.TextMuted
+                            )
+                        }
+                        Text(
+                            text = formatInrPlain(gstAmount),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF1D4ED8)
+                        )
+                    }
+
+                    HorizontalDivider(thickness = 0.5.dp, color = Color(0xFFE2E8F0))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = commLabel,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF92400E)
+                            )
+                            Text(
+                                text = "Calculated on ${formatInrPlain(taxableAmount)} (excl. GST)",
+                                fontSize = 10.5.sp,
+                                color = StayDeskGlass.TextMuted
+                            )
+                        }
+                        Text(
+                            text = formatInrPlain(agentCommissionAmount),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFB45309)
+                        )
+                    }
+                }
             }
 
             // Total (GST Tax Included) — Blue Highlight Box
@@ -839,77 +947,10 @@ fun ReservationFormContent(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = advanceText,
-                    onValueChange = {
-                        isFullPay = false
-                        advanceText = it.filter { ch -> ch.isDigit() || ch == '.' }
-                    },
-                    label = { Text("Advance Pay (₹)", fontSize = 11.sp) },
-                    prefix = { Text("₹ ") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = Color.White,
-                        focusedContainerColor = Color.White
-                    )
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { isFullPay = !isFullPay }
-                        .padding(horizontal = 4.dp, vertical = 4.dp)
-                ) {
-                    Checkbox(
-                        checked = isFullPay,
-                        onCheckedChange = { isFullPay = it }
-                    )
-                    Text("Full Pay\n(Pay now)", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0F172A), lineHeight = 14.sp)
-                }
-            }
-
-            // Remaining Balance — Red Highlight Box
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp),
-                color = Color(0xFFFFFFFF),
-                border = BorderStroke(1.2.dp, Color(0xFFFCA5A5))
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Remaining Balance (₹)",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF991B1B)
-                    )
-                    Text(
-                        text = formatInrPlain(remainingAmount),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Black,
-                        color = Color(0xFFDC2626)
-                    )
-                }
-            }
-
-            val halfRate = gstRate / 2.0
-            val halfAmt = roundCurrency(gstAmount / 2.0)
-            val halfLabel = if (halfRate % 1.0 == 0.0) halfRate.toInt().toString() else halfRate.toString()
             Text(
-                text = "Total includes $gstRate% GST (${formatInrPlain(gstAmount)} — CGST $halfLabel%: ${formatInrPlain(halfAmt)} + SGST $halfLabel%: ${formatInrPlain(halfAmt)}). Taxable value: ${formatInrPlain(taxableAmount)}. ${if (itcEligible) "ITC available." else "ITC not available."}",
+                text = "GST is included in the Total (not added separately). Agent commission is calculated only on the room amount after removing GST. ${if (itcEligible) "ITC available." else "ITC not available."}",
                 fontSize = 11.5.sp,
-                color = Color(0xFF475569),
+                color = StayDeskGlass.TextSecondary,
                 lineHeight = 16.sp
             )
         }
@@ -966,8 +1007,8 @@ private fun WebSectionCard(
                     )
                 }
                 Column {
-                    Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
-                    Text(subtitle, fontSize = 11.sp, color = Color(0xFF64748B))
+                    Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
+                    Text(subtitle, fontSize = 11.sp, color = StayDeskGlass.TextMuted)
                 }
             }
             content()
@@ -983,13 +1024,13 @@ private fun TimePickerField(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
-        Text(label, fontSize = 11.sp, color = Color(0xFF475569), fontWeight = FontWeight.Medium)
+        Text(label, fontSize = 11.sp, color = StayDeskGlass.TextSecondary, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(4.dp))
         Surface(
             onClick = onClick,
             shape = RoundedCornerShape(10.dp),
-            color = Color.White,
-            border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+            color = StayDeskGlass.InputContainerColor,
+            border = BorderStroke(1.dp, StayDeskGlass.SubtleBorderColor),
             modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
             Row(
@@ -997,7 +1038,7 @@ private fun TimePickerField(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(value, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0F172A))
+                Text(value, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                 Icon(Icons.Default.Schedule, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             }
         }
@@ -1029,8 +1070,8 @@ private fun StringDropdownField(
             modifier = Modifier.menuAnchor().fillMaxWidth(),
             shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = Color.White,
-                focusedContainerColor = Color.White
+                unfocusedContainerColor = StayDeskGlass.InputContainerColor,
+                focusedContainerColor = StayDeskGlass.InputContainerColor
             )
         )
         ExposedDropdownMenu(
@@ -1077,8 +1118,8 @@ private fun IntDropdownField(
             modifier = Modifier.menuAnchor().fillMaxWidth(),
             shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = Color.White,
-                focusedContainerColor = Color.White
+                unfocusedContainerColor = StayDeskGlass.InputContainerColor,
+                focusedContainerColor = StayDeskGlass.InputContainerColor
             )
         )
         ExposedDropdownMenu(

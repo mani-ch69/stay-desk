@@ -47,7 +47,7 @@ fun AvailabilityPlannerScreen() {
                     text = "Availability planner",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B)
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
                 Text(
                     text = "Enable this tool to continuously open up new dates and stay visible in the guest search. Learn more about this tool",

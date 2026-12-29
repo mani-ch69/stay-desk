@@ -48,6 +48,9 @@ import java.util.*
 fun AddBookingDialog(
     rooms: List<Room>,
     initialBooking: Booking? = null,
+    initialCheckIn: String? = null,
+    initialCheckOut: String? = null,
+    initialRoomId: String? = null,
     onDismiss: () -> Unit,
     onConfirm: (Booking) -> Unit,
     onDeleteClick: (() -> Unit)? = null,
@@ -68,7 +71,6 @@ fun AddBookingDialog(
     var isScanningSlip by remember { mutableStateOf(false) }
     var scannedFieldsSummary by remember { mutableStateOf<List<String>>(emptyList()) }
     var isSaving by remember { mutableStateOf(false) }
-    var showSaveDialog by remember { mutableStateOf(false) }
     var showCancelConfirmDialog by remember { mutableStateOf(false) }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
 
@@ -171,11 +173,17 @@ fun AddBookingDialog(
 
                         if (initialBooking != null) {
                             val businessDetails by com.example.staydesk.data.BusinessDetailsRepository.details.collectAsState()
+                            val activeHotelId by com.example.staydesk.data.HotelSession.hotelId.collectAsState()
+                            val financeSettings = com.example.staydesk.screens.FinanceCalculations.rememberFinanceSettings(
+                                currentBookingData.hotelId.ifBlank { activeHotelId.orEmpty() }
+                            )
                             val roomType = effectiveRooms.find { it.roomNumber == currentBookingData.roomNumber }?.roomType ?: currentBookingData.roomType
 
                             IconButton(
                                 onClick = {
-                                    val pdfUri = com.example.staydesk.utils.ReceiptHelper.generateBookingPdfReceipt(context, currentBookingData, businessDetails, roomType)
+                                    val pdfUri = com.example.staydesk.utils.ReceiptHelper.generateBookingPdfReceipt(
+                                        context, currentBookingData, businessDetails, roomType, financeSettings
+                                    )
                                     if (pdfUri != null) {
                                         com.example.staydesk.utils.ReceiptHelper.sharePdfReceipt(context, pdfUri)
                                     }
@@ -185,7 +193,7 @@ fun AddBookingDialog(
                             }
                         }
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.Black)
+                            Icon(Icons.Default.Close, contentDescription = "Close", tint = StayDeskGlass.TextPrimary)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = StayDeskGlass.BarColor)
@@ -241,20 +249,14 @@ fun AddBookingDialog(
                         currentBookingData = finalBooking
                         onConfirm(finalBooking)
                         isSaving = false
-
-                        val secManager = com.example.staydesk.utils.SecurityManager(context)
-                        if (secManager.isAutoPrintPreviewEnabled()) {
-                            showSaveDialog = true
-                        } else {
-                            Toast.makeText(context, "Booking BK#$bNum saved successfully", Toast.LENGTH_SHORT).show()
-                            onDismiss()
-                        }
+                        Toast.makeText(context, "Booking BK#$bNum saved successfully", Toast.LENGTH_SHORT).show()
+                        onDismiss()
                     }
                 }
 
                 Column(
                     modifier = Modifier
-                        .background(Color.White)
+                        .background(StayDeskGlass.BarColor)
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                         .fillMaxWidth()
                 ) {
@@ -321,8 +323,8 @@ fun AddBookingDialog(
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFF1976D2),
                                 contentColor = Color.White,
-                                disabledContainerColor = Color(0xFFE2E8F0),
-                                disabledContentColor = Color(0xFF94A3B8)
+                                disabledContainerColor = StayDeskGlass.PillSurfaceColor,
+                                disabledContentColor = StayDeskGlass.TextMuted
                             ),
                             elevation = if (isFormValid) ButtonDefaults.buttonElevation(defaultElevation = 4.dp) else ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
                             enabled = !isSaving && isFormValid
@@ -360,7 +362,7 @@ fun AddBookingDialog(
                         Text(
                             text = "Mandatory: ${missingFields.joinToString(" • ")}",
                             fontSize = 11.sp,
-                            color = Color(0xFF64748B),
+                            color = StayDeskGlass.TextMuted,
                             fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
@@ -371,7 +373,12 @@ fun AddBookingDialog(
                 }
             }
         ) { padding ->
-            Column(modifier = Modifier.padding(padding).fillMaxSize().background(Color(0xFFE2ECF5))) {
+            val formBgColor = if (com.example.staydesk.ui.theme.StayDeskThemeController.isDarkTheme) {
+                Color(0xFF020617)
+            } else {
+                Color(0xFFE2ECF5)
+            }
+            Column(modifier = Modifier.padding(padding).fillMaxSize().background(formBgColor)) {
                 if (isScanningSlip) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
@@ -418,6 +425,9 @@ fun AddBookingDialog(
                                 rooms = effectiveRooms,
                                 allBookings = allBookings,
                                 initialBooking = scannedSeedBooking ?: initialBooking,
+                                initialCheckIn = if (scannedSeedBooking == null && initialBooking == null) initialCheckIn else null,
+                                initialCheckOut = if (scannedSeedBooking == null && initialBooking == null) initialCheckOut else null,
+                                initialRoomId = if (scannedSeedBooking == null && initialBooking == null) initialRoomId else null,
                                 onDataChanged = { updatedData ->
                                     currentBookingData = updatedData
                                 }
@@ -465,238 +475,6 @@ fun AddBookingDialog(
                     }
                 }
             )
-        }
-
-        // BOOKING BILL PRINT PREVIEW DIALOG
-        if (showSaveDialog) {
-            val context = LocalContext.current
-            val businessDetails by com.example.staydesk.data.BusinessDetailsRepository.details.collectAsState()
-            val cleanRoomNo = currentBookingData.roomNumber.removePrefix("Room ").trim()
-            val matchedRoom = effectiveRooms.find { 
-                it.roomNumber.equals(cleanRoomNo, ignoreCase = true) || 
-                it.roomNumber.equals(currentBookingData.roomNumber, ignoreCase = true) ||
-                cleanRoomNo.contains(it.roomNumber)
-            }
-            val roomType = matchedRoom?.roomType?.ifBlank { currentBookingData.roomType } ?: currentBookingData.roomType.ifBlank { "Deluxe Room" }
-            val dfDate = remember { java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault()) }
-            val dfTime = remember { java.text.SimpleDateFormat("dd MMM yyyy, HH:mm", java.util.Locale.getDefault()) }
-
-            val nights = ((currentBookingData.checkOutDate - currentBookingData.checkInDate) / 86400000L).toInt().coerceAtLeast(1)
-            val perNightRate = currentBookingData.roomRent
-            val subtotal = perNightRate * nights * currentBookingData.roomQuantity
-            val autoGstRate = if (perNightRate <= 1000) 0.0 else if (perNightRate <= 7500) 0.05 else 0.18
-            val gstTaxVal = if (subtotal > 0) subtotal * autoGstRate else 0.0
-            val totalAmount = if (currentBookingData.totalAmount > 0) currentBookingData.totalAmount else (subtotal + gstTaxVal - currentBookingData.discount)
-            val advanceVal = currentBookingData.advancePaid
-            val remaining = (totalAmount - advanceVal).coerceAtLeast(0.0)
-
-            Dialog(
-                onDismissRequest = { showSaveDialog = false; onDismiss() },
-                properties = DialogProperties(usePlatformDefaultWidth = false)
-            ) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(0.92f).padding(16.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.White,
-                    shadowElevation = 8.dp
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        // TOP BAR WITH TITLE, SHARE AND CLOSE BUTTONS
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Booking Bill Print Preview",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                // SHARE BUTTON
-                                IconButton(
-                                    onClick = {
-                                        val pdfUri = com.example.staydesk.utils.ReceiptHelper.generateBookingPdfReceipt(context, currentBookingData, businessDetails, roomType)
-                                        if (pdfUri != null) {
-                                            com.example.staydesk.utils.ReceiptHelper.sharePdfReceipt(context, pdfUri)
-                                        }
-                                    }
-                                ) {
-                                    Icon(Icons.Default.Share, contentDescription = "Share", tint = MaterialTheme.colorScheme.primary)
-                                }
-                                // PREVIEW CLOSE BUTTON (X)
-                                IconButton(
-                                    onClick = {
-                                        showSaveDialog = false
-                                        onDismiss()
-                                    }
-                                ) {
-                                    Icon(Icons.Default.Close, contentDescription = "Close Preview", tint = Color.Gray)
-                                }
-                            }
-                        }
-
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = Color.LightGray.copy(alpha = 0.5f))
-
-                        // VISUAL 3-INCH THERMAL POS BILL PRINT PREVIEW (CARD)
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color.LightGray)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 22.dp, bottom = 14.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                // 80mm Header (Dynamic from Business Details / General Info & Property Status)
-                                val hotelDisplayName = businessDetails.hotelName.ifBlank { businessDetails.propertyName.ifEmpty { "STAY DESK HOTEL" } }
-                                val fullAddress = listOf(businessDetails.address, businessDetails.city, businessDetails.state, businessDetails.pinCode)
-                                    .filter { it.isNotBlank() }
-                                    .joinToString(", ")
-
-                                Text(hotelDisplayName, fontWeight = FontWeight.Black, fontSize = 15.sp, color = Color.Black, textAlign = TextAlign.Center)
-                                if (fullAddress.isNotEmpty()) Text(fullAddress, fontSize = 10.sp, color = Color.Gray, textAlign = TextAlign.Center)
-                                if (businessDetails.phone.isNotEmpty()) Text("Ph: ${businessDetails.phone}", fontSize = 10.sp, color = Color.Gray, textAlign = TextAlign.Center)
-                                if (businessDetails.email.isNotEmpty()) Text("Email: ${businessDetails.email}", fontSize = 10.sp, color = Color.Gray, textAlign = TextAlign.Center)
-                                if (businessDetails.gstNumber.isNotEmpty()) Text("GSTIN: ${businessDetails.gstNumber}", fontSize = 10.sp, color = Color.Gray, textAlign = TextAlign.Center)
-
-                                Text("--------------------------------------------------", fontSize = 10.sp, color = Color.LightGray)
-
-                                // Guest & Booking Details (Centered)
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text("BK #: BK#${currentBookingData.bookingNumber.ifBlank { currentBookingData.id.take(8) }}  |  ${dfDate.format(java.util.Date(currentBookingData.timestamp))}", fontWeight = FontWeight.Bold, fontSize = 11.sp, textAlign = TextAlign.Center)
-                                    Text("Guest: ${currentBookingData.guestName} (${currentBookingData.guestPhone})", fontSize = 11.sp, textAlign = TextAlign.Center)
-                                    val billRoomQty = if (currentBookingData.roomQuantity > 1) " (${currentBookingData.roomQuantity} Rooms)" else ""
-                                    Text("Room: ${currentBookingData.roomNumber}$billRoomQty ($roomType)", fontSize = 11.sp, color = Color.DarkGray, textAlign = TextAlign.Center)
-                                    Text("Check-In: ${dfTime.format(java.util.Date(currentBookingData.checkInDate))}", fontSize = 10.sp, color = Color(0xFF2E7D32), textAlign = TextAlign.Center)
-                                    Text("Check-Out: ${dfTime.format(java.util.Date(currentBookingData.checkOutDate))} ($nights N)", fontSize = 10.sp, color = Color(0xFFF57C00), textAlign = TextAlign.Center)
-                                }
-
-                                Text("--------------------------------------------------", fontSize = 10.sp, color = Color.LightGray)
-
-                                // Bill Breakdown Table
-                                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                                        Text("Room Rent ($nights N x ${currentBookingData.roomQuantity} R)", fontSize = 11.sp)
-                                        Text("₹ ${subtotal.toInt()}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                    }
-                                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                                        Text("GST Tax (${(autoGstRate * 100).toInt()}%)", fontSize = 11.sp)
-                                        Text("+ ₹ ${gstTaxVal.toInt()}", fontSize = 11.sp, color = Color(0xFF1976D2))
-                                    }
-                                    if (currentBookingData.discount > 0) {
-                                        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                                            Text("Discount", fontSize = 11.sp)
-                                            Text("- ₹ ${currentBookingData.discount.toInt()}", fontSize = 11.sp, color = Color(0xFF2E7D32))
-                                        }
-                                    }
-                                }
-
-                                Text("--------------------------------------------------", fontSize = 10.sp, color = Color.LightGray)
-
-                                // Totals
-                                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                                        Text("TOTAL AMOUNT:", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                        Text("₹ ${totalAmount.toInt()}", fontWeight = FontWeight.Black, fontSize = 14.sp, color = Color(0xFF1976D2))
-                                    }
-                                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                                        Text("Advance Paid:", fontSize = 11.sp)
-                                        Text("₹ ${advanceVal.toInt()}", fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = Color(0xFF2E7D32))
-                                    }
-                                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                                        Text("REMAINING BAL:", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFFD32F2F))
-                                        Text("₹ ${remaining.toInt()}", fontWeight = FontWeight.Black, fontSize = 14.sp, color = Color(0xFFD32F2F))
-                                    }
-                                }
-
-                                Text("--------------------------------------------------", fontSize = 10.sp, color = Color.LightGray)
-
-                                // Bottom Kotak 811 UPI Payment QR Code (MANISH CHAURASIYA - 9450872557@kotakbank)
-                                val qrBitmap = remember(remaining) {
-                                    com.example.staydesk.utils.ReceiptHelper.generatePaymentUpiQrCode(
-                                        upiId = "9450872557@kotakbank",
-                                        payeeName = "MANISH CHAURASIYA",
-                                        amount = if (remaining > 0) remaining else null,
-                                        size = 200
-                                    )
-                                }
-                                if (qrBitmap != null) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        modifier = Modifier.padding(top = 2.dp)
-                                    ) {
-                                        coil.compose.AsyncImage(
-                                            model = qrBitmap,
-                                            contentDescription = "UPI Payment QR Code",
-                                            modifier = Modifier.size(90.dp)
-                                        )
-                                        Spacer(Modifier.height(2.dp))
-                                        Text("Scan to pay with any UPI app", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.Black, textAlign = TextAlign.Center)
-                                        Text("MANISH CHAURASIYA • 9450872557@kotakbank", fontSize = 8.sp, color = Color.Gray, textAlign = TextAlign.Center)
-                                    }
-                                }
-
-                                Text("--------------------------------------------------", fontSize = 10.sp, color = Color.LightGray)
-                                Text("*** THANK YOU FOR STAYING ***", fontSize = 9.sp, color = Color.Gray, textAlign = TextAlign.Center)
-                                
-                                Text(
-                                    text = "Powered by StayDesk",
-                                    fontSize = 8.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.Gray,
-                                    modifier = Modifier.align(Alignment.End).padding(top = 2.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.height(16.dp))
-
-                        // BOTTOM ACTION BUTTONS
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Button(
-                                onClick = {
-                                    val pdfUri = com.example.staydesk.utils.ReceiptHelper.generateBookingPdfReceipt(context, currentBookingData, businessDetails, roomType)
-                                    if (pdfUri != null) {
-                                        com.example.staydesk.utils.ReceiptHelper.printPdfDocument(context, pdfUri)
-                                    }
-                                    showSaveDialog = false
-                                    onDismiss()
-                                },
-                                modifier = Modifier.weight(1f).height(46.dp),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Icon(Icons.Default.Print, null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Print PDF")
-                            }
-
-                            OutlinedButton(
-                                onClick = {
-                                    showSaveDialog = false
-                                    onDismiss()
-                                },
-                                modifier = Modifier.weight(0.7f).height(46.dp),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text("Close")
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }

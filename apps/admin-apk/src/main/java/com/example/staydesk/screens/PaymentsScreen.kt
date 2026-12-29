@@ -82,7 +82,7 @@ fun PaymentsScreen(bookings: List<Booking>, rooms: List<Room>) {
                     text = "Recent Transactions", 
                     fontWeight = FontWeight.Bold, 
                     fontSize = 16.sp, 
-                    color = Color.Black, 
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary, 
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
             }

@@ -63,7 +63,7 @@ fun SecuritySetupScreen(
 
             Text(
                 "SET UP MPIN",
-                color = Color.Black,
+                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold
             )
@@ -128,7 +128,7 @@ fun SecuritySetupScreen(
                                 shadowElevation = 1.dp
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text(text = num, color = Color.Black, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                                    Text(text = num, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -149,12 +149,12 @@ fun SecuritySetupScreen(
                         shadowElevation = 1.dp
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text(text = "0", color = Color.Black, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Text(text = "0", color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     Box(modifier = Modifier.weight(1f).aspectRatio(1.5f), contentAlignment = Alignment.Center) {
                         IconButton(onClick = { if (pin.isNotEmpty()) pin = pin.dropLast(1) }) {
-                            Icon(Icons.AutoMirrored.Filled.Backspace, null, tint = Color.Black, modifier = Modifier.size(28.dp))
+                            Icon(Icons.AutoMirrored.Filled.Backspace, null, tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary, modifier = Modifier.size(28.dp))
                         }
                     }
                 }

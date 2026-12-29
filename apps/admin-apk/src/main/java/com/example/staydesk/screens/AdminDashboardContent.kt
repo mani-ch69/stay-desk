@@ -6,31 +6,35 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.example.staydesk.data.BookingRepository
+import com.example.staydesk.data.HotelSession
+import com.example.staydesk.data.PropertyConfigRepository
+import com.example.staydesk.data.RoomRepository
 import com.example.staydesk.data.model.Booking
 import com.example.staydesk.data.model.BookingStatus
+import com.example.staydesk.ui.theme.StayDeskGlass
 import com.example.staydesk.ui.theme.StayDeskTheme
-import java.util.*
+import com.example.staydesk.utils.PmsDateUtils
+import java.text.NumberFormat
+import java.util.Calendar
+import java.util.Locale
 
-enum class MetricFilter { ALL, CHECK_IN, CHECK_OUT, STAYOVER }
+private val StayDeskNavy = Color(0xFF1E3A8A)
 
 @Composable
 fun AdminDashboardContent(
@@ -40,265 +44,428 @@ fun AdminDashboardContent(
     onViewAllBookings: () -> Unit = {},
     onBookingClick: (Booking) -> Unit = {},
     onNewBookingClick: () -> Unit = {},
+    onNewBookingWithPrefill: (checkInKey: String?, checkOutKey: String?, roomId: String?) -> Unit = { _, _, _ -> onNewBookingClick() },
+    onDialSelectionStateChanged: (RadialDateSelection?) -> Unit = {},
     onOrdersClick: () -> Unit = {},
     onCallsClick: () -> Unit = {},
     viewModel: AdminMenuViewModel? = null // Made optional for preview
 ) {
-    val rooms = remember(roomStatuses) { roomStatuses.map { it.room } }
-    val bookingsLoading by com.example.staydesk.data.BookingRepository.isLoading.collectAsState()
-    var activeFilter by remember { mutableStateOf(MetricFilter.ALL) }
+    val liveRooms by RoomRepository.rooms.collectAsState()
+    val rooms = remember(roomStatuses, liveRooms) {
+        if (liveRooms.isNotEmpty()) liveRooms else roomStatuses.map { it.room }
+    }
+    val hotelId by HotelSession.hotelId.collectAsState()
+    val activeHotelId = hotelId.orEmpty()
+    val propertyConfig by PropertyConfigRepository.config.collectAsState()
+    val bookingsLoading by BookingRepository.isLoading.collectAsState()
+
+    val todayCal = remember { PmsDateUtils.getIstCalendar(System.currentTimeMillis()) }
+    val todayDateKey = remember { PmsDateUtils.istDateKey(System.currentTimeMillis()) }
+
+    var dialYear by remember(activeHotelId) { mutableIntStateOf(todayCal.get(Calendar.YEAR)) }
+    var dialMonth by remember(activeHotelId) { mutableIntStateOf(todayCal.get(Calendar.MONTH)) }
+    var dialSelection by remember(activeHotelId) {
+        mutableStateOf(RadialDateSelection(startDateKey = todayDateKey, endDateKey = todayDateKey))
+    }
+    var isDateFilterActive by remember(activeHotelId) { mutableStateOf(false) }
+
+    val isPastDateSelected = remember(dialSelection, todayDateKey) {
+        dialSelection.startDateKey < todayDateKey
+    }
+
+    // Keep parent synced with the currently selected non-past dial date(s)
+    LaunchedEffect(isDateFilterActive, dialSelection, isPastDateSelected) {
+        onDialSelectionStateChanged(if (isDateFilterActive && !isPastDateSelected) dialSelection else null)
+    }
 
     val nowMs = System.currentTimeMillis()
-
-    val dashboardBookings = remember(bookings) {
-        bookings.filter { b ->
-            val coTime = if (b.checkOutDate > 0L) b.checkOutDate else b.timestamp
-            (nowMs - coTime) <= 24 * 60 * 60 * 1000L
-        }
-    }
-
-    val checkInBookings = remember(dashboardBookings) {
-        dashboardBookings.filter { it.effectiveStatus == "Check-In" }
-    }
-
-    val checkOutBookings = remember(dashboardBookings) {
-        dashboardBookings.filter { it.effectiveStatus == "Check-Out" }
-    }
-
-    val stayoverBookings = remember(dashboardBookings) {
-        dashboardBookings.filter { it.effectiveStatus == "Stayover" }
-    }
-
     val bookingComparator = remember {
         compareBy<Booking> { if (it.checkInDate > 0L) it.checkInDate else it.timestamp }
             .thenBy { it.bookingNumber }
     }
 
-    val filteredBookings = remember(dashboardBookings, activeFilter, checkInBookings, checkOutBookings, stayoverBookings, bookingComparator) {
-        when (activeFilter) {
-            MetricFilter.ALL -> dashboardBookings.sortedWith(bookingComparator)
-            MetricFilter.CHECK_IN -> checkInBookings.sortedWith(bookingComparator)
-            MetricFilter.CHECK_OUT -> checkOutBookings.sortedWith(bookingComparator)
-            MetricFilter.STAYOVER -> stayoverBookings.sortedWith(bookingComparator)
+    val defaultUpcomingBookings = remember(bookings) {
+        bookings.filter { b ->
+            val coTime = if (b.checkOutDate > 0L) b.checkOutDate else b.timestamp
+            (nowMs - coTime) <= 24 * 60 * 60 * 1000L
+        }.sortedWith(bookingComparator)
+    }
+
+    val dateFilteredBookings = remember(bookings, dialSelection, bookingComparator) {
+        bookings.filter { b ->
+            if (b.status == BookingStatus.CANCELLED) return@filter false
+            val (bCi, bCo) = PmsDateUtils.getBookingDateRange(b)
+            PmsDateUtils.isOverlap(
+                nCiKey = dialSelection.startDateKey,
+                nCoKey = dialSelection.checkOutExclusiveKey,
+                bCiKey = bCi,
+                bCoKey = bCo
+            )
+        }.sortedWith(bookingComparator)
+    }
+
+    val filteredBookings = if (isDateFilterActive) dateFilteredBookings else defaultUpcomingBookings
+
+    val availableRoomCategories = remember(rooms, bookings, dialSelection, propertyConfig.calendarDates) {
+        RadialCalendarCache.availableRoomsForSelection(
+            rooms = rooms,
+            bookings = bookings,
+            selection = dialSelection,
+            calendarDates = propertyConfig.calendarDates
+        )
+    }
+
+    // Check whether the selected date or range has any sold-out / closed night
+    val isSelectionSoldOut = remember(dialSelection, rooms, bookings, propertyConfig.calendarDates) {
+        val totalInventory = RadialCalendarCache.totalRoomInventory(rooms)
+        if (totalInventory <= 0) return@remember false
+        val nights = dialSelection.nightCount.coerceAtLeast(1)
+        var soldOut = false
+        for (i in 0 until nights) {
+            val k = PmsDateUtils.addDaysToDateKey(dialSelection.startDateKey, i)
+            val cfg = propertyConfig.calendarDates[k]
+            val closed = cfg != null && (!cfg.isOpen || (cfg.roomsToSell != null && cfg.roomsToSell!! <= 0))
+            val cap = cfg?.roomsToSell ?: totalInventory
+            val booked = RadialCalendarCache.bookedUnitsForDate(k, bookings)
+            if (closed || cap - booked <= 0) {
+                soldOut = true
+                break
+            }
+        }
+        soldOut
+    }
+
+    val inrFormatter = remember {
+        NumberFormat.getNumberInstance(Locale("en", "IN")).apply {
+            maximumFractionDigits = 0
         }
     }
 
-    val headerTitle = "Upcoming Bookings"
+    val selectedDateLabel = remember(dialSelection) {
+        if (dialSelection.isRange) {
+            "${RadialCalendarCache.formatDayMonth(dialSelection.startDateKey)} – ${RadialCalendarCache.formatDayMonth(dialSelection.endDateKey)}"
+        } else {
+            RadialCalendarCache.formatDayMonth(dialSelection.startDateKey)
+        }
+    }
+
+    val headerTitle = remember(isDateFilterActive, isSelectionSoldOut, selectedDateLabel, filteredBookings.size) {
+        if (!isDateFilterActive) {
+            "Upcoming Bookings"
+        } else {
+            val count = filteredBookings.size
+            val countSuffix = if (count > 0) " ($count Booking${if (count == 1) "" else "s"})" else ""
+            if (isSelectionSoldOut) {
+                "Sold Out • $selectedDateLabel$countSuffix"
+            } else {
+                "Bookings • $selectedDateLabel$countSuffix"
+            }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Single Unified Transparent Overview Card (Check-in/Stayover/Check-out, Orders, Housekeeping Calls)
+            // Radial / Circular Date Selector (replaces Today's Stays card)
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color.White.copy(alpha = 0.62f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.85f)),
-                    shadowElevation = 0.dp
-                ) {
-                                    Column(
-                                        modifier = Modifier.padding(14.dp),
-                                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        // 1. Stays Section
-                                        Text(
-                                            text = "Today's Stays",
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF1E293B),
-                                            modifier = Modifier.padding(horizontal = 4.dp)
+                RadialDateSelector(
+                    hotelId = activeHotelId,
+                    year = dialYear,
+                    monthZeroBased = dialMonth,
+                    rooms = rooms,
+                    bookings = bookings,
+                    calendarDates = propertyConfig.calendarDates,
+                    selection = dialSelection,
+                    isFilterActive = isDateFilterActive,
+                    todayDateKey = todayDateKey,
+                    onMonthChange = { newYear, newMonth ->
+                        dialYear = newYear
+                        dialMonth = newMonth
+                    },
+                    onSelectionChange = { newSelection ->
+                        dialSelection = newSelection
+                        isDateFilterActive = true
+                    }
+                )
+            }
+
+            // Available Rooms & Quick "New Booking" button (only for today/future dates with available rooms)
+            if (!isPastDateSelected && !isSelectionSoldOut && availableRoomCategories.isNotEmpty()) {
+                item {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        color = StayDeskGlass.CardColor,
+                        border = StayDeskGlass.cardBorder(),
+                        shadowElevation = 0.dp
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text(
+                                        text = "Available Rooms",
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = StayDeskGlass.TextPrimary
+                                    )
+                                    val nights = dialSelection.nightCount
+                                    Text(
+                                        text = "$selectedDateLabel • $nights Night${if (nights == 1) "" else "s"}",
+                                        fontSize = 11.sp,
+                                        color = StayDeskGlass.TextMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                Button(
+                                    onClick = {
+                                        onNewBookingWithPrefill(
+                                            dialSelection.startDateKey,
+                                            dialSelection.checkOutFormKey,
+                                            null
                                         )
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            DashboardGlassMetricItem(
-                                                title = "Check-in",
-                                                value = checkInBookings.size.toString(),
-                                                icon = Icons.Default.ArrowCircleRight,
-                                                iconColor = Color(0xFF16A34A),
-                                                isSelected = activeFilter == MetricFilter.CHECK_IN,
-                                                onClick = {
-                                                    activeFilter = if (activeFilter == MetricFilter.CHECK_IN) MetricFilter.ALL else MetricFilter.CHECK_IN
-                                                },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            DashboardGlassMetricItem(
-                                                title = "Stayover",
-                                                value = stayoverBookings.size.toString(),
-                                                icon = Icons.Default.Bed,
-                                                iconColor = Color(0xFF1976D2),
-                                                isSelected = activeFilter == MetricFilter.STAYOVER,
-                                                onClick = {
-                                                    activeFilter = if (activeFilter == MetricFilter.STAYOVER) MetricFilter.ALL else MetricFilter.STAYOVER
-                                                },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            DashboardGlassMetricItem(
-                                                title = "Check-out",
-                                                value = checkOutBookings.size.toString(),
-                                                icon = Icons.Default.ArrowCircleLeft,
-                                                iconColor = Color(0xFFF57C00),
-                                                isSelected = activeFilter == MetricFilter.CHECK_OUT,
-                                                onClick = {
-                                                    activeFilter = if (activeFilter == MetricFilter.CHECK_OUT) MetricFilter.ALL else MetricFilter.CHECK_OUT
-                                                },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                    }
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = StayDeskNavy,
+                                        contentColor = Color.White
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier.height(36.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        text = "New Booking",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
                                 }
                             }
 
-                            // Recent / Filtered Bookings
-                            item {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Surface(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(14.dp),
-                                        color = Color.White.copy(alpha = 0.78f),
-                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.9f))
+                            availableRoomCategories.forEach { cat ->
+                                Surface(
+                                    onClick = {
+                                        onNewBookingWithPrefill(
+                                            dialSelection.startDateKey,
+                                            dialSelection.checkOutFormKey,
+                                            cat.roomType
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = StayDeskGlass.InnerCardColor,
+                                    border = BorderStroke(1.dp, StayDeskGlass.SubtleBorderColor),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                                            DashboardSectionHeader(
-                                                title = headerTitle,
-                                                actionText = if (activeFilter != MetricFilter.ALL) "Show All" else "View All",
-                                                onActionClick = {
-                                                    if (activeFilter != MetricFilter.ALL) {
-                                                        activeFilter = MetricFilter.ALL
-                                                    } else {
-                                                        onViewAllBookings()
-                                                    }
-                                                }
-                                            )
-                                        }
-                                    }
-                                    if (filteredBookings.isEmpty()) {
-                                        Surface(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(16.dp),
-                                            color = Color.White.copy(alpha = 0.65f),
-                                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f))
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            modifier = Modifier.weight(1f)
                                         ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(24.dp),
+                                                    .size(34.dp)
+                                                    .clip(RoundedCornerShape(9.dp))
+                                                    .background(StayDeskNavy.copy(alpha = 0.12f)),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                if (bookingsLoading) {
-                                                    Column(
-                                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                                                    ) {
-                                                        com.example.staydesk.ui.common.StayDeskThrobber(size = 30.dp, strokeWidth = 3.dp)
-                                                        Text(
-                                                            text = "Loading bookings...",
-                                                            color = Color(0xFF334155),
-                                                            fontWeight = FontWeight.Medium,
-                                                            fontSize = 13.sp
-                                                        )
-                                                    }
-                                                } else {
+                                                Icon(
+                                                    imageVector = Icons.Default.Bed,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                            Column {
+                                                Text(
+                                                    text = cat.roomType,
+                                                    fontSize = 13.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = StayDeskGlass.TextPrimary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                if (cat.basePrice > 0.0) {
                                                     Text(
-                                                        text = when (activeFilter) {
-                                                            MetricFilter.CHECK_IN -> "No check-ins today"
-                                                            MetricFilter.CHECK_OUT -> "No check-outs today"
-                                                            MetricFilter.STAYOVER -> "No stayovers today"
-                                                            else -> "No bookings yet"
-                                                        },
-                                                        color = Color(0xFF334155),
-                                                        fontWeight = FontWeight.Medium,
-                                                        fontSize = 14.sp
+                                                        text = "₹${inrFormatter.format(cat.basePrice)} / night",
+                                                        fontSize = 11.sp,
+                                                        color = StayDeskGlass.TextMuted
                                                     )
                                                 }
                                             }
                                         }
-                                    } else {
-                                        filteredBookings.forEach { booking ->
-                                            val roomType = rooms.find { it.roomNumber == booking.roomNumber }?.roomType
-                                                ?: booking.roomType.ifBlank { "Room" }
-                                            RecentBookingItem(
-                                                booking = booking,
-                                                roomType = roomType,
-                                                onClick = { onBookingClick(booking) }
+
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .background(Color(0xFF10B981).copy(alpha = 0.14f))
+                                                .border(1.dp, Color(0xFF10B981).copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                                                .padding(horizontal = 9.dp, vertical = 4.dp)
+                                        ) {
+                                            Text(
+                                                text = "${cat.freeUnits} Free",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF059669)
                                             )
                                         }
                                     }
                                 }
                             }
-
-                            item { Spacer(Modifier.height(40.dp)) }
-        }
-    }
-}
-
-@Composable
-private fun DashboardGlassMetricItem(
-    title: String,
-    value: String,
-    icon: ImageVector,
-    iconColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    isSelected: Boolean = false
-) {
-    val shape = RoundedCornerShape(12.dp)
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .background(
-                if (isSelected) iconColor.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.35f)
-            )
-            .border(
-                width = if (isSelected) 1.5.dp else 0.5.dp,
-                color = if (isSelected) iconColor else Color.White.copy(alpha = 0.7f),
-                shape = shape
-            )
-            .clickable { onClick() }
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = title,
-                fontSize = 11.sp,
-                color = if (isSelected) iconColor else Color(0xFF334155),
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Box(
-                modifier = Modifier
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .background(if (isSelected) iconColor else iconColor.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (isSelected) Color.White else iconColor,
-                    modifier = Modifier.size(12.dp)
-                )
+                        }
+                    }
+                }
             }
-        }
 
-        Text(
-            text = value,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Black,
-            color = if (isSelected) iconColor else Color(0xFF0F172A)
-        )
+            // Date-Filtered / Upcoming Bookings Section
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = StayDeskGlass.HeaderColor,
+                        border = StayDeskGlass.cardBorder()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = headerTitle,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isDateFilterActive && isSelectionSoldOut) Color(0xFFEF4444) else StayDeskGlass.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp)
+                            )
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                if (isDateFilterActive) {
+                                    Surface(
+                                        onClick = {
+                                            isDateFilterActive = false
+                                            dialYear = todayCal.get(Calendar.YEAR)
+                                            dialMonth = todayCal.get(Calendar.MONTH)
+                                            dialSelection = RadialDateSelection(
+                                                startDateKey = todayDateKey,
+                                                endDateKey = todayDateKey
+                                            )
+                                        },
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+                                    ) {
+                                        Text(
+                                            text = "Reset / All",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+
+                                Text(
+                                    text = "View All",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.clickable { onViewAllBookings() }
+                                )
+                            }
+                        }
+                    }
+
+                    if (filteredBookings.isEmpty()) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = StayDeskGlass.CardColor,
+                            border = StayDeskGlass.cardBorder()
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (bookingsLoading) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        com.example.staydesk.ui.common.StayDeskThrobber(size = 30.dp, strokeWidth = 3.dp)
+                                        Text(
+                                            text = "Loading bookings...",
+                                            color = StayDeskGlass.TextSecondary,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 13.sp
+                                        )
+                                    }
+                                } else {
+                                    Text(
+                                        text = if (isDateFilterActive) {
+                                            "No bookings on $selectedDateLabel"
+                                        } else {
+                                            "No bookings yet"
+                                        },
+                                        color = StayDeskGlass.TextSecondary,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 14.sp
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        filteredBookings.forEach { booking ->
+                            val roomType = rooms.find { it.roomNumber == booking.roomNumber }?.roomType
+                                ?: booking.roomType.ifBlank { "Room" }
+                            RecentBookingItem(
+                                booking = booking,
+                                roomType = roomType,
+                                onClick = { onBookingClick(booking) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            item { Spacer(Modifier.height(40.dp)) }
+        }
     }
 }
 

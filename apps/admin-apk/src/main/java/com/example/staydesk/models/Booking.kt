@@ -53,6 +53,7 @@ data class Booking(
     val receivedBy: String = "",
     val paymentType: String = "Advance",
     val paymentDate: Long = System.currentTimeMillis(),
+    val paymentTransactions: List<PaymentTransaction> = emptyList(),
     val extraServices: List<FolioServiceCharge> = emptyList(),
     val timestamp: Long = System.currentTimeMillis(),
     val externalUid: String = "",
@@ -72,6 +73,14 @@ data class FolioServiceCharge(
     val category: String = "Beverages",
     val title: String = "",
     val amount: Double = 0.0,
+    val timestamp: Long = System.currentTimeMillis()
+)
+
+@IgnoreExtraProperties
+data class PaymentTransaction(
+    val id: String = UUID.randomUUID().toString(),
+    val amount: Double = 0.0,
+    val mode: String = "Cash",
     val timestamp: Long = System.currentTimeMillis()
 )
 

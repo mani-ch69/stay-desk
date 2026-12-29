@@ -133,7 +133,7 @@ fun UnlockScreen(
                         text = "App Lock",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Black,
-                        color = Color(0xFF0F172A)
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
 
                     Spacer(modifier = Modifier.height(6.dp))
@@ -142,13 +142,13 @@ fun UnlockScreen(
                         text = userName.ifEmpty { "Admin User" },
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
                     if (userEmail.isNotEmpty()) {
                         Text(
                             text = userEmail,
                             fontSize = 13.sp,
-                            color = Color(0xFF334155),
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -320,7 +320,7 @@ fun NumberPad(
                 contentAlignment = Alignment.Center
             ) {
                 IconButton(onClick = onDeleteClick) {
-                    Icon(Icons.AutoMirrored.Filled.Backspace, null, tint = Color.Black, modifier = Modifier.size(24.dp))
+                    Icon(Icons.AutoMirrored.Filled.Backspace, null, tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary, modifier = Modifier.size(24.dp))
                 }
             }
         }
@@ -339,7 +339,7 @@ fun PadButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) 
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = text,
-                color = Color.Black,
+                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Black
             )

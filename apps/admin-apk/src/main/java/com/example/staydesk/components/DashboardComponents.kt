@@ -44,7 +44,7 @@ fun DashboardSectionHeader(
                 text = title,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black
+                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
             )
             if (onAddClick != null) {
                 Button(
@@ -179,7 +179,7 @@ fun DashboardOverviewCard(
             
             Column {
                 Text(title, fontSize = 11.sp, color = Color.Gray)
-                Text(value, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                Text(value, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                 if (trend != null) {
                     Text(trend, fontSize = 10.sp, color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
                 } else {
@@ -215,7 +215,7 @@ fun QuickActionButton(
             label, 
             fontSize = 11.sp, 
             fontWeight = FontWeight.Medium, 
-            color = Color.Black,
+            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
             maxLines = 2,
             lineHeight = 14.sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -313,12 +313,12 @@ fun RecentBookingItem(
                         text = booking.guestName.ifBlank { "Guest" },
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = Color.Black
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Phone, null, modifier = Modifier.size(12.dp), tint = Color.Gray)
+                        Icon(Icons.Default.Phone, null, modifier = Modifier.size(12.dp), tint = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                         Spacer(Modifier.width(4.dp))
-                        Text(text = booking.guestPhone.ifBlank { "N/A" }, fontSize = 12.sp, color = Color.Gray)
+                        Text(text = booking.guestPhone.ifBlank { "N/A" }, fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                     }
                 }
 
@@ -334,7 +334,7 @@ fun RecentBookingItem(
                     Text(
                         text = "Room ${booking.roomNumber}$roomQtySuffix • ${booking.numberOfGuests} Guests",
                         fontSize = 11.sp,
-                        color = Color.DarkGray
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary
                     )
                 }
             }
@@ -342,8 +342,8 @@ fun RecentBookingItem(
             // Check-in, Check-out & Nights
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = Color(0xFFF8FAFC),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                color = com.example.staydesk.ui.theme.StayDeskGlass.InnerCardColor,
+                border = androidx.compose.foundation.BorderStroke(1.dp, com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -352,13 +352,13 @@ fun RecentBookingItem(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("Check-in", fontSize = 10.sp, color = Color.Gray)
+                        Text("Check-in", fontSize = 10.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                         Text(dfDateTime24.format(Date(booking.checkInDate)), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
                     }
 
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                     ) {
                         Text(
                             text = "$nights Night${if(nights > 1) "s" else ""}",
@@ -370,7 +370,7 @@ fun RecentBookingItem(
                     }
 
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("Check-out", fontSize = 10.sp, color = Color.Gray)
+                        Text("Check-out", fontSize = 10.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                         Text(dfDateTime24.format(Date(booking.checkOutDate)), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF57C00))
                     }
                 }
@@ -383,13 +383,13 @@ fun RecentBookingItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Rate: ", fontSize = 12.sp, color = Color.Gray)
-                    Text("₹ ${perNightRate.toInt()} / night", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.DarkGray)
+                    Text("Rate: ", fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
+                    Text("₹ ${perNightRate.toInt()} / night", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Total: ", fontSize = 12.sp, color = Color.Gray)
-                    Text("₹ ${totalAmount.toInt()}", fontSize = 16.sp, fontWeight = FontWeight.Black, color = Color(0xFF1976D2))
+                    Text("Total: ", fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
+                    Text("₹ ${totalAmount.toInt()}", fontSize = 16.sp, fontWeight = FontWeight.Black, color = Color(0xFF3B82F6))
                 }
             }
         }
@@ -409,7 +409,7 @@ fun TimelineItem(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.width(80.dp)
         ) {
-            Text(time, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+            Text(time, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
             Spacer(Modifier.height(4.dp))
             Box(
                 modifier = Modifier
@@ -429,7 +429,7 @@ fun TimelineItem(
         Spacer(Modifier.width(16.dp))
         
         Column(modifier = Modifier.padding(bottom = 20.dp).weight(1f)) {
-            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
             Text(subtitle, fontSize = 12.sp, color = Color.Gray)
             Spacer(Modifier.height(8.dp))
             HorizontalDivider(color = Color(0xFFF1F5F9))

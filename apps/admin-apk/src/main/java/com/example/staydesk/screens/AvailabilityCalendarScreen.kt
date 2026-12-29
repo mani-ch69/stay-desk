@@ -102,7 +102,7 @@ fun TypeAvailabilityCalendar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(text = type, fontWeight = FontWeight.Black, fontSize = 18.sp, color = Color.Black)
+                    Text(text = type, fontWeight = FontWeight.Black, fontSize = 18.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(text = "${rooms.size} Rooms", fontSize = 12.sp, color = Color.Gray)
                         Spacer(Modifier.width(12.dp))
@@ -135,7 +135,7 @@ fun TypeAvailabilityCalendar(
                         newMonth.add(Calendar.MONTH, -1)
                         calendarMonth = newMonth
                     }) {
-                        Icon(Icons.Default.ChevronLeft, null, tint = Color.Black)
+                        Icon(Icons.Default.ChevronLeft, null, tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                     }
                     Text(
                         text = sdfMonth.format(calendarMonth.time),
@@ -147,7 +147,7 @@ fun TypeAvailabilityCalendar(
                         newMonth.add(Calendar.MONTH, 1)
                         calendarMonth = newMonth
                     }) {
-                        Icon(Icons.Default.ChevronRight, null, tint = Color.Black)
+                        Icon(Icons.Default.ChevronRight, null, tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                     }
                 }
             }
@@ -309,7 +309,7 @@ fun BulkEditDialog(
                     title = { Text("Bulk edit", fontWeight = FontWeight.Bold) },
                     actions = {
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.Default.Close, null, tint = Color.Black)
+                            Icon(Icons.Default.Close, null, tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = StayDeskGlass.BarColor)
@@ -344,7 +344,7 @@ fun BulkEditDialog(
                                     )
                                 }
                                 
-                                Text("Which days of the week do you want to apply changes to?", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.Black)
+                                Text("Which days of the week do you want to apply changes to?", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                                 
                                 val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
                                 Column {
@@ -360,7 +360,7 @@ fun BulkEditDialog(
                                                         },
                                                         colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
                                                     )
-                                                    Text(day, fontSize = 11.sp, color = Color.Black)
+                                                    Text(day, fontSize = 11.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                                                 }
                                             }
                                             if (rowDays.size < 4) repeat(4 - rowDays.size) { Spacer(Modifier.weight(1f)) }
@@ -475,11 +475,11 @@ fun BulkEditDialog(
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     RadioButton(selected = roomStatusOpen, onClick = { roomStatusOpen = true })
-                                    Text("Open Room", color = Color.Black)
+                                    Text("Open Room", color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     RadioButton(selected = !roomStatusOpen, onClick = { roomStatusOpen = false })
-                                    Text("Close Room", color = Color.Black)
+                                    Text("Close Room", color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -576,7 +576,7 @@ fun BulkEditExpandableSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.Black)
+                    Text(text = title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                     Text(text = subtitle, fontSize = 12.sp, color = Color.Gray)
                 }
                 Icon(

@@ -168,7 +168,7 @@ fun OtpVerificationScreen(
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = Color.Black
+                        tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
                 }
             }
@@ -207,7 +207,7 @@ fun OtpVerificationScreen(
                         text = "Verify OTP",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Black,
-                        color = Color(0xFF0F172A)
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
 
                     Spacer(Modifier.height(6.dp))
@@ -215,7 +215,7 @@ fun OtpVerificationScreen(
                     Text(
                         text = "Enter 6-digit OTP code sent to",
                         fontSize = 13.sp,
-                        color = Color(0xFF1E293B),
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                     )
@@ -283,7 +283,7 @@ fun OtpVerificationScreen(
                                             text = char,
                                             fontSize = 20.sp,
                                             fontWeight = FontWeight.Black,
-                                            color = Color.Black
+                                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                                         )
                                     }
                                 }
@@ -309,7 +309,7 @@ fun OtpVerificationScreen(
                                 text = "Auto detecting OTP... ",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0F172A)
+                                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                             )
                             Text(
                                 text = String.format("%02d:%02d", timeLeft / 60, timeLeft % 60),

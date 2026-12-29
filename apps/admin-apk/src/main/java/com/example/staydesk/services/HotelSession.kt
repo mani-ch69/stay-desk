@@ -14,6 +14,9 @@ object HotelSession {
 
     fun setHotelId(id: String?) {
         val targetId = id?.ifBlank { "Ganga_Homes_001" } ?: "Ganga_Homes_001"
+        if (_hotelId.value != null && _hotelId.value != targetId) {
+            com.example.staydesk.ui.waiter.RadialCalendarCache.clear()
+        }
         _hotelId.value = targetId
         com.example.staydesk.utils.AnalyticsHelper.setUserHotelProperty(targetId)
         scope.launch {
@@ -33,6 +36,7 @@ object HotelSession {
 
     fun clear() {
         _hotelId.value = null
+        com.example.staydesk.ui.waiter.RadialCalendarCache.clear()
         BusinessDetailsRepository.clearData()
         RoomRepository.clearData()
         BookingRepository.clearData()

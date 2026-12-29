@@ -97,7 +97,7 @@ fun OpenCloseRoomsScreen(
                 SectionCard("Which room types do you want to open or close?") {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (roomTypes.isEmpty()) {
-                            Text("No room types found in Property Detail.", color = Color.Gray, fontSize = 13.sp)
+                            Text("No room types found in Property Detail.", color = StayDeskGlass.TextMuted, fontSize = 13.sp)
                         }
                         roomTypes.forEach { type ->
                             Column {
@@ -109,7 +109,7 @@ fun OpenCloseRoomsScreen(
                                     )
                                     Text("Entire room", fontSize = 13.sp)
                                 }
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = Color.LightGray)
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = StayDeskGlass.SubtleBorderColor)
                             }
                         }
                     }
@@ -166,7 +166,7 @@ fun SectionCard(title: String, content: @Composable () -> Unit) {
         border = StayDeskGlass.cardBorder()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.Black)
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
             Spacer(Modifier.height(16.dp))
             content()
         }

@@ -120,7 +120,7 @@ fun OnboardingScreen(
                 "Welcome to STAY DESK Admin",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color.Black,
+                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                 textAlign = TextAlign.Center
             )
             

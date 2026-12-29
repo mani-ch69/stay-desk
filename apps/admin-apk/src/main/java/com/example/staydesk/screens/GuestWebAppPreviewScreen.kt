@@ -62,7 +62,7 @@ fun GuestWebAppPreviewScreen() {
                     text = "${businessDetails.hotelName.ifBlank { "Guest" }} Web Portal",
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 20.sp,
-                    color = Color.Black
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
             }
         }

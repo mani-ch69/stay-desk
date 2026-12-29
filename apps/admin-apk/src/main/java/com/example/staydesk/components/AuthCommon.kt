@@ -73,7 +73,7 @@ fun AuthSecureBanner(modifier: Modifier = Modifier) {
                     "Secure • Fast • Reliable",
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = Color.Black
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
                 Text(
                     "Your hotel, your data – always protected.",

@@ -108,7 +108,7 @@ fun AgentsScreen(bookings: List<Booking>) {
                                 text = "Agents & Sources",
                                 fontSize = 19.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Color(0xFF0F172A)
+                                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                             )
                             Text(
                                 text = "Manage travel agents, OTAs & commissions.",
@@ -186,7 +186,7 @@ fun AgentsScreen(bookings: List<Booking>) {
                                     text = agent.name.ifBlank { "Unnamed Agent" },
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
-                                    color = Color(0xFF0F172A)
+                                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                                 )
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -255,7 +255,7 @@ fun AgentsScreen(bookings: List<Booking>) {
                                     text = bkCount.toString(),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A)
+                                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                                 )
                             }
                             Column(horizontalAlignment = Alignment.End) {

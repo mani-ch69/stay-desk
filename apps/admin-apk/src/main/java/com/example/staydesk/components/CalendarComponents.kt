@@ -36,7 +36,7 @@ fun CalendarDayCell(
             .aspectRatio(1f)
             .padding(2.dp)
             .clip(CircleShape)
-            .background(if (isSelected) MaterialTheme.colorScheme.primary else if (isPastDate) Color(0xFFF1F5F9).copy(alpha = 0.5f) else Color.Transparent)
+            .background(if (isSelected) MaterialTheme.colorScheme.primary else if (isPastDate) StayDeskGlass.PillSurfaceColor.copy(alpha = 0.35f) else Color.Transparent)
             .clickable { onClick() },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -48,8 +48,8 @@ fun CalendarDayCell(
             color = when {
                 isSelected -> Color.White
                 isToday -> MaterialTheme.colorScheme.primary
-                isPastDate -> Color(0xFF94A3B8)
-                else -> Color(0xFF1E293B)
+                isPastDate -> StayDeskGlass.TextMuted
+                else -> StayDeskGlass.TextPrimary
             }
         )
         Row(

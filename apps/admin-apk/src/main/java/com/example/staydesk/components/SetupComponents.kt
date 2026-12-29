@@ -47,8 +47,8 @@ fun SetupFormSection(
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(title, fontWeight = FontWeight.Black, fontSize = 16.sp, color = Color(0xFF0F172A))
-                    Text(subtitle, fontSize = 12.sp, color = Color(0xFF334155), fontWeight = FontWeight.SemiBold)
+                    Text(title, fontWeight = FontWeight.Black, fontSize = 16.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
+                    Text(subtitle, fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary, fontWeight = FontWeight.SemiBold)
                 }
                 if (actionText != null) {
                     Text(actionText, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
@@ -78,7 +78,7 @@ fun SetupTextField(
                 text = label,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Black,
-                color = Color(0xFF0F172A),
+                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                 modifier = Modifier.padding(bottom = 6.dp)
             )
             if (isRequired && !readOnly) {
@@ -95,7 +95,7 @@ fun SetupTextField(
                 Icon(
                     imageVector = Icons.Default.Lock,
                     contentDescription = "Locked",
-                    tint = Color(0xFF64748B),
+                    tint = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted,
                     modifier = Modifier.size(13.dp)
                 )
             }
@@ -105,28 +105,28 @@ fun SetupTextField(
             onValueChange = onValueChange,
             readOnly = readOnly,
             enabled = !readOnly,
-            placeholder = { Text(placeholder, fontSize = 13.sp, color = Color(0xFF475569), fontWeight = FontWeight.Medium) },
+            placeholder = { Text(placeholder, fontSize = 13.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted, fontWeight = FontWeight.Medium) },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(10.dp),
             textStyle = LocalTextStyle.current.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
-                color = if (readOnly) Color(0xFF334155) else Color.Black
+                color = if (readOnly) com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary else com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
             ),
             leadingIcon = { Icon(icon, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary) },
             trailingIcon = if (readOnly) {
-                { Icon(Icons.Default.Lock, null, modifier = Modifier.size(16.dp), tint = Color(0xFF64748B)) }
+                { Icon(Icons.Default.Lock, null, modifier = Modifier.size(16.dp), tint = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted) }
             } else null,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = Color.White.copy(alpha = 0.85f),
-                disabledBorderColor = Color.White.copy(alpha = 0.65f),
-                disabledContainerColor = Color.White.copy(alpha = 0.45f),
-                disabledTextColor = Color(0xFF334155),
+                unfocusedBorderColor = com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor,
+                disabledBorderColor = com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor,
+                disabledContainerColor = com.example.staydesk.ui.theme.StayDeskGlass.PillSurfaceColor,
+                disabledTextColor = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary,
                 disabledLeadingIconColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                focusedContainerColor = Color.White.copy(alpha = 0.85f),
-                unfocusedContainerColor = Color.White.copy(alpha = 0.65f)
+                focusedContainerColor = com.example.staydesk.ui.theme.StayDeskGlass.InputContainerColor,
+                unfocusedContainerColor = com.example.staydesk.ui.theme.StayDeskGlass.InnerCardColor
             ),
             singleLine = true
         )
@@ -147,7 +147,7 @@ fun SetupDropdownField(
             text = "$label *",
             fontSize = 12.sp,
             fontWeight = FontWeight.Black,
-            color = Color(0xFF0F172A),
+            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
             modifier = Modifier.padding(bottom = 6.dp)
         )
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
@@ -155,7 +155,7 @@ fun SetupDropdownField(
                 value = selected,
                 onValueChange = {},
                 readOnly = true,
-                placeholder = { Text("Select", fontSize = 13.sp, color = Color(0xFF475569)) },
+                placeholder = { Text("Select", fontSize = 13.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted) },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                 leadingIcon = {
                     val icon = if (label.contains("Type")) Icons.Default.Bed else if (label.contains("Star")) Icons.Default.Star else Icons.Default.Map
@@ -166,24 +166,24 @@ fun SetupDropdownField(
                 textStyle = LocalTextStyle.current.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
-                    color = Color.Black
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.85f),
-                    focusedContainerColor = Color.White.copy(alpha = 0.85f),
-                    unfocusedContainerColor = Color.White.copy(alpha = 0.65f)
+                    unfocusedBorderColor = com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor,
+                    focusedContainerColor = com.example.staydesk.ui.theme.StayDeskGlass.InputContainerColor,
+                    unfocusedContainerColor = com.example.staydesk.ui.theme.StayDeskGlass.InnerCardColor
                 ),
                 singleLine = true
             )
             ExposedDropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                modifier = Modifier.background(Color.White)
+                modifier = Modifier.background(com.example.staydesk.ui.theme.StayDeskGlass.SurfaceColor)
             ) {
                 options.forEach { selectionOption ->
                     DropdownMenuItem(
-                        text = { Text(selectionOption, fontWeight = FontWeight.Bold, color = Color.Black) },
+                        text = { Text(selectionOption, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary) },
                         onClick = {
                             onSelect(selectionOption)
                             expanded = false

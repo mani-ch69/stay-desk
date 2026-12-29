@@ -31,7 +31,8 @@ fun NotificationsScreen(
     notifications: List<Notification>,
     unreadCount: Int,
     onMarkAsRead: (String) -> Unit,
-    onMarkAllAsRead: () -> Unit
+    onMarkAllAsRead: () -> Unit,
+    showHeaderTitle: Boolean = true
 ) {
     val sdf = remember { SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()) }
 
@@ -43,85 +44,114 @@ fun NotificationsScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
         ) {
-            // HEADER BAR
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(com.example.staydesk.ui.theme.StayDeskGlass.HeaderColor)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            // HEADER BAR (hide duplicate title when hosted inside AdminMenuScreen TopAppBar)
+            if (showHeaderTitle || unreadCount > 0) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(com.example.staydesk.ui.theme.StayDeskGlass.HeaderColor)
+                        .padding(horizontal = 16.dp, vertical = if (showHeaderTitle) 16.dp else 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (showHeaderTitle) 12.dp else 6.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                            modifier = Modifier.size(40.dp)
+                    if (showHeaderTitle) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Notifications,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(22.dp)
-                                )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Notifications,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+                                }
+
+                                Column {
+                                    Text(
+                                        text = "Notifications",
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
+                                    )
+                                    Text(
+                                        text = "Realtime alerts for bookings, orders & calls",
+                                        fontSize = 11.sp,
+                                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted
+                                    )
+                                }
+                            }
+
+                            if (unreadCount > 0) {
+                                Surface(
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = Color(0xFFFFEBEE),
+                                    border = BorderStroke(1.dp, Color(0xFFFFCDD2))
+                                ) {
+                                    Text(
+                                        text = "$unreadCount Unread",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFD32F2F),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
                             }
                         }
 
-                        Column {
-                            Text(
-                                text = "Notifications",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color(0xFF0F172A)
-                            )
-                            Text(
-                                text = "Realtime alerts for bookings, orders & calls",
-                                fontSize = 11.sp,
-                                color = Color(0xFF64748B)
-                            )
+                        if (unreadCount > 0) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                TextButton(onClick = onMarkAllAsRead) {
+                                    Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Mark all as read", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
-                    }
-
-                    if (unreadCount > 0) {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = Color(0xFFFFEBEE),
-                            border = BorderStroke(1.dp, Color(0xFFFFCDD2))
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "$unreadCount Unread",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFD32F2F),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = Color(0xFFFFEBEE),
+                                border = BorderStroke(1.dp, Color(0xFFFFCDD2))
+                            ) {
+                                Text(
+                                    text = "$unreadCount Unread",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFD32F2F),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                            TextButton(onClick = onMarkAllAsRead) {
+                                Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Mark all as read", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
 
-                if (unreadCount > 0) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = onMarkAllAsRead) {
-                            Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Mark all as read", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
+                HorizontalDivider(color = com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor, thickness = 1.dp)
             }
-
-            HorizontalDivider(color = Color(0xFFE2E8F0), thickness = 1.dp)
 
             // NOTIFICATIONS LIST
             if (notifications.isEmpty()) {
@@ -210,7 +240,7 @@ fun NotificationsScreen(
                                             text = notif.title.ifBlank { "Alert" },
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 15.sp,
-                                            color = Color(0xFF0F172A)
+                                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                                         )
                                         Text(
                                             text = sdf.format(Date(notif.timestamp)),

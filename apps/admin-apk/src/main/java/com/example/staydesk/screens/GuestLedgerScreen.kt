@@ -27,14 +27,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.staydesk.data.BusinessDetailsRepository
 import com.example.staydesk.data.HotelSession
+import com.example.staydesk.data.PropertyConfig
+import com.example.staydesk.data.PropertyConfigRepository
 import com.example.staydesk.data.model.Booking
 import com.example.staydesk.data.model.BookingStatus
 import com.example.staydesk.data.model.FolioServiceCharge
+import com.example.staydesk.data.model.PaymentTransaction
 import com.example.staydesk.data.model.Room
 import com.example.staydesk.utils.ReceiptHelper
 import com.google.firebase.database.FirebaseDatabase
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.*
+import kotlin.math.round
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,8 +49,14 @@ fun GuestLedgerScreen(
 ) {
     val context = LocalContext.current
     val businessDetails by BusinessDetailsRepository.details.collectAsState()
+    val propertyConfig by PropertyConfigRepository.config.collectAsState()
+    val configuredAgents = remember(propertyConfig.agents) {
+        propertyConfig.agents.ifEmpty { PropertyConfig.defaultAgents() }
+    }
+    val hotelId by HotelSession.hotelId.collectAsState()
+    val financeSettings = FinanceCalculations.rememberFinanceSettings(hotelId.orEmpty())
     val sdfDate = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
-    val sdfDateTime24 = remember { SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()) }
+    val sdfDateTime12 = remember { SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()) }
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedStatusFilter by remember { mutableStateOf("ALL") }
@@ -149,8 +160,8 @@ fun GuestLedgerScreen(
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = com.example.staydesk.ui.theme.StayDeskGlass.HeaderColor,
-                    focusedContainerColor = Color.White.copy(alpha = 0.92f)
+                    unfocusedContainerColor = com.example.staydesk.ui.theme.StayDeskGlass.CardColor,
+                    focusedContainerColor = com.example.staydesk.ui.theme.StayDeskGlass.HeaderColor
                 )
             )
         }
@@ -175,7 +186,7 @@ fun GuestLedgerScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 com.example.staydesk.ui.common.StayDeskThrobber(size = 32.dp, strokeWidth = 3.dp)
-                                Text("Loading guest records...", color = Color(0xFF334155), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Text("Loading guest records...", color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                             }
                         } else {
                             Text(
@@ -184,7 +195,7 @@ fun GuestLedgerScreen(
                                 } else {
                                     "No guest records yet."
                                 },
-                                color = Color(0xFF334155),
+                                color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary,
                                 fontSize = 13.sp
                             )
                         }
@@ -195,12 +206,17 @@ fun GuestLedgerScreen(
             items(filteredBookings, key = { it.id }) { booking ->
                 val roomType = rooms.find { it.roomNumber == booking.roomNumber }?.roomType
                     ?: booking.roomType.ifBlank { "Room ${booking.roomNumber}" }
-                val (ciKey, coKey) = com.example.staydesk.utils.PmsDateUtils.getBookingDateRange(booking)
-                val nights = com.example.staydesk.utils.PmsDateUtils.getNightCount(ciKey, coKey)
-                val extraServicesTotal = booking.extraServices.sumOf { it.amount }
-                val baseTotal = booking.roomRent * nights * booking.roomQuantity
-                val totalGuestCharges = if (booking.totalAmount > 0.0 && booking.totalAmount >= baseTotal) booking.totalAmount else (baseTotal + extraServicesTotal)
-                val remBalance = (totalGuestCharges - booking.advancePaid).coerceAtLeast(0.0)
+                val breakdown = remember(booking, businessDetails) {
+                    ReceiptHelper.calculateBillBreakdown(booking, businessDetails)
+                }
+                val nights = breakdown.nights
+                val remBalance = breakdown.balanceDue
+                val (commLabel, commAmount) = remember(booking, breakdown.taxableValue, configuredAgents) {
+                    resolveLedgerAgentCommission(booking, breakdown.taxableValue, configuredAgents)
+                }
+                val paymentEntries = remember(booking) { resolveLedgerPaymentEntries(booking) }
+                val gstRateLabel = formatLedgerRate(breakdown.gstRatePct)
+                val halfRateLabel = formatLedgerRate(breakdown.halfGstRatePct)
 
                 val (statusLabel, statusBg, statusFg) = when (booking.effectiveStatus) {
                     "Confirmed" -> Triple("OK", Color(0xFFE8F5E9), Color(0xFF2E7D32)) // Greenish for OK
@@ -229,16 +245,16 @@ fun GuestLedgerScreen(
                             verticalAlignment = Alignment.Top
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(booking.guestName.ifBlank { "Guest" }, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF0F172A))
+                                Text(booking.guestName.ifBlank { "Guest" }, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                                 Text(
                                     text = booking.guestPhone.ifBlank { booking.guestEmail.ifBlank { "No contact added" } },
                                     fontSize = 12.sp,
-                                    color = Color(0xFF475569)
+                                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary
                                 )
                                 Text(
                                     text = "BK# $bkRef · INV# $invRef",
                                     fontSize = 11.sp,
-                                    color = Color(0xFF64748B)
+                                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted
                                 )
                             }
                             Surface(color = statusBg, shape = RoundedCornerShape(999.dp)) {
@@ -258,7 +274,7 @@ fun GuestLedgerScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Surface(color = Color(0xFFF1F5F9), shape = RoundedCornerShape(6.dp)) {
+                            Surface(color = com.example.staydesk.ui.theme.StayDeskGlass.PillSurfaceColor, shape = RoundedCornerShape(6.dp)) {
                                 val qtySuffix = if (booking.roomQuantity > 1) " × ${booking.roomQuantity}" else ""
                                 Text(
                                     text = "$roomType$qtySuffix",
@@ -273,60 +289,129 @@ fun GuestLedgerScreen(
                                     text = "${sdfDate.format(Date(booking.checkInDate))} – ${sdfDate.format(Date(booking.checkOutDate))}",
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF1E293B)
+                                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                                 )
                                 Text(
                                     text = "$nights night${if (nights == 1) "" else "s"} · ${booking.checkInTimeLabel} → ${booking.checkOutTimeLabel}",
                                     fontSize = 10.5.sp,
-                                    color = Color(0xFF64748B)
+                                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted
                                 )
                             }
                         }
 
                         HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray.copy(alpha = 0.5f))
 
-                        // Folio Transactions & Payments summary (which also includes Booking Total and Balance)
+                        // Folio Breakdown: Total Amount, GST (Included), Agent Commission (Excl. GST), Payment Transactions w/ Date & Time
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(Color(0xFFF8FAFC), RoundedCornerShape(8.dp))
+                                .background(com.example.staydesk.ui.theme.StayDeskGlass.InnerCardColor, RoundedCornerShape(8.dp))
                                 .padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text("Folio Transactions", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
-                            
-                            // 1. Base Room Total
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("• Room Charges", fontSize = 11.sp, color = Color(0xFF475569))
-                                Text("+₹${baseTotal.toInt()}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFDC2626))
+                            Text("Folio Transactions", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
+
+                            // 1. Total Amount (GST Included)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("• Total Amount (Incl. GST)", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
+                                Text(formatLedgerInr(breakdown.totalAmount), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                             }
-                            
-                            // 2. Extra Services & Food Charges
+
+                            // 2. GST (Included in Total)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("• GST ($gstRateLabel Included)", fontSize = 11.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
+                                    Text(
+                                        text = "CGST $halfRateLabel%: ${formatLedgerInr(breakdown.cgstAmount)} + SGST $halfRateLabel%: ${formatLedgerInr(breakdown.sgstAmount)}",
+                                        fontSize = 9.5.sp,
+                                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted
+                                    )
+                                }
+                                Text(
+                                    formatLedgerInr(breakdown.gstAmount),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (com.example.staydesk.ui.theme.StayDeskThemeController.isDarkTheme) Color(0xFF60A5FA) else Color(0xFF1D4ED8)
+                                )
+                            }
+
+                            // 3. Agent Commission (strictly on amount after removing GST)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        "• $commLabel",
+                                        fontSize = 11.sp,
+                                        color = if (com.example.staydesk.ui.theme.StayDeskThemeController.isDarkTheme) Color(0xFFFBBF24) else Color(0xFF92400E)
+                                    )
+                                    Text(
+                                        text = "On ${formatLedgerInr(breakdown.taxableValue)} (excl. GST)",
+                                        fontSize = 9.5.sp,
+                                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted
+                                    )
+                                }
+                                Text(
+                                    formatLedgerInr(commAmount),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (com.example.staydesk.ui.theme.StayDeskThemeController.isDarkTheme) Color(0xFFF59E0B) else Color(0xFFB45309)
+                                )
+                            }
+
+                            // 4. Extra Services & Food Charges (if any)
                             booking.extraServices.forEach { svc ->
                                 val dispTitle = if (svc.title.isNotBlank()) svc.title else svc.category
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("• $dispTitle", fontSize = 11.sp, color = Color(0xFF475569))
-                                    Text("+₹${svc.amount.toInt()}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFDC2626))
-                                }
-                            }
-                            
-                            // 3. Advance / Payments Received
-                            if (booking.advancePaid > 0.0) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("• Payment Received (${booking.paymentMode.ifBlank { "Cash" }})", fontSize = 11.sp, color = Color(0xFF059669))
-                                    Text("-₹${booking.advancePaid.toInt()}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF059669))
+                                    Text("• $dispTitle", fontSize = 11.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
+                                    Text("+${formatLedgerInr(svc.amount)}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = if (com.example.staydesk.ui.theme.StayDeskThemeController.isDarkTheme) Color(0xFFF87171) else Color(0xFFDC2626))
                                 }
                             }
 
-                            HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray.copy(alpha = 0.5f), modifier = Modifier.padding(vertical = 4.dp))
-                            
-                            // 4. Final Balance Due
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Balance due", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                            // 5. Payment Transactions (with Date & Time)
+                            if (paymentEntries.isNotEmpty()) {
+                                HorizontalDivider(thickness = 0.5.dp, color = com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor, modifier = Modifier.padding(vertical = 2.dp))
                                 Text(
-                                    text = "₹${remBalance.toInt()}", 
-                                    fontSize = 12.sp, 
-                                    fontWeight = FontWeight.Black, 
+                                    "Payment Transactions",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (com.example.staydesk.ui.theme.StayDeskThemeController.isDarkTheme) Color(0xFF34D399) else Color(0xFF047857)
+                                )
+                                paymentEntries.forEach { tx ->
+                                    val txDateStr = if (tx.timestamp > 0L) sdfDateTime12.format(Date(tx.timestamp)) else "—"
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.Top
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("• Paid (${tx.mode.ifBlank { "Cash" }})", fontSize = 11.sp, color = if (com.example.staydesk.ui.theme.StayDeskThemeController.isDarkTheme) Color(0xFF34D399) else Color(0xFF059669), fontWeight = FontWeight.Medium)
+                                            Text(txDateStr, fontSize = 9.5.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
+                                        }
+                                        Text("-${formatLedgerInr(tx.amount)}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = if (com.example.staydesk.ui.theme.StayDeskThemeController.isDarkTheme) Color(0xFF34D399) else Color(0xFF059669))
+                                    }
+                                }
+                            }
+
+                            HorizontalDivider(thickness = 0.5.dp, color = com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor, modifier = Modifier.padding(vertical = 4.dp))
+
+                            // 6. Final Balance Due
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Balance due", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
+                                Text(
+                                    text = formatLedgerInr(remBalance),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Black,
                                     color = if (remBalance > 0) Color(0xFFDC2626) else Color(0xFF059669)
                                 )
                             }
@@ -384,11 +469,19 @@ fun GuestLedgerScreen(
                                 modifier = Modifier.weight(1f).height(36.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                             ) {
-                                Text("Pay", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Add Payment", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
                             }
 
                             Button(
-                                onClick = { ReceiptHelper.printBookingReceipt(context, booking, businessDetails, roomType) },
+                                onClick = {
+                                    ReceiptHelper.printBookingReceipt(
+                                        context = context,
+                                        booking = booking,
+                                        businessDetails = businessDetails,
+                                        roomType = roomType,
+                                        financeSettings = financeSettings
+                                    )
+                                },
                                 shape = RoundedCornerShape(8.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E3A8A), contentColor = Color.White),
                                 modifier = Modifier.weight(1f).height(36.dp),
@@ -430,15 +523,13 @@ fun GuestLedgerScreen(
     if (selectedBookingForFolio != null) {
         val b = selectedBookingForFolio!!
         val roomType = rooms.find { it.roomNumber == b.roomNumber }?.roomType ?: b.roomType
-        val (ciKey, coKey) = com.example.staydesk.utils.PmsDateUtils.getBookingDateRange(b)
-        val nights = com.example.staydesk.utils.PmsDateUtils.getNightCount(ciKey, coKey)
-        val perNight = b.roomRent
-        val subtotal = perNight * nights * b.roomQuantity
-        val extraServicesTotal = b.extraServices.sumOf { it.amount }
-        val totalGuestCharges = subtotal + extraServicesTotal
-        val autoGstRate = if (perNight <= 1000) 0.0 else if (perNight <= 7500) 0.05 else 0.18
-        val gstVal = if (autoGstRate > 0) totalGuestCharges - (totalGuestCharges / (1.0 + autoGstRate)) else 0.0
-        val remainingDue = (totalGuestCharges - b.advancePaid).coerceAtLeast(0.0)
+        val bd = remember(b, businessDetails) { ReceiptHelper.calculateBillBreakdown(b, businessDetails) }
+        val (commLabel, commAmount) = remember(b, bd.taxableValue, configuredAgents) {
+            resolveLedgerAgentCommission(b, bd.taxableValue, configuredAgents)
+        }
+        val paymentEntries = remember(b) { resolveLedgerPaymentEntries(b) }
+        val gstRateLabel = formatLedgerRate(bd.gstRatePct)
+        val halfRateLabel = formatLedgerRate(bd.halfGstRatePct)
 
         AlertDialog(
             onDismissRequest = { selectedBookingForFolio = null },
@@ -449,73 +540,92 @@ fun GuestLedgerScreen(
                 }
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("BK# ${b.bookingNumber.ifBlank { b.id.take(8) }} • ${b.guestName}", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("BK# ${bd.bookingNumber} • ${b.guestName}", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
                     Text("Phone: ${b.guestPhone} | Room: ${b.roomNumber} ($roomType)", fontSize = 12.sp, color = Color.DarkGray)
-                    Text("Stay: ${sdfDate.format(Date(b.checkInDate))} to ${sdfDate.format(Date(b.checkOutDate))} ($nights Nights)", fontSize = 11.sp, color = Color.Gray)
+                    Text("Stay: ${sdfDate.format(Date(b.checkInDate))} to ${sdfDate.format(Date(b.checkOutDate))} (${bd.nights} Nights)", fontSize = 11.sp, color = Color.Gray)
 
                     HorizontalDivider(thickness = 1.dp, color = Color.LightGray)
 
-                    Text("FOLIO TRANSACTIONS (DEBITS & CREDITS)", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.Black)
-
-                    // Debit Entry: Accommodation
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("[+] Room Accommodation ($nights N)", fontSize = 12.sp)
-                        Text("₹ ${subtotal.toInt()}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Total Amount (Incl. GST)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(formatLedgerInr(bd.totalAmount), fontSize = 13.sp, fontWeight = FontWeight.Black)
                     }
 
-                    // Debit Entry: GST Tax
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("[+] GST Tax (${(autoGstRate * 100).toInt()}%)", fontSize = 12.sp)
-                        Text("+ ₹ ${gstVal.toInt()}", fontSize = 12.sp, color = Color(0xFF1976D2))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("GST ($gstRateLabel Included)", fontSize = 12.sp)
+                            Text("CGST $halfRateLabel%: ${formatLedgerInr(bd.cgstAmount)} + SGST $halfRateLabel%: ${formatLedgerInr(bd.sgstAmount)}", fontSize = 10.sp, color = Color(0xFF64748B))
+                        }
+                        Text(formatLedgerInr(bd.gstAmount), fontSize = 12.sp, color = Color(0xFF1976D2), fontWeight = FontWeight.SemiBold)
                     }
 
-                    // Debit Entries: Food & Extra Services
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(commLabel, fontSize = 12.sp, color = Color(0xFF92400E))
+                            Text("On ${formatLedgerInr(bd.taxableValue)} (excl. GST)", fontSize = 10.sp, color = Color(0xFF64748B))
+                        }
+                        Text(formatLedgerInr(commAmount), fontSize = 12.sp, color = Color(0xFFB45309), fontWeight = FontWeight.SemiBold)
+                    }
+
                     b.extraServices.forEach { service ->
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("[+] ${service.category}: ${service.title}", fontSize = 11.5.sp, color = Color(0xFFF57F17))
-                            Text("+ ₹ ${service.amount.toInt()}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFF57F17))
+                            Text("+${formatLedgerInr(service.amount)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFF57F17))
                         }
                     }
 
-                    // Credit Entry: Payments Received
-                    if (b.advancePaid > 0) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("[-] Payments Received (${b.paymentMode})", fontSize = 12.sp, color = Color(0xFF2E7D32))
-                            Text("- ₹ ${b.advancePaid.toInt()}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
+                    if (paymentEntries.isNotEmpty()) {
+                        HorizontalDivider(thickness = 0.5.dp, color = Color.Gray.copy(alpha = 0.3f))
+                        Text("Payment Transactions", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
+                        paymentEntries.forEach { tx ->
+                            val txDateStr = if (tx.timestamp > 0L) sdfDateTime12.format(Date(tx.timestamp)) else "—"
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("[-] Paid (${tx.mode.ifBlank { "Cash" }})", fontSize = 11.5.sp, color = Color(0xFF2E7D32))
+                                    Text(txDateStr, fontSize = 9.5.sp, color = Color(0xFF64748B))
+                                }
+                                Text("-${formatLedgerInr(tx.amount)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
+                            }
                         }
                     }
 
                     HorizontalDivider(thickness = 0.5.dp, color = Color.Gray.copy(alpha = 0.3f))
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Total Charges (Debits)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("₹ ${totalGuestCharges.toInt()}", fontWeight = FontWeight.Black, fontSize = 14.sp)
-                    }
-
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Total Payments (Credits)", fontSize = 12.sp, color = Color(0xFF2E7D32))
-                        Text("₹ ${b.advancePaid.toInt()}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
+                        Text(formatLedgerInr(bd.amountPaid), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Ledger Balance Due", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFFD32F2F))
-                        Text("₹ ${remainingDue.toInt()}", fontWeight = FontWeight.Black, fontSize = 16.sp, color = if (remainingDue > 0) Color(0xFFD32F2F) else Color(0xFF2E7D32))
+                        Text(formatLedgerInr(bd.balanceDue), fontWeight = FontWeight.Black, fontSize = 16.sp, color = if (bd.balanceDue > 0) Color(0xFFD32F2F) else Color(0xFF2E7D32))
                     }
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        val pdfUri = ReceiptHelper.generateGuestLedgerPdf(context, b, businessDetails, roomType)
-                        if (pdfUri != null) {
-                            ReceiptHelper.sharePdfReceipt(context, pdfUri)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            val pdfUri = ReceiptHelper.generateGuestLedgerPdf(context, b, businessDetails, roomType, financeSettings)
+                            if (pdfUri != null) {
+                                ReceiptHelper.sharePdfReceipt(context, pdfUri)
+                            }
                         }
+                    ) {
+                        Icon(Icons.Default.Share, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Share")
                     }
-                ) {
-                    Icon(Icons.Default.Share, null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Share PDF Folio")
+                    Button(
+                        onClick = {
+                            ReceiptHelper.printBookingReceipt(context, b, businessDetails, roomType, financeSettings)
+                        }
+                    ) {
+                        Icon(Icons.Default.Print, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Print Bill")
+                    }
                 }
             },
             dismissButton = {
@@ -575,12 +685,21 @@ fun GuestLedgerScreen(
                     onClick = {
                         val amt = paymentAmountStr.toDoubleOrNull() ?: 0.0
                         if (amt > 0) {
+                            val now = System.currentTimeMillis()
+                            val existingTx = resolveLedgerPaymentEntries(b)
+                            val updatedTx = existingTx + PaymentTransaction(
+                                amount = amt,
+                                mode = paymentModeStr,
+                                timestamp = now
+                            )
                             val updatedAdvance = b.advancePaid + amt
                             val updatedBooking = b.copy(
                                 advancePaid = updatedAdvance,
-                                paymentMode = paymentModeStr
+                                paymentMode = paymentModeStr,
+                                paymentDate = now,
+                                paymentTransactions = updatedTx
                             )
-                            val hId = b.hotelId.ifBlank { HotelSession.hotelId.value ?: "Ganga_Homes_001" }
+                            val hId = HotelSession.hotelId.value?.takeIf { it.isNotBlank() } ?: b.hotelId.ifBlank { "Ganga_Homes_001" }
                             com.example.staydesk.data.BookingRepository.addBooking(updatedBooking.copy(hotelId = hId))
 
                             Toast.makeText(context, "Payment of ₹${amt.toInt()} recorded successfully!", Toast.LENGTH_SHORT).show()
@@ -645,10 +764,75 @@ private fun LedgerSummaryCard(
                     text = value,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF0F172A),
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                     maxLines = 1
                 )
             }
         }
+    }
+}
+
+private fun formatLedgerInr(amount: Double): String {
+    val nf = NumberFormat.getNumberInstance(Locale("en", "IN")).apply {
+        minimumFractionDigits = 0
+        maximumFractionDigits = 2
+    }
+    return "₹${nf.format(round(amount * 100.0) / 100.0)}"
+}
+
+private fun formatLedgerRate(rate: Double): String {
+    return if (rate % 1.0 == 0.0) "${rate.toInt()}%" else String.format(Locale.US, "%.1f%%", rate)
+}
+
+private fun resolveLedgerAgentCommission(
+    booking: Booking,
+    taxableValue: Double,
+    configuredAgents: List<com.example.staydesk.data.AgentPartner>
+): Pair<String, Double> {
+    val sourceName = booking.bookingSource.ifBlank { booking.bookingAgent }.trim()
+    val savedComm = booking.commission.trim()
+    val matchedAgent = configuredAgents.find { it.name.equals(sourceName, ignoreCase = true) }
+    val rawComm = when {
+        savedComm.isNotBlank() && savedComm != "0%" && savedComm != "0" -> savedComm
+        matchedAgent != null && matchedAgent.commission.isNotBlank() -> matchedAgent.commission.trim()
+        else -> "0%"
+    }
+    val isPct = rawComm.contains("%")
+    return if (isPct) {
+        val pct = rawComm.replace("%", "").trim().toDoubleOrNull()?.coerceIn(0.0, 100.0) ?: 0.0
+        val amt = round(taxableValue * pct / 100.0 * 100.0) / 100.0
+        val pctStr = formatLedgerRate(pct)
+        val label = if (pct > 0.0 && sourceName.isNotBlank()) {
+            "Agent Commission ($pctStr · $sourceName)"
+        } else if (pct > 0.0) {
+            "Agent Commission ($pctStr)"
+        } else {
+            "Agent Commission"
+        }
+        label to amt
+    } else {
+        val fixed = (rawComm.replace("₹", "").replace(",", "").trim().toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
+        val label = if (fixed > 0.0 && sourceName.isNotBlank()) {
+            "Agent Commission ($sourceName)"
+        } else {
+            "Agent Commission"
+        }
+        label to (round(fixed * 100.0) / 100.0)
+    }
+}
+
+private fun resolveLedgerPaymentEntries(booking: Booking): List<PaymentTransaction> {
+    return if (booking.paymentTransactions.isNotEmpty()) {
+        booking.paymentTransactions.filter { it.amount > 0.0 }.sortedBy { it.timestamp }
+    } else if (booking.advancePaid > 0.0) {
+        listOf(
+            PaymentTransaction(
+                amount = booking.advancePaid,
+                mode = booking.paymentMode.ifBlank { "Cash" },
+                timestamp = booking.paymentDate.takeIf { it > 0L } ?: booking.timestamp
+            )
+        )
+    } else {
+        emptyList()
     }
 }

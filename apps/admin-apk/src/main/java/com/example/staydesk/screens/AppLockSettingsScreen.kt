@@ -64,13 +64,13 @@ fun AppLockSettingsScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Surface(modifier = Modifier.size(44.dp), shape = CircleShape, color = Color(0xFFF1F5F9)) {
-                                Icon(Icons.Default.LockOpen, null, tint = Color.Gray, modifier = Modifier.padding(10.dp))
+                            Surface(modifier = Modifier.size(44.dp), shape = CircleShape, color = StayDeskGlass.PillSurfaceColor) {
+                                Icon(Icons.Default.LockOpen, null, tint = StayDeskGlass.TextMuted, modifier = Modifier.padding(10.dp))
                             }
                             Spacer(modifier = Modifier.width(16.dp))
                             Column {
-                                Text("None", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text("Disable all app security", color = Color.Gray, fontSize = 12.sp)
+                                Text("None", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = StayDeskGlass.TextPrimary)
+                                Text("Disable all app security", color = StayDeskGlass.TextMuted, fontSize = 12.sp)
                             }
                         }
                         RadioButton(
@@ -108,7 +108,7 @@ fun AppLockSettingsScreen(
                             Spacer(modifier = Modifier.width(16.dp))
                             Column {
                                 Text("MPIN", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text("6-digit security PIN", color = Color.Gray, fontSize = 12.sp)
+                                Text("6-digit security PIN", color = StayDeskGlass.TextMuted, fontSize = 12.sp)
                             }
                         }
                         RadioButton(
@@ -161,7 +161,7 @@ fun AppLockSettingsScreen(
                             Spacer(modifier = Modifier.width(16.dp))
                             Column {
                                 Text("Biometric Lock", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text(if (biometricEnabled) "Enabled" else "Configure Fingerprint", color = Color.Gray, fontSize = 12.sp)
+                                Text(if (biometricEnabled) "Enabled" else "Configure Fingerprint", color = StayDeskGlass.TextMuted, fontSize = 12.sp)
                             }
                         }
                         Switch(

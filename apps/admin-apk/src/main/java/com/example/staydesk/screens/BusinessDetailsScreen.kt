@@ -28,11 +28,17 @@ import com.example.staydesk.ui.theme.StayDeskGlass
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BusinessDetailsScreen(
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    showTopBar: Boolean = true
 ) {
     BackHandler { onBackClick() }
     val context = LocalContext.current
     val details by BusinessDetailsRepository.details.collectAsState()
+    val sessionHotelId by com.example.staydesk.data.HotelSession.hotelId.collectAsState()
+    val securityManager = remember { com.example.staydesk.utils.SecurityManager(context) }
+    val displayHotelId = sessionHotelId?.takeIf { it.isNotBlank() }
+        ?: securityManager.getHotelId()?.takeIf { it.isNotBlank() }
+        ?: "—"
 
     var hotelName by remember(details) { mutableStateOf(details.hotelName) }
     var hotelType by remember(details) { mutableStateOf(details.hotelType.ifBlank { "Hotel" }) }
@@ -53,20 +59,22 @@ fun BusinessDetailsScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Business Details", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("Hotel setup & business information", fontSize = 12.sp, color = Color.Gray)
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.Black)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = StayDeskGlass.BarColor)
-            )
+            if (showTopBar) {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text("Business Details", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("Hotel setup & business information", fontSize = 12.sp, color = StayDeskGlass.TextMuted)
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBackClick) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = StayDeskGlass.BarColor)
+                )
+            }
         },
         bottomBar = {
             Surface(
@@ -133,6 +141,16 @@ fun BusinessDetailsScreen(
                     iconTint = Color(0xFF1976D2)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SetupTextField(
+                            value = displayHotelId,
+                            onValueChange = {},
+                            label = "Hotel ID",
+                            placeholder = "Hotel ID",
+                            icon = Icons.Default.Badge,
+                            isRequired = false,
+                            readOnly = true
+                        )
+
                         SetupTextField(
                             value = hotelName,
                             onValueChange = { hotelName = it },

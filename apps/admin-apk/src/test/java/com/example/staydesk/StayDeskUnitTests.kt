@@ -367,4 +367,247 @@ class StayDeskUnitTests {
         assertTrue(upi.startsWith("upi://pay?pa=hotel%40okaxis"))
         assertTrue(upi.contains("am=500.00"))
     }
+
+    @Test
+    fun receiptHelper_calculateBillBreakdown_matchesWebInclusiveGst() {
+        val details = com.example.staydesk.data.model.BusinessDetails(
+            hotelName = "Test Stay",
+            gstSlabLowPercent = 5.0,
+            gstSlabHighPercent = 18.0,
+            gstThresholdAmount = 7500.0
+        )
+
+        // Low slab (<= 7500 -> 5% strictly included)
+        val booking5 = Booking(
+            id = "bk-low-1",
+            bookingNumber = "SD 2026/001",
+            roomRent = 2000.0,
+            roomQuantity = 1,
+            checkInDate = 1700000000000L,
+            checkOutDate = 1700000000000L + 2 * 86400000L,
+            totalAmount = 4200.0,
+            advancePaid = 1200.0
+        )
+        val bd5 = com.example.staydesk.utils.ReceiptHelper.calculateBillBreakdown(booking5, details)
+        assertEquals(2, bd5.nights)
+        assertEquals(5.0, bd5.gstRatePct, 0.01)
+        assertEquals(2.5, bd5.halfGstRatePct, 0.01)
+        assertEquals(200.0, bd5.gstAmount, 0.01)
+        assertEquals(100.0, bd5.cgstAmount, 0.01)
+        assertEquals(100.0, bd5.sgstAmount, 0.01)
+        assertEquals(4000.0, bd5.taxableValue, 0.01)
+        assertEquals(4200.0, bd5.taxableValue + bd5.cgstAmount + bd5.sgstAmount, 0.01)
+        assertEquals(3000.0, bd5.balanceDue, 0.01)
+        assertTrue(bd5.invoiceNumber.startsWith("INV-"))
+
+        // High slab (> 7500 -> 18% strictly included)
+        val booking18 = Booking(
+            id = "bk-high-1",
+            roomRent = 10000.0,
+            roomQuantity = 1,
+            checkInDate = 1700000000000L,
+            checkOutDate = 1700000000000L + 86400000L,
+            totalAmount = 11800.0,
+            advancePaid = 15000.0 // overpaid clamps balance to 0
+        )
+        val bd18 = com.example.staydesk.utils.ReceiptHelper.calculateBillBreakdown(booking18, details)
+        assertEquals(18.0, bd18.gstRatePct, 0.01)
+        assertEquals(1800.0, bd18.gstAmount, 0.01)
+        assertEquals(900.0, bd18.cgstAmount, 0.01)
+        assertEquals(900.0, bd18.sgstAmount, 0.01)
+        assertEquals(10000.0, bd18.taxableValue, 0.01)
+        assertEquals(0.0, bd18.balanceDue, 0.01)
+
+        // Extra services & discount used when totalAmount is unset
+        val bookingExtras = Booking(
+            id = "bk-extra-1",
+            roomRent = 3000.0,
+            roomQuantity = 1,
+            checkInDate = 1700000000000L,
+            checkOutDate = 1700000000000L + 86400000L,
+            totalAmount = 0.0,
+            discount = 200.0,
+            advancePaid = 500.0,
+            extraServices = listOf(
+                com.example.staydesk.data.model.FolioServiceCharge(category = "Food", title = "Dinner", amount = 700.0)
+            )
+        )
+        val bdExt = com.example.staydesk.utils.ReceiptHelper.calculateBillBreakdown(bookingExtras, details)
+        assertEquals(3000.0, bdExt.baseRoomTotal, 0.01)
+        assertEquals(700.0, bdExt.extraServicesTotal, 0.01)
+        assertEquals(3500.0, bdExt.totalAmount, 0.01)
+        assertEquals(3000.0, bdExt.balanceDue, 0.01)
+    }
+
+    @Test
+    fun receiptHelper_sanitizeFileToken_removesUnsafeCharacters() {
+        assertEquals("INV_2026_001", com.example.staydesk.utils.ReceiptHelper.sanitizeFileToken("INV/2026 001"))
+        assertEquals("BILL", com.example.staydesk.utils.ReceiptHelper.sanitizeFileToken("   ///   "))
+    }
+
+    @Test
+    fun googleCalendarSyncHelper_buildsOnlyActiveAndClosedEvents() {
+        val activeBooking = Booking(
+            id = "b_active",
+            guestName = " Rahul Sharma ",
+            checkInDate = 1700000000000L,
+            checkOutDate = 1700000000000L + 2 * 86400000L,
+            status = BookingStatus.BOOKED,
+            numberOfAdults = 2,
+            numberOfChildren = 1
+        )
+        val soloBooking = Booking(
+            id = "b_solo",
+            guestName = "",
+            checkInDate = 1700000000000L,
+            checkOutDate = 1700000000000L + 86400000L,
+            status = BookingStatus.CHECKED_IN,
+            numberOfAdults = 1,
+            numberOfChildren = 0
+        )
+        val cancelledBooking = Booking(
+            id = "b_cancel",
+            checkInDate = 1700000000000L,
+            checkOutDate = 1700000000000L + 86400000L,
+            status = BookingStatus.CANCELLED
+        )
+        val blockedBooking = Booking(
+            id = "b_block",
+            checkInDate = 1700000000000L,
+            checkOutDate = 1700000000000L + 86400000L,
+            status = BookingStatus.BLOCKED
+        )
+        val calendarDates = mapOf(
+            "2026-12-28" to com.example.staydesk.data.DateCalendarConfig(isOpen = false),
+            "2026-12-29" to com.example.staydesk.data.DateCalendarConfig(isOpen = true, roomsToSell = 0),
+            "2026-12-30" to com.example.staydesk.data.DateCalendarConfig(isOpen = true, roomsToSell = 2)
+        )
+
+        val events = com.example.staydesk.utils.GoogleCalendarSyncHelper.buildDesiredEvents(
+            bookings = listOf(activeBooking, soloBooking, cancelledBooking, blockedBooking),
+            calendarDates = calendarDates
+        )
+
+        assertEquals(5, events.size)
+        val byKey = events.associateBy { it.syncKey }
+        assertEquals("StayDesk Booked - Rahul Sharma (3 Guests)", byKey["booking:b_active"]?.title)
+        assertEquals("StayDesk Booked - 1 Guest", byKey["booking:b_solo"]?.title)
+        assertEquals("StayDesk Not Available", byKey["blocked:b_block"]?.title)
+        assertEquals("StayDesk Not Available", byKey["closed:2026-12-28"]?.title)
+        assertEquals("StayDesk Not Available", byKey["closed:2026-12-29"]?.title)
+        assertNull(byKey["booking:b_cancel"])
+        assertNull(byKey["closed:2026-12-30"])
+        assertTrue(events.all { it.endUtcMs > it.startUtcMs })
+
+        val sigA = com.example.staydesk.utils.GoogleCalendarSyncHelper.computeDesiredSignature(events)
+        val sigB = com.example.staydesk.utils.GoogleCalendarSyncHelper.computeDesiredSignature(events.reversed())
+        assertEquals(sigA, sigB)
+        val sigChanged = com.example.staydesk.utils.GoogleCalendarSyncHelper.computeDesiredSignature(
+            events.map {
+                if (it.syncKey == "booking:b_active") it.copy(title = "StayDesk Booked - Rahul Sharma (4 Guests)") else it
+            }
+        )
+        assertNotEquals(sigA, sigChanged)
+    }
+
+    @Test
+    fun radialCalendarCache_computesDynamicAvailabilityAndMath() {
+        com.example.staydesk.ui.waiter.RadialCalendarCache.clear()
+        assertEquals(29, com.example.staydesk.ui.waiter.RadialCalendarCache.daysInMonth(2024, 1))
+        assertEquals(28, com.example.staydesk.ui.waiter.RadialCalendarCache.daysInMonth(2026, 1))
+        assertEquals(31, com.example.staydesk.ui.waiter.RadialCalendarCache.daysInMonth(2026, 11))
+
+        // Angle math: 12 o'clock hits day 1; center hub returns null
+        assertEquals(
+            1,
+            com.example.staydesk.ui.waiter.RadialCalendarCache.pointToDay(
+                touchX = 100f, touchY = 10f, centerX = 100f, centerY = 100f,
+                daysInMonth = 31, minRadiusPx = 60f, maxRadiusPx = 120f
+            )
+        )
+        assertNull(
+            com.example.staydesk.ui.waiter.RadialCalendarCache.pointToDay(
+                touchX = 100f, touchY = 100f, centerX = 100f, centerY = 100f,
+                daysInMonth = 31, minRadiusPx = 60f, maxRadiusPx = 120f
+            )
+        )
+
+        val rooms = listOf(
+            com.example.staydesk.data.model.Room(roomNumber = "101", roomType = "Deluxe", totalUnits = 3),
+            com.example.staydesk.data.model.Room(roomNumber = "201", roomType = "Suite", totalUnits = 1)
+        ) // total = 4 rooms
+        val dec10Ms = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata")).apply {
+            set(2026, 11, 10, 12, 0, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val bookings = listOf(
+            Booking(id = "b1", roomNumber = "101", roomQuantity = 2, checkInDate = dec10Ms, checkOutDate = dec10Ms + 86400000L, status = BookingStatus.BOOKED),
+            Booking(id = "b2", roomNumber = "201", roomQuantity = 1, checkInDate = dec10Ms, checkOutDate = dec10Ms + 86400000L, status = BookingStatus.CANCELLED)
+        )
+        val calDates = mapOf(
+            "2026-12-15" to com.example.staydesk.data.DateCalendarConfig(isOpen = false)
+        )
+
+        val days = com.example.staydesk.ui.waiter.RadialCalendarCache.getOrComputeMonth(
+            hotelId = "hotel_test_1",
+            year = 2026,
+            monthZeroBased = 11,
+            rooms = rooms,
+            bookings = bookings,
+            calendarDates = calDates
+        )
+        assertEquals(31, days.size)
+        // Dec 10: 4 total - 2 active (cancelled ignored) = 2 free -> LIMITED
+        val dec10 = days.first { it.dayOfMonth == 10 }
+        assertEquals(2, dec10.bookedRooms)
+        assertEquals(2, dec10.availableRooms)
+        assertEquals(com.example.staydesk.ui.waiter.DayAvailabilityStatus.LIMITED, dec10.status)
+        // Dec 15: Closed -> SOLD_OUT
+        val dec15 = days.first { it.dayOfMonth == 15 }
+        assertEquals(0, dec15.availableRooms)
+        assertEquals(com.example.staydesk.ui.waiter.DayAvailabilityStatus.SOLD_OUT, dec15.status)
+        // Dec 20: 4 free -> AVAILABLE
+        val dec20 = days.first { it.dayOfMonth == 20 }
+        assertEquals(4, dec20.availableRooms)
+        assertEquals(com.example.staydesk.ui.waiter.DayAvailabilityStatus.AVAILABLE, dec20.status)
+
+        // Range selection nights & New Booking prefill keys
+        val singleSel = com.example.staydesk.ui.waiter.RadialDateSelection("2026-12-26", "2026-12-26")
+        assertFalse(singleSel.isRange)
+        assertEquals(1, singleSel.nightCount)
+        assertEquals("2026-12-27", singleSel.checkOutExclusiveKey)
+        assertNull(singleSel.checkOutFormKey)
+
+        val rangeSel = com.example.staydesk.ui.waiter.RadialDateSelection("2026-12-26", "2026-12-28")
+        assertTrue(rangeSel.isRange)
+        assertEquals(2, rangeSel.nightCount)
+        assertEquals("2026-12-28", rangeSel.checkOutExclusiveKey)
+        assertEquals("2026-12-28", rangeSel.checkOutFormKey)
+
+        // Per-category available rooms for Dec 10 (Deluxe: 3 - 2 = 1 free; Suite: 1 - 0 cancelled = 1 free)
+        val dec10Sel = com.example.staydesk.ui.waiter.RadialDateSelection("2026-12-10", "2026-12-10")
+        val freeCats = com.example.staydesk.ui.waiter.RadialCalendarCache.availableRoomsForSelection(
+            rooms = rooms,
+            bookings = bookings,
+            selection = dec10Sel,
+            calendarDates = calDates
+        )
+        assertEquals(2, freeCats.size)
+        assertEquals(1, freeCats.first { it.roomType == "Deluxe" }.freeUnits)
+        assertEquals(1, freeCats.first { it.roomType == "Suite" }.freeUnits)
+
+        // Closed date returns no available room categories
+        val dec15Sel = com.example.staydesk.ui.waiter.RadialDateSelection("2026-12-15", "2026-12-15")
+        assertTrue(
+            com.example.staydesk.ui.waiter.RadialCalendarCache.availableRoomsForSelection(
+                rooms = rooms,
+                bookings = bookings,
+                selection = dec15Sel,
+                calendarDates = calDates
+            ).isEmpty()
+        )
+
+        assertNotNull(com.example.staydesk.ui.waiter.RadialCalendarCache.dateKeyToNoonMs("2026-12-26"))
+        com.example.staydesk.ui.waiter.RadialCalendarCache.clear()
+    }
 }

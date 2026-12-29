@@ -47,9 +47,10 @@ class AdminActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.example.staydesk.ui.theme.StayDeskThemeController.init(this)
         _pendingOpenTab.value = intent?.getStringExtra(NotificationHelper.EXTRA_OPEN_TAB)
         setContent {
-            StayDeskTheme(darkTheme = false) {
+            StayDeskTheme(darkTheme = com.example.staydesk.ui.theme.StayDeskThemeController.isDarkTheme) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AdminNavigation(
                         pendingOpenTab = pendingOpenTab,
@@ -485,7 +486,8 @@ fun AdminNavigation(
         }
         composable("security_settings") {
             SecuritySettingsScreen(
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                onAppLockClick = { navController.navigate("app_lock_settings") }
             )
         }
         composable("app_lock_settings") {

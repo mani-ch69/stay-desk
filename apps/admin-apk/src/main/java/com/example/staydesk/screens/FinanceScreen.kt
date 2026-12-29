@@ -91,6 +91,65 @@ object FinanceCalculations {
         .child("property_config")
         .child("financeSettings")
 
+    fun parseFinanceSettings(snapshot: DataSnapshot): FinanceSettingsData {
+        return FinanceSettingsData(
+            accountHolder = snapshot.child("accountHolder").getValue(String::class.java).orEmpty(),
+            bankName = snapshot.child("bankName").getValue(String::class.java).orEmpty(),
+            accountNumber = snapshot.child("accountNumber").getValue(String::class.java).orEmpty(),
+            ifscCode = snapshot.child("ifscCode").getValue(String::class.java).orEmpty().uppercase(),
+            branchName = snapshot.child("branchName").getValue(String::class.java).orEmpty(),
+            accountType = if (snapshot.child("accountType").getValue(String::class.java) == "Savings") "Savings" else "Current",
+            upiId = snapshot.child("upiId").getValue(String::class.java).orEmpty(),
+            upiName = snapshot.child("upiName").getValue(String::class.java).orEmpty(),
+            customQrDataUrl = snapshot.child("customQrDataUrl").getValue(String::class.java).orEmpty(),
+            showOnInvoice = snapshot.child("showOnInvoice").getValue(Boolean::class.java) ?: true
+        )
+    }
+
+    fun fetchFinanceSettingsOnce(hotelId: String, onResult: (FinanceSettingsData) -> Unit) {
+        if (hotelId.isBlank()) {
+            onResult(FinanceSettingsData(showOnInvoice = false))
+            return
+        }
+        try {
+            firebaseRef(hotelId).addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    onResult(parseFinanceSettings(snapshot))
+                }
+
+                override fun onCancelled(error: DatabaseError) {
+                    onResult(FinanceSettingsData(showOnInvoice = false))
+                }
+            })
+        } catch (_: Exception) {
+            onResult(FinanceSettingsData(showOnInvoice = false))
+        }
+    }
+
+    @Composable
+    fun rememberFinanceSettings(hotelId: String): FinanceSettingsData? {
+        var settings by remember(hotelId) { mutableStateOf<FinanceSettingsData?>(null) }
+        DisposableEffect(hotelId) {
+            if (hotelId.isBlank()) {
+                settings = FinanceSettingsData(showOnInvoice = false)
+                return@DisposableEffect onDispose {}
+            }
+            val ref = firebaseRef(hotelId)
+            val listener = object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    settings = parseFinanceSettings(snapshot)
+                }
+
+                override fun onCancelled(error: DatabaseError) {
+                    if (settings == null) settings = FinanceSettingsData(showOnInvoice = false)
+                }
+            }
+            ref.addValueEventListener(listener)
+            onDispose { ref.removeEventListener(listener) }
+        }
+        return settings
+    }
+
     /**
      * Exact parity with Admin Web renderFinanceTab() (effective 22 Sep 2025):
      * Per room, per night slab (<= 7500 -> 5%, > 7500 -> 18%).
@@ -231,7 +290,7 @@ fun FinanceScreen(
                     text = "Finance",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF0F172A)
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
                 Text(
                     text = "Revenue summary, advance collections, pending balances, and GST overview.",
@@ -375,7 +434,7 @@ private fun FinanceOverviewSubTab(bookings: List<Booking>) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Transactions", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF0F172A))
+                    Text("Transactions", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                     Text("Booking payments and settlement status (${summary.count})", fontSize = 11.5.sp, color = Color(0xFF475569))
                 }
                 OutlinedButton(
@@ -464,7 +523,7 @@ private fun FinanceOverviewSubTab(bookings: List<Booking>) {
                                 text = "#$bookingRef",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                color = Color(0xFF0F172A)
+                                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                             )
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
@@ -485,7 +544,7 @@ private fun FinanceOverviewSubTab(bookings: List<Booking>) {
                             text = "${booking.guestName.ifBlank { "Guest" }}${if (booking.guestPhone.isNotBlank()) " • ${booking.guestPhone}" else ""}",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF1E293B),
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -503,7 +562,7 @@ private fun FinanceOverviewSubTab(bookings: List<Booking>) {
                         ) {
                             Column {
                                 Text("Total", fontSize = 10.sp, color = Color(0xFF64748B))
-                                Text(FinanceCalculations.formatInr(bd.total, false), fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = Color(0xFF0F172A))
+                                Text(FinanceCalculations.formatInr(bd.total, false), fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("Paid", fontSize = 10.sp, color = Color(0xFF64748B))
@@ -577,7 +636,7 @@ private fun FinanceKpiCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(title, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text(title, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                 Box(
                     modifier = Modifier
                         .size(28.dp)
@@ -623,16 +682,17 @@ private fun FinanceSettingsSubTab() {
         val ref = FinanceCalculations.firebaseRef(effectiveHotelId)
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                accountHolder = snapshot.child("accountHolder").getValue(String::class.java).orEmpty()
-                bankName = snapshot.child("bankName").getValue(String::class.java).orEmpty()
-                accountNumber = snapshot.child("accountNumber").getValue(String::class.java).orEmpty()
-                ifscCode = snapshot.child("ifscCode").getValue(String::class.java).orEmpty().uppercase()
-                branchName = snapshot.child("branchName").getValue(String::class.java).orEmpty()
-                accountType = if (snapshot.child("accountType").getValue(String::class.java) == "Savings") "Savings" else "Current"
-                upiId = snapshot.child("upiId").getValue(String::class.java).orEmpty()
-                upiName = snapshot.child("upiName").getValue(String::class.java).orEmpty()
-                customQrDataUrl = snapshot.child("customQrDataUrl").getValue(String::class.java).orEmpty()
-                showOnInvoice = snapshot.child("showOnInvoice").getValue(Boolean::class.java) ?: true
+                val parsed = FinanceCalculations.parseFinanceSettings(snapshot)
+                accountHolder = parsed.accountHolder
+                bankName = parsed.bankName
+                accountNumber = parsed.accountNumber
+                ifscCode = parsed.ifscCode
+                branchName = parsed.branchName
+                accountType = parsed.accountType
+                upiId = parsed.upiId
+                upiName = parsed.upiName
+                customQrDataUrl = parsed.customQrDataUrl
+                showOnInvoice = parsed.showOnInvoice
                 isLoadingSettings = false
             }
 
@@ -707,7 +767,7 @@ private fun FinanceSettingsSubTab() {
             elevation = StayDeskGlass.cardElevation()
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Bank Account Details", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF0F172A))
+                Text("Bank Account Details", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
 
                 OutlinedTextField(
                     value = accountHolder,
@@ -777,7 +837,7 @@ private fun FinanceSettingsSubTab() {
                 )
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), thickness = 0.5.dp, color = Color.LightGray.copy(alpha = 0.5f))
-                Text("UPI Details", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF0F172A))
+                Text("UPI Details", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
 
                 OutlinedTextField(
                     value = upiId,
@@ -802,7 +862,7 @@ private fun FinanceSettingsSubTab() {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Show on Printed Bills", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, color = Color(0xFF0F172A))
+                        Text("Show on Printed Bills", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                         Text("Display bank details, UPI ID, and QR code on Tax Invoices.", fontSize = 11.sp, color = Color(0xFF64748B))
                     }
                     Switch(checked = showOnInvoice, onCheckedChange = { showOnInvoice = it })
@@ -877,7 +937,7 @@ private fun FinanceSettingsSubTab() {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("UPI QR Code", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF0F172A))
+                Text("UPI QR Code", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
 
                 Surface(
                     modifier = Modifier.size(190.dp),
@@ -915,7 +975,7 @@ private fun FinanceSettingsSubTab() {
                     text = if (customQrDataUrl.isNotBlank() || upiId.isNotBlank()) effectivePayeeName else "No UPI QR configured",
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.5.sp,
-                    color = Color(0xFF0F172A)
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
                 if (upiId.isNotBlank()) {
                     Text(upiId, fontSize = 12.sp, color = Color(0xFF475569))

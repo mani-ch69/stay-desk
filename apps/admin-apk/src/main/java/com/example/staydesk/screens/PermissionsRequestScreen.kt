@@ -116,7 +116,7 @@ fun PermissionsRequestScreen(
                         "Permission Required",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Black,
-                        color = Color(0xFF0F172A)
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
 
                     Spacer(Modifier.height(8.dp))
@@ -124,7 +124,7 @@ fun PermissionsRequestScreen(
                     Text(
                         "To provide you the best experience, STAY DESK needs access to essential device features:",
                         fontSize = 13.sp,
-                        color = Color(0xFF1E293B),
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                         lineHeight = 18.sp
@@ -174,8 +174,8 @@ fun PermissionInfoItem(icon: ImageVector, title: String, description: String) {
         )
         Spacer(Modifier.width(16.dp))
         Column {
-            Text(title, fontWeight = FontWeight.Black, fontSize = 15.sp, color = Color(0xFF0F172A))
-            Text(description, fontSize = 12.sp, color = Color(0xFF334155), fontWeight = FontWeight.Medium)
+            Text(title, fontWeight = FontWeight.Black, fontSize = 15.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
+            Text(description, fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary, fontWeight = FontWeight.Medium)
         }
     }
 }

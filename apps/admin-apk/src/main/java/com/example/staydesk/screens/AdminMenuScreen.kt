@@ -64,7 +64,6 @@ fun AdminMenuScreen(
     
     var selectedBottomTab by remember { mutableStateOf("home") }
     var moreTabSubScreen by remember { mutableStateOf("main") }
-    var calendarViewType by remember { mutableStateOf(CalendarViewType.MONTH) }
     var backPressedTime by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(requestedTab) {
@@ -79,11 +78,12 @@ fun AdminMenuScreen(
     BackHandler {
         if (selectedBottomTab == "settings" && moreTabSubScreen != "main") {
             moreTabSubScreen = when(moreTabSubScreen) {
-                "general_settings", "security_settings", "inbox" -> "settings_details"
-                "business_details" -> "general_settings"
+                "inbox" -> "settings_details"
+                "general_settings", "security_settings", "backup_reset" -> "main"
+                "business_details" -> "hotel_prop_general_info"
                 "app_lock" -> "security_settings"
                 "pricing_guest", "open_close_rooms", "rate_plans", "dynamic_restrictions", "value_adds" -> "hotel_rates_menu"
-                "finance", "hotel_rates_menu", "promotions", "agents", "hotel_prop_messaging", "policies", "hotel_rooms_list", "hotel_property_detail" -> "main"
+                "finance", "booking_channels", "hotel_rates_menu", "promotions", "agents", "hotel_prop_messaging", "policies", "hotel_rooms_list", "hotel_property_detail" -> "main"
                 else -> "main"
             }
         } else if (selectedBottomTab == "calendar") {
@@ -102,6 +102,10 @@ fun AdminMenuScreen(
     }
 
     var showAddBookingDialog by remember { mutableStateOf(false) }
+    var homeDialSelection by remember { mutableStateOf<RadialDateSelection?>(null) }
+    var newBookingPrefillCheckIn by remember { mutableStateOf<String?>(null) }
+    var newBookingPrefillCheckOut by remember { mutableStateOf<String?>(null) }
+    var newBookingPrefillRoomId by remember { mutableStateOf<String?>(null) }
     var selectedBookingForEdit by remember { mutableStateOf<Booking?>(null) }
     var showAddRoomDialog by remember { mutableStateOf(false) }
 
@@ -111,6 +115,12 @@ fun AdminMenuScreen(
     val bookingsLoading by com.example.staydesk.data.BookingRepository.isLoading.collectAsState()
     val roomsLoading by com.example.staydesk.data.RoomRepository.isLoading.collectAsState()
     val configLoading by com.example.staydesk.data.PropertyConfigRepository.isLoading.collectAsState()
+
+    com.example.staydesk.screens.GoogleCalendarAutoSyncEffect(
+        bookings = bookings,
+        bookingsLoading = bookingsLoading,
+        configLoading = configLoading
+    )
     val globalLoaderMsg by com.example.staydesk.ui.common.StayDeskGlobalLoader.message.collectAsState()
     val isAnyDataLoading = bookingsLoading || roomsLoading || configLoading
     val isPropertyOpen = businessDetails.isPropertyOpen
@@ -203,6 +213,7 @@ fun AdminMenuScreen(
                                 "main" -> "More"
                                 "notifications" -> "Notifications"
                                 "finance", "finance_reports", "payments_screen" -> "Finance"
+                                "booking_channels" -> "Booking Channels"
                                 "staff_section" -> "Staff Management"
                                 "food_services" -> "Restaurant Menu"
                                 "hotel_bookings" -> "Bookings"
@@ -215,7 +226,6 @@ fun AdminMenuScreen(
                                 "promotions" -> "Promotion"
                                 "agents" -> "Agents & Sources"
                                 "hotel_property_detail" -> "Property Detail"
-                                "hotel_prop_score" -> "Property Page Score"
                                 "hotel_prop_general_info" -> "General info & property status"
                                 "hotel_prop_vat_tax" -> "VAT/Tax/Charges"
                                 "hotel_prop_photos" -> "Photos"
@@ -230,7 +240,8 @@ fun AdminMenuScreen(
                                 "settings_details" -> "Settings"
                                 "general_settings" -> "General Settings"
                                 "business_details" -> "Business Details"
-                                "security_settings" -> "Security Settings"
+                                "security_settings" -> "Security"
+                                "backup_reset" -> "Backup & Reset Data"
                                 "app_lock" -> "App Lock"
                                 "policies" -> "Policies"
                                 "inbox" -> "Inbox"
@@ -242,7 +253,7 @@ fun AdminMenuScreen(
                         Text(
                             text = title, 
                             fontWeight = FontWeight.Bold, 
-                            color = Color.Black,
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                             fontSize = 20.sp
                         )
                     }
@@ -251,23 +262,24 @@ fun AdminMenuScreen(
                     if (selectedBottomTab == "settings" && moreTabSubScreen != "main") {
                         IconButton(onClick = {
                             moreTabSubScreen = when(moreTabSubScreen) {
-                                "general_settings", "security_settings", "inbox" -> "settings_details"
-                                "business_details" -> "general_settings"
+                                "inbox" -> "settings_details"
+                                "general_settings", "security_settings", "backup_reset" -> "main"
+                                "business_details" -> "hotel_prop_general_info"
                                 "app_lock" -> "security_settings"
                                 "pricing_guest", "open_close_rooms", "rate_plans", "dynamic_restrictions", "value_adds" -> "hotel_rates_menu"
-                                "finance", "hotel_rates_menu", "promotions", "agents", "hotel_prop_messaging", "policies", "hotel_rooms_list", "hotel_property_detail" -> "main"
+                                "finance", "booking_channels", "hotel_rates_menu", "promotions", "agents", "hotel_prop_messaging", "policies", "hotel_rooms_list", "hotel_property_detail" -> "main"
                                 else -> "main"
                             }
                         }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.Black)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                         }
                     } else if (selectedBottomTab == "calendar" || selectedBottomTab == "reservations") {
                         IconButton(onClick = { selectedBottomTab = "home" }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.Black)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                         }
                     } else if (selectedBottomTab == "orders" || selectedBottomTab == "calls") {
                         IconButton(onClick = { selectedBottomTab = "home" }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.Black)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                         }
                     }
                 },
@@ -326,7 +338,7 @@ fun AdminMenuScreen(
 
                     if (selectedBottomTab == "settings" && moreTabSubScreen == "hotel_rooms_list") {
                         IconButton(onClick = { showAddRoomDialog = true }) {
-                            Icon(Icons.Default.Add, contentDescription = "Add Room", tint = Color.Black)
+                            Icon(Icons.Default.Add, contentDescription = "Add Room", tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                         }
                     }
                 },
@@ -359,38 +371,24 @@ fun AdminMenuScreen(
                             onClick = { selectedBottomTab = "home" }
                         )
                         BottomBarNavItem(
+                            label = "Bookings",
+                            icon = Icons.Default.BookOnline,
+                            selected = selectedBottomTab == "reservations",
+                            modifier = Modifier.weight(1f),
+                            onClick = { selectedBottomTab = "reservations" }
+                        )
+                        BottomBarNavItem(
                             label = "Calendar",
                             icon = Icons.Default.CalendarMonth,
                             selected = selectedBottomTab == "calendar",
                             modifier = Modifier.weight(1f),
                             onClick = { selectedBottomTab = "calendar" }
                         )
-                        Box(
-                            modifier = Modifier.weight(0.9f),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Surface(
-                                onClick = { showAddBookingDialog = true },
-                                modifier = Modifier.size(44.dp),
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary,
-                                shadowElevation = 2.dp
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = "New Booking",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                            }
-                        }
                         BottomBarNavItem(
                             label = "Guest Ledger",
                             icon = Icons.Default.MenuBook,
                             selected = selectedBottomTab == "guest_ledger",
-                            modifier = Modifier.weight(1.2f),
+                            modifier = Modifier.weight(1.15f),
                             onClick = { selectedBottomTab = "guest_ledger" }
                         )
                         BottomBarNavItem(
@@ -418,18 +416,28 @@ fun AdminMenuScreen(
                     onDeleteBooking = { viewModel.deleteBooking(it) },
                     onViewAllBookings = { selectedBottomTab = "reservations" },
                     onBookingClick = {},
-                    onNewBookingClick = { showAddBookingDialog = true },
+                    onNewBookingClick = {
+                        newBookingPrefillCheckIn = null
+                        newBookingPrefillCheckOut = null
+                        newBookingPrefillRoomId = null
+                        showAddBookingDialog = true
+                    },
+                    onNewBookingWithPrefill = { ci, co, rid ->
+                        newBookingPrefillCheckIn = ci
+                        newBookingPrefillCheckOut = co
+                        newBookingPrefillRoomId = rid
+                        showAddBookingDialog = true
+                    },
+                    onDialSelectionStateChanged = { homeDialSelection = it },
                     onOrdersClick = { selectedBottomTab = "orders" },
                     onCallsClick = { selectedBottomTab = "calls" }
                 )
                 "reservations" -> BookingManagementScreen(bookings, rooms) { viewModel.deleteBooking(it) }
                 "guest_ledger" -> com.example.staydesk.screens.GuestLedgerScreen(bookings = bookings, rooms = rooms)
                 "calendar" -> CalendarManagementScreen(
-                    rooms = rooms, 
+                    rooms = rooms,
                     bookings = bookings,
-                    onNewBookingClick = { showAddBookingDialog = true },
-                    calendarViewType = calendarViewType,
-                    onCalendarViewTypeChange = { calendarViewType = it }
+                    onNewBookingClick = { showAddBookingDialog = true }
                 )
                 "rooms" -> RoomManagementScreen { selectedBottomTab = "home" }
                 "settings" -> {
@@ -442,8 +450,10 @@ fun AdminMenuScreen(
                             onInboxClick = { moreTabSubScreen = "notifications" },
                             onPaymentsClick = { moreTabSubScreen = "finance" },
                             onFinanceClick = { moreTabSubScreen = "finance" },
+                            onBookingChannelsClick = { moreTabSubScreen = "booking_channels" },
                             onGeneralSettingsClick = { moreTabSubScreen = "general_settings" },
                             onSecuritySettingsClick = { moreTabSubScreen = "security_settings" },
+                            onBackupResetClick = { moreTabSubScreen = "backup_reset" },
                             onDeviceLinkClick = { moreTabSubScreen = "login_pc" },
                             onGuestQrPortalClick = { moreTabSubScreen = "guest_web_preview" },
                             onLogoutClick = onLogoutClick
@@ -453,12 +463,17 @@ fun AdminMenuScreen(
                             notifications = notifications,
                             unreadCount = unreadCount,
                             onMarkAsRead = { viewModel.markNotificationAsRead(it) },
-                            onMarkAllAsRead = { viewModel.markAllNotificationsAsRead() }
+                            onMarkAllAsRead = { viewModel.markAllNotificationsAsRead() },
+                            showHeaderTitle = false
                         )
                         "guest_web_preview" -> com.example.staydesk.ui.guest.GuestWebAppPreviewScreen()
                         "finance", "payments_screen", "finance_reports" -> com.example.staydesk.screens.FinanceScreen(
                             bookings = bookings,
                             rooms = rooms
+                        )
+                        "booking_channels" -> com.example.staydesk.screens.BookingChannelsScreen(
+                            rooms = rooms,
+                            bookings = bookings
                         )
                         "hotel_stays" -> HotelStaysMenu(
                             onBookingsClick = { moreTabSubScreen = "hotel_bookings" },
@@ -518,14 +533,13 @@ fun AdminMenuScreen(
                         "promotions" -> com.example.staydesk.screens.PromotionScreen()
                         "agents" -> com.example.staydesk.screens.AgentsScreen(bookings = bookings)
                         "hotel_availability" -> CalendarManagementScreen(
-                            rooms = rooms, 
-                            bookings = bookings,
-                            calendarViewType = calendarViewType,
-                            onCalendarViewTypeChange = { calendarViewType = it }
+                            rooms = rooms,
+                            bookings = bookings
                         )
                         "hotel_property_detail" -> PropertyDetailMenu(onItemClick = { moreTabSubScreen = it })
-                        "hotel_prop_score" -> PropertyPageScoreScreen(onNavigate = { moreTabSubScreen = it })
-                        "hotel_prop_general_info" -> GeneralInfoStatusScreen()
+                        "hotel_prop_general_info" -> GeneralInfoStatusScreen(
+                            onBusinessDetailsClick = { moreTabSubScreen = "business_details" }
+                        )
                         "hotel_prop_vat_tax" -> VatTaxChargesScreen()
                         "hotel_prop_photos" -> PropertyPhotosScreen()
                         "hotel_prop_policies" -> PropertyPoliciesScreen()
@@ -533,7 +547,7 @@ fun AdminMenuScreen(
                         "hotel_prop_facilities" -> ValueAddsScreen()
                         "hotel_prop_amenities" -> RoomAmenitiesScreen()
                         "hotel_prop_profile" -> YourProfileScreen()
-                        "hotel_prop_descriptions" -> BusinessDetailsScreen { moreTabSubScreen = "hotel_property_detail" }
+                        "hotel_prop_descriptions" -> BusinessDetailsScreen(onBackClick = { moreTabSubScreen = "hotel_property_detail" }, showTopBar = false)
                         "hotel_prop_messaging" -> MessagingPreferencesScreen(onBackClick = { moreTabSubScreen = "hotel_property_detail" })
                         "hotel_prop_sustainability" -> SustainabilityScreen()
                         "policies" -> PoliciesScreen()
@@ -558,12 +572,13 @@ fun AdminMenuScreen(
                         }
                         "settings_details" -> SettingsScreen({ moreTabSubScreen = "main" }, { moreTabSubScreen = "general_settings" }, { moreTabSubScreen = "security_settings" }, onInboxClick = { moreTabSubScreen = "inbox" })
                         "general_settings" -> GeneralSettingsScreen(
-                            onBackClick = { moreTabSubScreen = "settings_details" },
+                            onBackClick = { moreTabSubScreen = "main" },
                             onEditProfileClick = onProfileClick,
                             onBusinessDetailsClick = { moreTabSubScreen = "business_details" }
                         )
-                        "business_details" -> BusinessDetailsScreen { moreTabSubScreen = "general_settings" }
-                        "security_settings" -> SecuritySettingsScreen({ moreTabSubScreen = "settings_details" }, { moreTabSubScreen = "app_lock" })
+                        "business_details" -> BusinessDetailsScreen(onBackClick = { moreTabSubScreen = "hotel_prop_general_info" }, showTopBar = false)
+                        "security_settings" -> SecuritySettingsScreen({ moreTabSubScreen = "main" }, { moreTabSubScreen = "app_lock" }, showBackupReset = false)
+                        "backup_reset" -> SecuritySettingsScreen({ moreTabSubScreen = "main" }, onAppLockClick = null, showBackupReset = true)
                         "app_lock" -> AppLockSettingsScreen { moreTabSubScreen = "security_settings" }
                         else -> AdminDashboardContent(
                             roomStatuses = roomStatuses,
@@ -571,7 +586,19 @@ fun AdminMenuScreen(
                             onDeleteBooking = { viewModel.deleteBooking(it) },
                             onViewAllBookings = { selectedBottomTab = "reservations" },
                             onBookingClick = { selectedBookingForEdit = it },
-                            onNewBookingClick = { showAddBookingDialog = true },
+                            onNewBookingClick = {
+                                newBookingPrefillCheckIn = null
+                                newBookingPrefillCheckOut = null
+                                newBookingPrefillRoomId = null
+                                showAddBookingDialog = true
+                            },
+                            onNewBookingWithPrefill = { ci, co, rid ->
+                                newBookingPrefillCheckIn = ci
+                                newBookingPrefillCheckOut = co
+                                newBookingPrefillRoomId = rid
+                                showAddBookingDialog = true
+                            },
+                            onDialSelectionStateChanged = { homeDialSelection = it },
                             onOrdersClick = { selectedBottomTab = "orders" },
                             onCallsClick = { selectedBottomTab = "calls" }
                         )
@@ -582,7 +609,15 @@ fun AdminMenuScreen(
             if (showAddBookingDialog) {
                 AddBookingDialog(
                     rooms = rooms,
-                    onDismiss = { showAddBookingDialog = false },
+                    initialCheckIn = newBookingPrefillCheckIn,
+                    initialCheckOut = newBookingPrefillCheckOut,
+                    initialRoomId = newBookingPrefillRoomId,
+                    onDismiss = {
+                        showAddBookingDialog = false
+                        newBookingPrefillCheckIn = null
+                        newBookingPrefillCheckOut = null
+                        newBookingPrefillRoomId = null
+                    },
                     onConfirm = { 
                         viewModel.addBooking(it)
                     }
@@ -624,8 +659,10 @@ fun AdminMoreContent(
     onInboxClick: () -> Unit = {},
     onPaymentsClick: () -> Unit = {},
     onFinanceClick: () -> Unit = {},
+    onBookingChannelsClick: () -> Unit = {},
     onGeneralSettingsClick: () -> Unit = {},
     onSecuritySettingsClick: () -> Unit = {},
+    onBackupResetClick: () -> Unit = {},
     onDeviceLinkClick: () -> Unit = {},
     onGuestQrPortalClick: () -> Unit = {},
     onLogoutClick: () -> Unit
@@ -636,9 +673,6 @@ fun AdminMoreContent(
     val effectivePhoto = adminPhoto?.ifBlank { null } ?: currentUser?.photoUrl?.toString()
     val effectiveName = adminName.ifBlank { currentUser?.displayName ?: "Admin Profile" }
     val effectiveId = adminIdLabel.ifBlank { currentUser?.email ?: currentUser?.phoneNumber ?: "" }
-
-    val currentHotelId by com.example.staydesk.data.HotelSession.hotelId.collectAsState()
-    val displayHotelId = currentHotelId?.ifBlank { "Ganga_Homes_001" } ?: "Ganga_Homes_001"
 
     Column(
         modifier = Modifier
@@ -686,19 +720,13 @@ fun AdminMoreContent(
                         effectiveName, 
                         fontWeight = FontWeight.Black, 
                         fontSize = 18.sp,
-                        color = Color.Black
-                    )
-                    Text(
-                        "Hotel ID: $displayHotelId", 
-                        fontSize = 13.sp, 
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
                     if (effectiveId.isNotBlank()) {
                         Text(
                             effectiveId, 
                             fontSize = 12.sp, 
-                            color = Color(0xFF64748B),
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -724,7 +752,7 @@ fun AdminMoreContent(
             text = "Management & Services",
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF0F172A),
+            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
             modifier = Modifier.padding(start = 4.dp, top = 2.dp)
         )
         Card(
@@ -736,19 +764,19 @@ fun AdminMoreContent(
         ) {
             Column {
                 MoreMenuItem("Rates & Availability", Icons.Default.EventAvailable, onRatesAvailabilityClick, subtitle = "Pricing per guest, open/close rooms & rate plans")
-                MoreMenuItem("Bookings", Icons.Default.BookOnline, onBookingsClick, subtitle = "All web & app reservations with filter & edit")
                 MoreMenuItem("Property Detail", Icons.Default.Business, onPropertyClick, subtitle = "Property profile, rules & room setup")
                 MoreMenuItem("Inbox / Messages", Icons.Default.Mail, onInboxClick, subtitle = "Guest messages, notifications & alerts")
                 MoreMenuItem("Finance", Icons.Default.AccountBalance, onFinanceClick, subtitle = "Overview & transactions & finance settings")
+                MoreMenuItem("Booking Channels", Icons.Default.Sync, onBookingChannelsClick, subtitle = "Connect OTAs, iCal sync & channel links")
             }
         }
 
-        // 2. SETTINGS & APP
+        // 2. SETTINGS
         Text(
-            text = "Settings & App",
+            text = "Settings",
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF0F172A),
+            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
             modifier = Modifier.padding(start = 4.dp, top = 2.dp)
         )
         Card(
@@ -759,7 +787,28 @@ fun AdminMoreContent(
             elevation = com.example.staydesk.ui.theme.StayDeskGlass.cardElevation()
         ) {
             Column {
-                MoreMenuItem("App Security", Icons.Default.Security, onSecuritySettingsClick, subtitle = "Backup data & reset options")
+                MoreMenuItem("General Settings", Icons.Default.Settings, onGeneralSettingsClick, subtitle = "Dark theme & app appearance")
+            }
+        }
+
+        // 3. APP
+        Text(
+            text = "App",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
+            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = com.example.staydesk.ui.theme.StayDeskGlass.cardColors(),
+            border = com.example.staydesk.ui.theme.StayDeskGlass.cardBorder(),
+            elevation = com.example.staydesk.ui.theme.StayDeskGlass.cardElevation()
+        ) {
+            Column {
+                MoreMenuItem("Security", Icons.Default.Security, onSecuritySettingsClick, subtitle = "App lock, PIN & biometric")
+                MoreMenuItem("Backup & Reset Data", Icons.Default.Backup, onBackupResetClick, subtitle = "Export backup & reset app records")
             }
         }
 
@@ -768,7 +817,7 @@ fun AdminMoreContent(
             text = "PC & Web Login",
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF0F172A),
+            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
             modifier = Modifier.padding(start = 4.dp, top = 2.dp)
         )
         Card(
@@ -788,27 +837,59 @@ fun AdminMoreContent(
             }
         }
 
-        // APP VERSION FOOTER
+        // STAYDESK BRANDING FOOTER
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp, bottom = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(top = 18.dp, bottom = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(id = com.example.staydesk.R.drawable.ic_launcher_foreground),
+                    contentDescription = "StayDesk Logo",
+                    modifier = Modifier.size(34.dp)
+                )
+                Text(
+                    text = "StayDesk",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 0.4.sp,
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
+                )
+            }
             Text(
-                text = "StayDesk Admin v${com.example.staydesk.BuildConfig.VERSION_NAME} (Build ${com.example.staydesk.BuildConfig.VERSION_CODE})",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF64748B)
+                text = "Smart Property Management System",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary
+            )
+            HorizontalDivider(
+                modifier = Modifier
+                    .width(96.dp)
+                    .padding(vertical = 4.dp),
+                thickness = 0.8.dp,
+                color = com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor
             )
             Text(
-                text = "Property Management System",
+                text = "Admin v${com.example.staydesk.BuildConfig.VERSION_NAME} (Build ${com.example.staydesk.BuildConfig.VERSION_CODE})",
                 fontSize = 10.5.sp,
-                color = Color(0xFF94A3B8)
+                fontWeight = FontWeight.SemiBold,
+                color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted
+            )
+            Text(
+                text = "Powered by StayDesk",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
+                color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted
             )
         }
 
-        Spacer(Modifier.height(30.dp))
+        Spacer(Modifier.height(28.dp))
     }
 }
 
@@ -817,14 +898,14 @@ fun MoreMenuItem(
     label: String, 
     icon: androidx.compose.ui.graphics.vector.ImageVector, 
     onClick: () -> Unit, 
-    tint: Color = Color.Black,
+    tint: Color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
     subtitle: String? = null
 ) {
     Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
         Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                 modifier = Modifier.size(36.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -835,13 +916,13 @@ fun MoreMenuItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(label, color = tint, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 if (!subtitle.isNullOrBlank()) {
-                    Text(subtitle, color = Color.Gray, fontSize = 11.sp)
+                    Text(subtitle, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted, fontSize = 11.sp)
                 }
             }
-            Icon(Icons.Default.ChevronRight, null, tint = Color(0xFFCBD5E1))
+            Icon(Icons.Default.ChevronRight, null, tint = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
         }
     }
-    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = Color.LightGray.copy(alpha = 0.3f))
+    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor)
 }
 
 @Composable
@@ -872,7 +953,7 @@ fun MoreSwitchMenuItem(
             }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(label, color = Color.Black, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text(label, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 if (!subtitle.isNullOrBlank()) {
                     Text(subtitle, color = Color.Gray, fontSize = 11.sp)
                 }
@@ -960,7 +1041,7 @@ fun WebPortalMenuItem(
             }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(label, color = Color.Black, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                Text(label, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 Text(subtitle, color = Color.Gray, fontSize = 11.sp)
             }
             // Share Button
@@ -996,73 +1077,12 @@ fun WebPortalMenuItem(
 
 
 @Composable
-fun calculatePropertyScorePercent(
-    details: com.example.staydesk.data.model.BusinessDetails,
-    roomsCount: Int,
-    config: com.example.staydesk.data.PropertyConfig
-): Int {
-    val checks = listOf(
-        details.hotelName.isNotBlank() && details.address.isNotBlank(),
-        details.phone.isNotBlank() && details.email.isNotBlank(),
-        details.gstNumber.isNotBlank(),
-        roomsCount > 0,
-        config.mainPhotos.isNotEmpty() || details.imageUrls.isNotEmpty(),
-        config.amenities.values.any { it.selection != "None" },
-        config.cancellationPolicies.isNotEmpty()
-    )
-    return ((checks.count { it } * 100) / checks.size)
-}
-
-@Composable
 fun PropertyDetailMenu(onItemClick: (String) -> Unit) {
-    val details by com.example.staydesk.data.BusinessDetailsRepository.details.collectAsState()
-    val rooms by com.example.staydesk.data.RoomRepository.rooms.collectAsState()
-    val config by com.example.staydesk.data.PropertyConfigRepository.config.collectAsState()
-    val score = calculatePropertyScorePercent(details, rooms.size, config)
-
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // TOP SCORE CARD: Property Page Score
-        item {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onItemClick("hotel_prop_score") },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF6FF).copy(alpha = 0.78f)),
-                border = BorderStroke(1.dp, Color(0xFFBFDBFE))
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFF0066FF),
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Speed, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
-                            }
-                        }
-                        Column {
-                            Text("Property Page Score", fontWeight = FontWeight.Black, fontSize = 16.sp, color = Color(0xFF0F172A))
-                            Text("$score% Complete • Tap for checklist", fontSize = 12.sp, color = Color(0xFF0066FF), fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color(0xFF0066FF))
-                }
-            }
-        }
-
         // ALL 13 ITEMS LIST CARD
         item {
             Card(
@@ -1136,75 +1156,6 @@ fun PoliciesScreen() {
 }
 
 @Composable
-fun PropertyPageScoreScreen(onNavigate: (String) -> Unit) {
-    val details by com.example.staydesk.data.BusinessDetailsRepository.details.collectAsState()
-    val rooms by com.example.staydesk.data.RoomRepository.rooms.collectAsState()
-    val config by com.example.staydesk.data.PropertyConfigRepository.config.collectAsState()
-    val score = calculatePropertyScorePercent(details, rooms.size, config)
-
-    val checklist = listOf(
-        Triple("Basic info & address", details.hotelName.isNotBlank() && details.address.isNotBlank(), "hotel_prop_general_info"),
-        Triple("Contact phone & email", details.phone.isNotBlank() && details.email.isNotBlank(), "hotel_prop_general_info"),
-        Triple("GST / Tax setup", details.gstNumber.isNotBlank(), "hotel_prop_vat_tax"),
-        Triple("Room inventory (${rooms.size} rooms)", rooms.isNotEmpty(), "hotel_rooms_list"),
-        Triple("Property photos (${config.mainPhotos.size} uploaded)", config.mainPhotos.isNotEmpty() || details.imageUrls.isNotEmpty(), "hotel_prop_photos"),
-        Triple("Room amenities configured", config.amenities.values.any { it.selection != "None" }, "hotel_prop_amenities"),
-        Triple("Cancellation policies", config.cancellationPolicies.isNotEmpty(), "hotel_prop_res_policies")
-    )
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF6FF).copy(alpha = 0.78f)),
-                border = BorderStroke(1.dp, Color(0xFFBFDBFE))
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text("Property Completion Score", fontSize = 14.sp, color = Color(0xFF1E40AF), fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(6.dp))
-                    Text("$score%", fontSize = 36.sp, fontWeight = FontWeight.Black, color = Color(0xFF0066FF))
-                    Spacer(Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { score / 100f },
-                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                        color = Color(0xFF0066FF),
-                        trackColor = Color(0xFFDBEAFE)
-                    )
-                }
-            }
-        }
-        items(checklist) { (label, done, route) ->
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable { onNavigate(route) },
-                shape = RoundedCornerShape(12.dp),
-                colors = com.example.staydesk.ui.theme.StayDeskGlass.cardColors(),
-                border = com.example.staydesk.ui.theme.StayDeskGlass.cardBorder(),
-                elevation = com.example.staydesk.ui.theme.StayDeskGlass.cardElevation()
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = if (done) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                        contentDescription = null,
-                        tint = if (done) Color(0xFF16A34A) else Color(0xFF94A3B8)
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(label, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.LightGray)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun SustainabilityScreen() {
     val context = LocalContext.current
     val config by com.example.staydesk.data.PropertyConfigRepository.config.collectAsState()
@@ -1221,8 +1172,8 @@ fun SustainabilityScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("Sustainability & Eco Practices", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
-            Text("Highlight eco-friendly practices at your property.", fontSize = 13.sp, color = Color(0xFF334155))
+            Text("Sustainability & Eco Practices", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
+            Text("Highlight eco-friendly practices at your property.", fontSize = 13.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
         }
         items(practices.keys.toList()) { key ->
             val enabled = practices[key] ?: false

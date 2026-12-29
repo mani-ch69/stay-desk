@@ -156,7 +156,7 @@ fun MobileNumberInputScreen(
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = Color.Black
+                        tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
                 }
             }
@@ -195,7 +195,7 @@ fun MobileNumberInputScreen(
                         text = "Register Mobile Number",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Black,
-                        color = Color(0xFF0F172A)
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
 
                     Spacer(Modifier.height(6.dp))
@@ -203,7 +203,7 @@ fun MobileNumberInputScreen(
                     Text(
                         text = "Welcome ${googleName.ifEmpty { "User" }}!\nPlease register your mobile number for OTP verification.",
                         fontSize = 13.sp,
-                        color = Color(0xFF1E293B),
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                         lineHeight = 18.sp
@@ -225,7 +225,7 @@ fun MobileNumberInputScreen(
                                 fontWeight = FontWeight.Black,
                                 fontSize = 16.sp,
                                 textAlign = TextAlign.Center,
-                                color = Color.Black
+                                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                             ),
                             shape = RoundedCornerShape(12.dp),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -253,7 +253,7 @@ fun MobileNumberInputScreen(
                             textStyle = LocalTextStyle.current.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
-                                color = Color.Black
+                                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                             ),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             shape = RoundedCornerShape(12.dp),

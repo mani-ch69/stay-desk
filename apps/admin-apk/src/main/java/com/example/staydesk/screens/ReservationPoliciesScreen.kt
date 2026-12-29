@@ -46,7 +46,7 @@ fun ReservationPoliciesScreen() {
                     text = "Reservation policies",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B)
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
                 Text(
                     text = "Manage your cancellation and prepayment policies.",
@@ -61,7 +61,7 @@ fun ReservationPoliciesScreen() {
                     text = "Cancellation & Prepayment Policies",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B),
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                     modifier = Modifier.padding(top = 8.dp)
                 )
             }

@@ -238,7 +238,7 @@ fun MobileVerificationScreen(
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = Color.Black
+                        tint = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
                 }
             }
@@ -279,7 +279,7 @@ fun MobileVerificationScreen(
                         text = "Mobile Verification",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Black,
-                        color = Color(0xFF0F172A)
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
 
                     Spacer(Modifier.height(6.dp))
@@ -287,7 +287,7 @@ fun MobileVerificationScreen(
                     Text(
                         text = "Welcome ${googleName.ifEmpty { "User" }}!\nPlease enter your mobile number for account verification.",
                         fontSize = 13.sp,
-                        color = Color(0xFF1E293B),
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                         lineHeight = 18.sp
@@ -311,7 +311,7 @@ fun MobileVerificationScreen(
                                 fontWeight = FontWeight.Black,
                                 fontSize = 16.sp,
                                 textAlign = TextAlign.Center,
-                                color = Color.Black
+                                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                             ),
                             shape = RoundedCornerShape(12.dp),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -335,7 +335,7 @@ fun MobileVerificationScreen(
                             textStyle = LocalTextStyle.current.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
-                                color = Color.Black
+                                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                             ),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             shape = RoundedCornerShape(12.dp),
@@ -398,7 +398,7 @@ fun MobileVerificationScreen(
                                 text = "Enter 6-Digit Verification Code",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Color(0xFF0F172A)
+                                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                             )
 
                             Spacer(Modifier.height(4.dp))
@@ -467,7 +467,7 @@ fun MobileVerificationScreen(
                                                     text = char,
                                                     fontSize = 20.sp,
                                                     fontWeight = FontWeight.Black,
-                                                    color = Color.Black
+                                                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                                                 )
                                             }
                                         }
@@ -494,7 +494,7 @@ fun MobileVerificationScreen(
                                         text = "Auto detecting OTP... ",
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF0F172A)
+                                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                                     )
                                     Text(
                                         text = String.format("%02d:%02d", countdown / 60, countdown % 60),

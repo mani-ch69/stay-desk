@@ -49,7 +49,7 @@ fun YourProfileScreen() {
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             item {
-                Text("Your Profile", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
+                Text("Your Profile", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                 Text(
                     "This info can be shown to potential guests on our website and is an opportunity to help your property stand out.",
                     fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 4.dp)
@@ -229,7 +229,7 @@ fun ProfileCard(title: String, content: @Composable () -> Unit) {
         shape = RoundedCornerShape(8.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
             Spacer(Modifier.height(12.dp))
             content()
         }

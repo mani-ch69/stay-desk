@@ -87,7 +87,7 @@ fun PricingPerGuestScreen(
                     text = "SELECT ROOM NUMBER",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF64748B),
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
                 )
                 LazyRow(
@@ -110,13 +110,13 @@ fun PricingPerGuestScreen(
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primary,
                                 selectedLabelColor = Color.White,
-                                containerColor = Color(0xFFF1F5F9),
-                                labelColor = Color(0xFF334155)
+                                containerColor = com.example.staydesk.ui.theme.StayDeskGlass.PillSurfaceColor,
+                                labelColor = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = isSelected,
-                                borderColor = if (isSelected) MaterialTheme.colorScheme.primary else Color(0xFFCBD5E1)
+                                borderColor = if (isSelected) MaterialTheme.colorScheme.primary else com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor
                             )
                         )
                     }
@@ -187,7 +187,7 @@ fun PricingPerGuestScreen(
                 )
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Select a room type to manage pricing", color = Color.Gray)
+                    Text("Select a room type to manage pricing", color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                 }
             }
         }
@@ -249,15 +249,15 @@ fun PricingDetailArea(
                 text = roomType,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1E293B)
+                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Helpful?", fontSize = 11.sp, color = Color.Gray)
+                Text("Helpful?", fontSize = 11.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                 IconButton(onClick = {}, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.ThumbUpOffAlt, null, modifier = Modifier.size(16.dp), tint = Color.Gray)
+                    Icon(Icons.Default.ThumbUpOffAlt, null, modifier = Modifier.size(16.dp), tint = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                 }
                 IconButton(onClick = {}, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.ThumbDownOffAlt, null, modifier = Modifier.size(16.dp), tint = Color.Gray)
+                    Icon(Icons.Default.ThumbDownOffAlt, null, modifier = Modifier.size(16.dp), tint = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                 }
             }
         }
@@ -276,15 +276,15 @@ fun PricingDetailArea(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("Standard rate", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Color.Black)
+                        Text("Standard rate", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                         Spacer(Modifier.height(2.dp))
                         Text(
                             "Base occupancy: $baseOccupancy guests • Max occupancy: $maxGuests guests",
                             fontSize = 12.sp,
-                            color = Color.Gray
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted
                         )
                     }
-                    Icon(Icons.Default.KeyboardArrowUp, null, tint = Color.Gray)
+                    Icon(Icons.Default.KeyboardArrowUp, null, tint = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
                 }
 
                 Spacer(Modifier.height(20.dp))
@@ -293,12 +293,12 @@ fun PricingDetailArea(
                     "What's the base occupancy you want to use for this rate?",
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
-                    color = Color(0xFF1E293B)
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
                 Text(
                     "Base occupancy is how many guests you want to include for your normal price. The normal price is the baseline for your pricing per guest calculations.",
                     fontSize = 12.sp,
-                    color = Color.Gray,
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted,
                     lineHeight = 16.sp,
                     modifier = Modifier.padding(top = 2.dp)
                 )
@@ -332,7 +332,7 @@ fun PricingDetailArea(
                             ExposedDropdownMenu(
                                 expanded = occExp,
                                 onDismissRequest = { occExp = false },
-                                modifier = Modifier.background(Color.White)
+                                modifier = Modifier.background(com.example.staydesk.ui.theme.StayDeskGlass.SurfaceColor)
                             ) {
                                 occupancies.forEach { occ ->
                                     DropdownMenuItem(
@@ -364,7 +364,7 @@ fun PricingDetailArea(
                             textStyle = LocalTextStyle.current.copy(
                                 fontWeight = FontWeight.Black,
                                 fontSize = 15.sp,
-                                color = Color(0xFF0F172A)
+                                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                             ),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.fillMaxWidth(),
@@ -379,12 +379,12 @@ fun PricingDetailArea(
                     "Set prices per guest",
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
-                    color = Color(0xFF1E293B)
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
                 Text(
                     "Adjust your prices based on the number of guests in the group. You can manually set your prices for different occupancies, or automate the calculation by setting a percent increase or decrease.",
                     fontSize = 12.sp,
-                    color = Color.Gray,
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted,
                     lineHeight = 16.sp,
                     modifier = Modifier.padding(top = 2.dp)
                 )
@@ -399,13 +399,13 @@ fun PricingDetailArea(
                             baseOccupancy = "1"
                         }
                     )
-                    Text("Recommended", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                    Text("Recommended", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                     Spacer(Modifier.width(16.dp))
                     RadioButton(
                         selected = pricingMode == "Custom",
                         onClick = { pricingMode = "Custom" }
                     )
-                    Text("Custom (Set Manually)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                    Text("Custom (Set Manually)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                 }
 
                 var selectedRecPercentage by remember(roomType) { mutableStateOf("10") }
@@ -436,11 +436,11 @@ fun PricingDetailArea(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFFF8FAFC), RoundedCornerShape(8.dp))
+                        .background(com.example.staydesk.ui.theme.StayDeskGlass.InnerCardColor, RoundedCornerShape(8.dp))
                         .padding(horizontal = 12.dp, vertical = 10.dp)
                 ) {
-                    Text("Occupancy", modifier = Modifier.weight(1.2f), fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF475569))
-                    Text("Price adjustment", modifier = Modifier.weight(2f), fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF475569))
+                    Text("Occupancy", modifier = Modifier.weight(1.2f), fontWeight = FontWeight.Bold, fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
+                    Text("Price adjustment", modifier = Modifier.weight(2f), fontWeight = FontWeight.Bold, fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary)
                 }
 
                 val currentBase = remember(baseOccupancy, pricingMode) {
@@ -540,8 +540,8 @@ fun PricingRow(
     Surface(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         shape = RoundedCornerShape(12.dp),
-        color = if (isOn) Color(0xFFF8FAFC) else Color(0xFFF1F5F9),
-        border = BorderStroke(1.dp, if (isOn) Color(0xFFE2E8F0) else Color(0xFFCBD5E1))
+        color = if (isOn) com.example.staydesk.ui.theme.StayDeskGlass.InnerCardColor else com.example.staydesk.ui.theme.StayDeskGlass.PillSurfaceColor,
+        border = BorderStroke(1.dp, com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor)
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // Header Row: Occupancy + Calculated Rate Badge + Switch
@@ -555,7 +555,7 @@ fun PricingRow(
                         text = occupancy,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Black,
-                        color = Color(0xFF0F172A)
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
                     if (calcPriceText.isNotBlank()) {
                         Surface(
@@ -580,7 +580,7 @@ fun PricingRow(
                             text = if (isOn) "ON" else "OFF",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isOn) MaterialTheme.colorScheme.primary else Color.Gray
+                            color = if (isOn) MaterialTheme.colorScheme.primary else com.example.staydesk.ui.theme.StayDeskGlass.TextMuted
                         )
                         Switch(
                             checked = isOn,
@@ -603,7 +603,7 @@ fun PricingRow(
                     text = label,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF334155),
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary,
                     modifier = Modifier.weight(1f).padding(end = 8.dp)
                 )
 
@@ -611,8 +611,8 @@ fun PricingRow(
                     if (readOnly) {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFFF1F5F9),
-                            border = BorderStroke(1.dp, Color(0xFFCBD5E1))
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.PillSurfaceColor,
+                            border = BorderStroke(1.dp, com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor)
                         ) {
                             Box(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -622,7 +622,7 @@ fun PricingRow(
                                     text = if (value.endsWith("%")) value else "$value%",
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = Color(0xFF0F172A)
+                                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                                 )
                             }
                         }
@@ -635,14 +635,14 @@ fun PricingRow(
                             textStyle = LocalTextStyle.current.copy(
                                 fontWeight = FontWeight.Black,
                                 fontSize = 14.sp,
-                                color = Color(0xFF0F172A)
+                                color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                             ),
-                            suffix = { Text("%", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Gray) },
+                            suffix = { Text("%", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted) },
                             modifier = Modifier.width(95.dp).height(52.dp),
                             shape = RoundedCornerShape(8.dp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color.White,
-                                unfocusedContainerColor = Color.White
+                                focusedContainerColor = com.example.staydesk.ui.theme.StayDeskGlass.InputContainerColor,
+                                unfocusedContainerColor = com.example.staydesk.ui.theme.StayDeskGlass.InputContainerColor
                             )
                         )
                     }

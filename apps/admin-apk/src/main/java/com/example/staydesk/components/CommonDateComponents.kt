@@ -28,15 +28,15 @@ fun DateDisplayBox(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
-        Text(label, fontSize = 12.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
+        Text(label, fontSize = 12.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
                 .clickable { onClick() }
-                .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp)),
-            color = Color.White,
+                .border(1.dp, com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor, RoundedCornerShape(8.dp)),
+            color = com.example.staydesk.ui.theme.StayDeskGlass.InputContainerColor,
             shape = RoundedCornerShape(8.dp)
         ) {
             Row(
@@ -44,8 +44,8 @@ fun DateDisplayBox(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = value, fontSize = 14.sp, color = Color.Black)
-                Icon(Icons.Default.CalendarToday, null, modifier = Modifier.size(18.dp), tint = Color.Gray)
+                Text(text = value, fontSize = 14.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
+                Icon(Icons.Default.CalendarToday, null, modifier = Modifier.size(18.dp), tint = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted)
             }
         }
     }
@@ -60,15 +60,15 @@ fun TimeDisplayBox(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
-        Text(label, fontSize = 11.sp, color = Color.Gray, fontWeight = FontWeight.Bold)
+        Text(label, fontSize = 11.sp, color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
                 .clickable { onClick() }
-                .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp)),
-            color = Color.White,
+                .border(1.dp, com.example.staydesk.ui.theme.StayDeskGlass.SubtleBorderColor, RoundedCornerShape(8.dp)),
+            color = com.example.staydesk.ui.theme.StayDeskGlass.InputContainerColor,
             shape = RoundedCornerShape(8.dp)
         ) {
             Row(
@@ -76,7 +76,7 @@ fun TimeDisplayBox(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = value, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                Text(text = value, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary)
                 Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(18.dp), tint = iconColor)
             }
         }

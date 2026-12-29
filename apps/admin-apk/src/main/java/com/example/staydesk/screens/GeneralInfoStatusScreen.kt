@@ -33,7 +33,9 @@ import com.example.staydesk.ui.theme.StayDeskGlass
 import com.google.android.gms.location.LocationServices
 
 @Composable
-fun GeneralInfoStatusScreen() {
+fun GeneralInfoStatusScreen(
+    onBusinessDetailsClick: (() -> Unit)? = null
+) {
     val businessDetails by BusinessDetailsRepository.details.collectAsState()
     val isPropertyOpen = businessDetails.isPropertyOpen
     var showEditDialog by remember { mutableStateOf(false) }
@@ -110,7 +112,7 @@ fun GeneralInfoStatusScreen() {
             text = "General Info",
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF1E293B),
+            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
             modifier = Modifier.padding(bottom = 8.dp)
         )
 
@@ -133,18 +135,22 @@ fun GeneralInfoStatusScreen() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Property Information",
+                        text = "Business Details",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
                     OutlinedButton(
                         onClick = {
-                            editName = businessDetails.hotelName
-                            editAddress = businessDetails.address
-                            editPhone = businessDetails.phone
-                            editLocation = businessDetails.gpsLocation.ifBlank { businessDetails.city }
-                            showEditDialog = true
+                            if (onBusinessDetailsClick != null) {
+                                onBusinessDetailsClick()
+                            } else {
+                                editName = businessDetails.hotelName
+                                editAddress = businessDetails.address
+                                editPhone = businessDetails.phone
+                                editLocation = businessDetails.gpsLocation.ifBlank { businessDetails.city }
+                                showEditDialog = true
+                            }
                         },
                         shape = RoundedCornerShape(6.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
@@ -164,7 +170,7 @@ fun GeneralInfoStatusScreen() {
                         text = "Property name:",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
                     Text(
                         text = businessDetails.hotelName.ifBlank { "StayDesk Hotel" },
@@ -181,7 +187,7 @@ fun GeneralInfoStatusScreen() {
                         text = "Property address:",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
                     Text(
                         text = businessDetails.address.ifBlank { "Not specified" },
@@ -198,7 +204,7 @@ fun GeneralInfoStatusScreen() {
                         text = "Property contact phone:",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
                     Text(
                         text = businessDetails.phone.ifBlank { "Not specified" },
@@ -209,6 +215,40 @@ fun GeneralInfoStatusScreen() {
 
                 HorizontalDivider(color = Color(0xFFE2E8F0))
 
+                if (businessDetails.email.isNotBlank()) {
+                    Column {
+                        Text(
+                            text = "Email:",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
+                        )
+                        Text(
+                            text = businessDetails.email,
+                            fontSize = 15.sp,
+                            color = Color.DarkGray
+                        )
+                    }
+                    HorizontalDivider(color = Color(0xFFE2E8F0))
+                }
+
+                if (businessDetails.gstNumber.isNotBlank()) {
+                    Column {
+                        Text(
+                            text = "GSTIN:",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
+                        )
+                        Text(
+                            text = businessDetails.gstNumber,
+                            fontSize = 15.sp,
+                            color = Color.DarkGray
+                        )
+                    }
+                    HorizontalDivider(color = Color(0xFFE2E8F0))
+                }
+
                 // Property Location
                 val currentLocationStr = businessDetails.gpsLocation.ifBlank {
                     businessDetails.city.ifBlank { "Not specified" }
@@ -218,7 +258,7 @@ fun GeneralInfoStatusScreen() {
                         text = "Property location:",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black
+                        color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                     )
                     Text(
                         text = "$currentLocationStr (on Google Maps and OpenStreetMap)",
@@ -269,7 +309,7 @@ fun GeneralInfoStatusScreen() {
                     text = "Property status",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black
+                    color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary
                 )
                 
                 Surface(

@@ -114,7 +114,7 @@ class SecurityManager(context: Context) {
 
     fun useBiometric(): Boolean = prefs.getBoolean(KEY_USE_BIOMETRIC, false)
 
-    fun isAutoPrintPreviewEnabled(): Boolean = prefs.getBoolean(KEY_AUTO_PRINT_PREVIEW, true)
+    fun isAutoPrintPreviewEnabled(): Boolean = prefs.getBoolean(KEY_AUTO_PRINT_PREVIEW, false)
 
     fun setAutoPrintPreviewEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_AUTO_PRINT_PREVIEW, enabled).apply()
@@ -124,6 +124,12 @@ class SecurityManager(context: Context) {
 
     fun setWhatsAppMessagingEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_WHATSAPP_MESSAGING, enabled).apply()
+    }
+
+    fun isDarkThemeEnabled(): Boolean = prefs.getBoolean(KEY_DARK_THEME, false)
+
+    fun setDarkThemeEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_DARK_THEME, enabled).apply()
     }
 
     fun logout() {
@@ -155,6 +161,7 @@ class SecurityManager(context: Context) {
         private const val KEY_USE_BIOMETRIC = "use_biometric"
         private const val KEY_AUTO_PRINT_PREVIEW = "auto_print_preview"
         private const val KEY_WHATSAPP_MESSAGING = "whatsapp_messaging"
+        private const val KEY_DARK_THEME = "dark_theme_enabled"
 
         internal fun generateSalt(): String {
             val bytes = ByteArray(16)
