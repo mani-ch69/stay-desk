@@ -2253,6 +2253,9 @@ function startRealtimeSync() {
         syncRatesToolsUI();
         renderSettingsSection();
         renderFinanceSettingsSection();
+        renderPropertyPoliciesForm();
+        renderCancellationPolicies();
+        renderFacilitiesServices();
         populateRoomSelectModal(mbRentManuallyEdited);
         calculateBookingTotal();
     });
@@ -2978,6 +2981,130 @@ async function savePropertyConfigNode(nodeName, payload, statusElId, successMsg)
     } catch (err) {
         if (statusEl) statusEl.textContent = `Save failed: ${err.message}`;
     }
+}
+
+const DEFAULT_CANCELLATION_POLICIES = [
+    {
+        id: 'flexible_7d',
+        title: 'Flexible - 7 days (General)',
+        freeCancelDays: 7,
+        prepaymentRequired: false,
+        isNonRefundable: false,
+        description: 'Free cancellation up to 7 days before arrival. First night charged within 7 days.'
+    },
+    {
+        id: 'non_refundable',
+        title: 'Non-refundable (Non Refundable)',
+        freeCancelDays: 0,
+        prepaymentRequired: true,
+        isNonRefundable: true,
+        description: 'Total reservation price is charged on cancellation or no-show.'
+    }
+];
+
+const DEFAULT_FACILITIES_SERVICES = [
+    'Free Wi-Fi',
+    'Free Parking',
+    'Restaurant',
+    'Room Service',
+    '24-Hour Front Desk',
+    'Air Conditioning',
+    'Power Backup',
+    'Elevator & Lift',
+    'CCTV Security',
+    'Laundry Service',
+    'Airport Shuttle',
+    'Swimming Pool',
+    'Gym & Fitness Center',
+    'Family Rooms',
+    'Garden & Terrace',
+    'Conference Room',
+    'Spa & Wellness',
+    'Pet Friendly'
+];
+
+function renderPropertyPoliciesForm() {
+    const pol = propertyConfigData?.propertyPolicies || {};
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+    const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = Boolean(val); };
+    setVal('pp-min-child-age', pol.minChildAge ?? 17);
+    setVal('pp-child-rate-pct', pol.childRatePercent ?? 10);
+    setVal('pp-extra-bed-charge', pol.extraBedCharge ?? 500);
+    setChk('pp-cribs-available', pol.cribsAvailable === true);
+    setChk('pp-extra-bed-available', pol.extraBedAvailable === true);
+    setChk('pp-pets-allowed', pol.petsAllowed === true);
+    setChk('pp-smoking-allowed', pol.smokingAllowed === true);
+}
+
+function getCancellationPoliciesList() {
+    const raw = propertyConfigData?.cancellationPolicies;
+    if (Array.isArray(raw) && raw.length > 0) return raw.filter(Boolean);
+    if (raw && typeof raw === 'object') {
+        const list = Object.values(raw).filter(Boolean);
+        if (list.length > 0) return list;
+    }
+    return DEFAULT_CANCELLATION_POLICIES.map(item => ({ ...item }));
+}
+
+function renderCancellationPolicies() {
+    const container = document.getElementById('res-policies-list');
+    if (!container) return;
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const policies = getCancellationPoliciesList();
+    if (policies.length === 0) {
+        container.innerHTML = `<div class="ledger-empty-state">No reservation policies yet. Click <strong>+ New Policy</strong> to create one.</div>`;
+        return;
+    }
+    container.innerHTML = policies.map(p => {
+        const badges = [];
+        if (p.isNonRefundable) badges.push('<span class="status-badge-v2 status-red">Non-refundable</span>');
+        else badges.push(`<span class="status-badge-v2 status-green">Free cancel: ${Number(p.freeCancelDays) || 0} day(s)</span>`);
+        if (p.prepaymentRequired) badges.push('<span class="status-badge-v2 status-orange">Prepayment required</span>');
+        return `
+            <div class="apk-glass-panel" style="padding:14px 16px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; border:1px solid #e2e8f0; border-radius:12px;">
+                <div style="flex:1; min-width:220px;">
+                    <strong style="font-size:0.98rem;">${esc(p.title || 'Policy')}</strong>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; margin:6px 0;">${badges.join('')}</div>
+                    <p style="margin:0; font-size:0.86rem; color:var(--text-muted);">${esc(p.description || '')}</p>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openReservationPolicyForm('${esc(p.id)}')">Edit</button>
+                    <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fca5a5;" onclick="deleteReservationPolicyItem('${esc(p.id)}')">Delete</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function getFacilitiesServicesMap() {
+    const saved = propertyConfigData?.facilitiesServices;
+    const map = {};
+    DEFAULT_FACILITIES_SERVICES.forEach(name => { map[name] = false; });
+    if (saved && typeof saved === 'object') {
+        Object.entries(saved).forEach(([k, v]) => {
+            if (k && typeof k === 'string') map[k] = v === true;
+        });
+    }
+    return map;
+}
+
+function renderFacilitiesServices() {
+    const grid = document.getElementById('facilities-services-grid');
+    if (!grid) return;
+    const map = getFacilitiesServicesMap();
+    grid.replaceChildren();
+    Object.entries(map).forEach(([name, enabled]) => {
+        const label = document.createElement('label');
+        label.style.cssText = 'display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid #e2e8f0; border-radius:10px; background:rgba(255,255,255,0.85); cursor:pointer; font-weight:600; font-size:0.88rem;';
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = enabled;
+        chk.dataset.facilityName = name;
+        const span = document.createElement('span');
+        span.textContent = name;
+        label.append(chk, span);
+        grid.appendChild(label);
+    });
 }
 
 function combineDateAndTimeLocal(dateStr, hhmm = '13:00') {
@@ -4753,6 +4880,114 @@ function bindGlobalFunctions() {
         });
         document.querySelectorAll('.nav-item, .apk-bottom-item').forEach(i => i.classList.remove('active'));
         document.querySelectorAll('[data-nav="property-detail"]').forEach(i => i.classList.add('active'));
+
+        if (subId === 'property-policy') renderPropertyPoliciesForm();
+        else if (subId === 'reservation-policy') renderCancellationPolicies();
+        else if (subId === 'facilities-services') renderFacilitiesServices();
+    };
+
+    window.savePropertyPolicies = async event => {
+        event?.preventDefault();
+        const payload = {
+            minChildAge: Math.max(0, Math.min(18, Number(document.getElementById('pp-min-child-age')?.value) || 0)),
+            childRatePercent: Math.max(0, Math.min(100, Number(document.getElementById('pp-child-rate-pct')?.value) || 0)),
+            extraBedCharge: Math.max(0, Number(document.getElementById('pp-extra-bed-charge')?.value) || 0),
+            cribsAvailable: Boolean(document.getElementById('pp-cribs-available')?.checked),
+            extraBedAvailable: Boolean(document.getElementById('pp-extra-bed-available')?.checked),
+            petsAllowed: Boolean(document.getElementById('pp-pets-allowed')?.checked),
+            smokingAllowed: Boolean(document.getElementById('pp-smoking-allowed')?.checked)
+        };
+        await savePropertyConfigNode('propertyPolicies', payload, 'pp-save-status', 'Property policies saved.');
+        propertyConfigData = { ...(propertyConfigData || {}), propertyPolicies: payload };
+    };
+
+    window.openReservationPolicyForm = (policyId = '') => {
+        const modal = document.getElementById('reservation-policy-modal');
+        if (!modal) return;
+        const policies = getCancellationPoliciesList();
+        const existing = policyId ? policies.find(p => p.id === policyId) : null;
+        document.getElementById('res-pol-modal-title').textContent = existing ? 'Edit Cancellation Policy' : 'Create Cancellation Policy';
+        document.getElementById('rp-pol-id').value = existing?.id || '';
+        document.getElementById('rp-pol-title').value = existing?.title || '';
+        document.getElementById('rp-pol-days').value = String(existing?.freeCancelDays ?? 3);
+        document.getElementById('rp-pol-prepayment').checked = Boolean(existing?.prepaymentRequired);
+        document.getElementById('rp-pol-nonrefundable').checked = Boolean(existing?.isNonRefundable);
+        document.getElementById('rp-pol-desc').value = existing?.description || '';
+        modal.classList.remove('hidden');
+    };
+
+    window.closeReservationPolicyForm = () => {
+        document.getElementById('reservation-policy-modal')?.classList.add('hidden');
+    };
+
+    window.saveReservationPolicyItem = async () => {
+        const id = document.getElementById('rp-pol-id')?.value.trim() || `pol_${Date.now()}`;
+        const title = document.getElementById('rp-pol-title')?.value.trim() || '';
+        if (!title) {
+            const st = document.getElementById('res-pol-status');
+            if (st) st.textContent = 'Please enter a policy title.';
+            return;
+        }
+        const item = {
+            id,
+            title,
+            freeCancelDays: Math.max(0, Number(document.getElementById('rp-pol-days')?.value) || 0),
+            prepaymentRequired: Boolean(document.getElementById('rp-pol-prepayment')?.checked),
+            isNonRefundable: Boolean(document.getElementById('rp-pol-nonrefundable')?.checked),
+            description: document.getElementById('rp-pol-desc')?.value.trim() || ''
+        };
+        const current = getCancellationPoliciesList();
+        const idx = current.findIndex(p => p.id === id);
+        const updated = idx >= 0 ? current.map((p, i) => (i === idx ? item : p)) : [...current, item];
+        await savePropertyConfigNode('cancellationPolicies', updated, 'res-pol-status', 'Reservation policy saved.');
+        propertyConfigData = { ...(propertyConfigData || {}), cancellationPolicies: updated };
+        closeReservationPolicyForm();
+        renderCancellationPolicies();
+    };
+
+    window.deleteReservationPolicyItem = async (policyId) => {
+        if (!policyId || !confirm('Delete this cancellation policy?')) return;
+        const updated = getCancellationPoliciesList().filter(p => p.id !== policyId);
+        await savePropertyConfigNode('cancellationPolicies', updated, 'res-pol-status', 'Reservation policy deleted.');
+        propertyConfigData = { ...(propertyConfigData || {}), cancellationPolicies: updated };
+        renderCancellationPolicies();
+    };
+
+    window.addCustomFacilityService = () => {
+        const input = document.getElementById('fac-custom-input');
+        const name = input?.value.trim() || '';
+        if (!name) return;
+        const grid = document.getElementById('facilities-services-grid');
+        if (!grid) return;
+        const existing = [...grid.querySelectorAll('input[data-facility-name]')].find(el => el.dataset.facilityName.toLowerCase() === name.toLowerCase());
+        if (existing) {
+            existing.checked = true;
+            input.value = '';
+            return;
+        }
+        const label = document.createElement('label');
+        label.style.cssText = 'display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid #e2e8f0; border-radius:10px; background:rgba(255,255,255,0.85); cursor:pointer; font-weight:600; font-size:0.88rem;';
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = true;
+        chk.dataset.facilityName = name;
+        const span = document.createElement('span');
+        span.textContent = name;
+        label.append(chk, span);
+        grid.appendChild(label);
+        input.value = '';
+    };
+
+    window.saveFacilitiesServices = async () => {
+        const grid = document.getElementById('facilities-services-grid');
+        if (!grid) return;
+        const payload = {};
+        grid.querySelectorAll('input[data-facility-name]').forEach(chk => {
+            const safeKey = String(chk.dataset.facilityName || '').replace(/[.#$\[\]/]/g, '-').trim();
+            if (safeKey) payload[safeKey] = Boolean(chk.checked);
+        });
+        await savePropertyConfigNode('facilitiesServices', payload, 'fac-save-status', 'Facilities & services saved.');
+        propertyConfigData = { ...(propertyConfigData || {}), facilitiesServices: payload };
     };
 
     window.switchRatesTool = (toolId = 'open-close') => {

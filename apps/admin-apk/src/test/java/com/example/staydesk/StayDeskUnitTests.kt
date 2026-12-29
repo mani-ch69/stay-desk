@@ -454,7 +454,8 @@ class StayDeskUnitTests {
             checkOutDate = 1700000000000L + 2 * 86400000L,
             status = BookingStatus.BOOKED,
             numberOfAdults = 2,
-            numberOfChildren = 1
+            numberOfChildren = 1,
+            bookingAgent = " Amit Travels "
         )
         val soloBooking = Booking(
             id = "b_solo",
@@ -463,7 +464,9 @@ class StayDeskUnitTests {
             checkOutDate = 1700000000000L + 86400000L,
             status = BookingStatus.CHECKED_IN,
             numberOfAdults = 1,
-            numberOfChildren = 0
+            numberOfChildren = 0,
+            bookingAgent = "",
+            bookingSource = ""
         )
         val cancelledBooking = Booking(
             id = "b_cancel",
@@ -490,7 +493,7 @@ class StayDeskUnitTests {
 
         assertEquals(5, events.size)
         val byKey = events.associateBy { it.syncKey }
-        assertEquals("StayDesk Booked - Rahul Sharma (3 Guests)", byKey["booking:b_active"]?.title)
+        assertEquals("StayDesk Booked - Rahul Sharma (3 Guests) • Amit Travels", byKey["booking:b_active"]?.title)
         assertEquals("StayDesk Booked - 1 Guest", byKey["booking:b_solo"]?.title)
         assertEquals("StayDesk Not Available", byKey["blocked:b_block"]?.title)
         assertEquals("StayDesk Not Available", byKey["closed:2026-12-28"]?.title)

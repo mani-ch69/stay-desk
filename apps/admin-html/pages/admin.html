@@ -70,11 +70,6 @@
                     <span id="unread-notifications-badge" class="apk-notif-badge hidden">0</span>
                 </button>
 
-                <button id="header-inbox-btn" class="apk-icon-btn" type="button" onclick="switchTab('inbox')" aria-label="Inbox" title="Inbox / Messages">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                    <span id="unread-messages-badge" class="apk-notif-badge hidden">0</span>
-                </button>
-
                 <div class="profile-wrap">
                     <button id="profile-menu-trigger" class="profile-trigger" type="button" aria-label="Account menu" aria-expanded="false" onclick="toggleProfileMenu(event)">
                         <span id="profile-avatar" class="profile-avatar" aria-hidden="true">
@@ -1277,11 +1272,12 @@
                 <p>Manage your property profile, status, tax settings, room amenities, and rooms.</p>
                 <div class="sub-tabs property-sub-tabs">
                     <button type="button" class="sub-tab active" data-subtab="general-info" onclick="switchSubTab('general-info')">General Info</button>
-                    <button type="button" class="sub-tab" data-subtab="room-details" onclick="switchSubTab('room-details')">Room Details</button>
                     <button type="button" class="sub-tab" data-subtab="vat-tax" onclick="switchSubTab('vat-tax')">Tax</button>
-                    <button type="button" class="sub-tab" data-subtab="amenities" onclick="switchSubTab('amenities')">Room Amenities</button>
-                    <button type="button" class="sub-tab" data-subtab="your-profile" onclick="switchSubTab('your-profile')">Your Profile</button>
-                    <button type="button" class="sub-tab" data-subtab="messaging" onclick="switchSubTab('messaging')">Messaging</button>
+                    <button type="button" class="sub-tab" data-subtab="photos" onclick="switchSubTab('photos')">Photos</button>
+                    <button type="button" class="sub-tab" data-subtab="property-policy" onclick="switchSubTab('property-policy')">Property Policy</button>
+                    <button type="button" class="sub-tab" data-subtab="reservation-policy" onclick="switchSubTab('reservation-policy')">Reservation Policy</button>
+                    <button type="button" class="sub-tab" data-subtab="facilities-services" onclick="switchSubTab('facilities-services')">Facilities &amp; Services</button>
+                    <button type="button" class="sub-tab" data-subtab="room-details" onclick="switchSubTab('room-details')">Room Details</button>
                 </div>
             </div>
 
@@ -1397,40 +1393,104 @@
                 <div class="room-details-grid" id="room-details-container"></div>
             </div>
 
-            <!-- SUB: YOUR PROFILE -->
-            <div id="sub-your-profile" class="sub-pane hidden">
+            <!-- SUB: PHOTOS -->
+            <div id="sub-photos" class="sub-pane hidden">
                 <div class="card-ui">
-                    <div class="card-head">Your Profile</div>
-                    <div class="card-body">
-                        <div class="apk-profile-detail-box">
-                            <div>
-                                <label>Login Name</label>
-                                <strong id="profile-tab-name">—</strong>
-                            </div>
-                            <div>
-                                <label>Email / Login ID</label>
-                                <strong id="profile-tab-email">—</strong>
-                            </div>
-                            <div>
-                                <label>Hotel ID</label>
-                                <strong id="profile-tab-hotel-id">—</strong>
-                            </div>
+                    <div class="card-head" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <span>Property Photos</span>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input id="property-photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" onchange="uploadPropertyPhotos(event)">
+                            <button id="property-photo-picker" type="button" class="btn btn-primary btn-sm" onclick="openPropertyPhotoPicker()">+ Upload Photos</button>
                         </div>
-                        <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap;">
-                            <button class="btn btn-primary" type="button" onclick="openHotelSetupFromProperty()">Edit Property Setup</button>
-                            <button class="btn btn-danger" type="button" onclick="logoutFromApp()">Sign Out</button>
+                    </div>
+                    <div class="card-body">
+                        <p style="color:var(--text-muted); margin-bottom:10px;">Upload JPEG, PNG, or WebP photos (up to 10 MB each, max 10 at a time). Photos sync directly with your StayDesk property gallery.</p>
+                        <p id="property-photo-status" class="room-amenities-status" role="status" aria-live="polite"></p>
+                        <div id="main-gallery-grid" class="gallery-grid" style="margin-top:14px;">
+                            <p class="gallery-empty-state">No property photos uploaded yet.</p>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- SUB: MESSAGING -->
-            <div id="sub-messaging" class="sub-pane hidden">
+            <!-- SUB: PROPERTY POLICY -->
+            <div id="sub-property-policy" class="sub-pane hidden">
                 <div class="card-ui">
-                    <div class="card-head">Messaging Preferences</div>
+                    <div class="card-head">Property Policies</div>
                     <div class="card-body">
-                        <p style="color:var(--text-muted);">Configure how you want to communicate with your guests across StayDesk.</p>
-                        <button class="btn btn-outline" style="margin-top:20px;" type="button" onclick="openHotelSetupFromProperty()">Update Contact Info</button>
+                        <p style="color:var(--text-muted); margin-bottom:16px;">Configure child policies, extra beds, cribs, and house rules. Saved changes sync in real time with the StayDesk Admin App.</p>
+                        <form id="property-policies-form" onsubmit="savePropertyPolicies(event)" style="display:grid; gap:16px; max-width:720px;">
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
+                                <div class="form-group">
+                                    <label for="pp-min-child-age">Minimum Child Age (years)</label>
+                                    <input id="pp-min-child-age" type="number" min="0" max="18" class="form-input-text" value="17">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pp-child-rate-pct">Child Rate (% of adult price)</label>
+                                    <input id="pp-child-rate-pct" type="number" min="0" max="100" step="0.5" class="form-input-text" value="10">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pp-extra-bed-charge">Extra Bed Charge (₹ / night)</label>
+                                    <input id="pp-extra-bed-charge" type="number" min="0" step="50" class="form-input-text" value="500">
+                                </div>
+                            </div>
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+                                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+                                    <input id="pp-cribs-available" type="checkbox">
+                                    <span>Cribs available on request</span>
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+                                    <input id="pp-extra-bed-available" type="checkbox">
+                                    <span>Extra beds available</span>
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+                                    <input id="pp-pets-allowed" type="checkbox">
+                                    <span>Pets allowed</span>
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+                                    <input id="pp-smoking-allowed" type="checkbox">
+                                    <span>Smoking allowed</span>
+                                </label>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                                <button type="submit" class="btn btn-primary">Save Property Policies</button>
+                                <small id="pp-save-status" class="rates-save-status" role="status" aria-live="polite"></small>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB: RESERVATION POLICY -->
+            <div id="sub-reservation-policy" class="sub-pane hidden">
+                <div class="card-ui">
+                    <div class="card-head" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <span>Reservation &amp; Cancellation Policies</span>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openReservationPolicyForm()">+ New Policy</button>
+                    </div>
+                    <div class="card-body">
+                        <p style="color:var(--text-muted); margin-bottom:14px;">Manage cancellation and prepayment policies synced with the StayDesk Admin App.</p>
+                        <div id="res-policies-list" style="display:grid; gap:12px;"></div>
+                        <small id="res-pol-status" class="rates-save-status" role="status" aria-live="polite" style="display:block; margin-top:10px;"></small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB: FACILITIES & SERVICES -->
+            <div id="sub-facilities-services" class="sub-pane hidden">
+                <div class="card-ui">
+                    <div class="card-head">Facilities &amp; Services</div>
+                    <div class="card-body">
+                        <p style="color:var(--text-muted); margin-bottom:14px;">Select the facilities and services offered at your property, or add custom ones.</p>
+                        <div id="facilities-services-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; margin-bottom:16px;"></div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; max-width:480px; margin-bottom:16px;">
+                            <input id="fac-custom-input" type="text" class="form-input-text" placeholder="Add custom facility or service..." style="flex:1; min-width:200px;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="addCustomFacilityService()">+ Add</button>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-primary" onclick="saveFacilitiesServices()">Save Facilities &amp; Services</button>
+                            <small id="fac-save-status" class="rates-save-status" role="status" aria-live="polite"></small>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -2345,7 +2405,44 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=cm-gcal-export-59"></script>
+    <!-- RESERVATION POLICY MODAL -->
+    <div id="reservation-policy-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="res-pol-modal-title">
+        <div class="modal-container" style="max-width: 500px; border-radius: 14px;">
+            <div class="modal-header">
+                <h2 id="res-pol-modal-title">Create Cancellation Policy</h2>
+                <button type="button" class="modal-close" onclick="closeReservationPolicyForm()" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal-content" style="padding: 20px; display:grid; gap:12px;">
+                <input id="rp-pol-id" type="hidden" value="">
+                <div class="form-group">
+                    <label for="rp-pol-title">Policy Title</label>
+                    <input id="rp-pol-title" type="text" class="form-input-text" placeholder="e.g. Flexible - 3 days">
+                </div>
+                <div class="form-group">
+                    <label for="rp-pol-days">Free Cancellation Days Before Arrival</label>
+                    <input id="rp-pol-days" type="number" min="0" max="365" class="form-input-text" value="3">
+                </div>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+                    <input id="rp-pol-prepayment" type="checkbox">
+                    <span>Prepayment required</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+                    <input id="rp-pol-nonrefundable" type="checkbox">
+                    <span>Non-refundable policy</span>
+                </label>
+                <div class="form-group">
+                    <label for="rp-pol-desc">Description</label>
+                    <textarea id="rp-pol-desc" rows="3" class="form-input-text" placeholder="Describe cancellation &amp; refund terms..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:10px; padding:16px 20px;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeReservationPolicyForm()">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="saveReservationPolicyItem()">Save Policy</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="../js/admin_main.js?v=property-tabs-60"></script>
 </body>
 
 </html>

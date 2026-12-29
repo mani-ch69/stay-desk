@@ -81,16 +81,18 @@ object GoogleCalendarSyncHelper {
         }
         val label = if (totalPeople == 1) "Guest" else "Guests"
         val cleanName = booking.guestName.trim()
-        return if (cleanName.isNotEmpty()) {
+        val cleanAgent = booking.bookingAgent.trim().ifBlank { booking.bookingSource.trim() }
+        val base = if (cleanName.isNotEmpty()) {
             "$TITLE_BOOKED - $cleanName ($totalPeople $label)"
         } else {
             "$TITLE_BOOKED - $totalPeople $label"
         }
+        return if (cleanAgent.isNotEmpty()) "$base • $cleanAgent" else base
     }
 
     /**
      * Builds the exact desired Google Calendar event list:
-     * - Active bookings (BOOKED / CHECKED_IN / COMPLETED) -> "StayDesk Booked - <Guest Name> (<total> Guests)"
+     * - Active bookings (BOOKED / CHECKED_IN / COMPLETED) -> "StayDesk Booked - <Guest Name> (<total> Guests) • <Agent>"
      * - Blocked bookings & closed calendarDates (isOpen == false or roomsToSell <= 0) -> "StayDesk Not Available"
      * - Cancelled bookings & reopened dates are intentionally excluded so sync deletes their stale events.
      */

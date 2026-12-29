@@ -408,9 +408,9 @@ private fun CalendarExportTab(
 
                     Text(
                         text = if (isGoogleConnected) {
-                            "Auto-syncs while the app is open (bookings, cancellations & closed/reopened dates).\n• Room closed → StayDesk Not Available\n• Room booked → StayDesk Booked - Guest Name (Adults + Children)"
+                            "Auto-syncs while the app is open (bookings, cancellations & closed/reopened dates).\n• Room closed → StayDesk Not Available\n• Room booked → StayDesk Booked - Guest Name (Guests) • Agent"
                         } else {
-                            "Connect directly with your signed-in Google account to auto-sync while the app is open.\n• Room closed → StayDesk Not Available\n• Room booked → StayDesk Booked - Guest Name (Adults + Children)"
+                            "Connect directly with your signed-in Google account to auto-sync while the app is open.\n• Room closed → StayDesk Not Available\n• Room booked → StayDesk Booked - Guest Name (Guests) • Agent"
                         },
                         fontSize = 12.sp,
                         color = Color(0xFF475569),
