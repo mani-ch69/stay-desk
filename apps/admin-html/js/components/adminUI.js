@@ -55,11 +55,6 @@ export const UI = {
         if (isUnpaid && (normalized === 'COMPLETED' || normalized === 'CHECK-OUT')) {
             badgeHtml += ` <span class="status-badge-v2 status-red">Unpaid</span>`;
         }
-
-        let badgeHtml = `<span class="status-badge-v2 ${colorClass}">${escapeRoomField(displayText)}</span>`;
-        if (isUnpaid && (normalized === 'AUTO_CHECKED_OUT' || normalized === 'CHECKED_OUT' || normalized === 'CHECK_OUT_DUE')) {
-            badgeHtml += ` <span class="status-badge-v2 status-red">Unpaid</span>`;
-        }
         return badgeHtml;
     },
     sourceBadge: (booking) => {

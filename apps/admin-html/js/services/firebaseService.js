@@ -86,7 +86,8 @@ export const getHotelId = () => {
 
 export const signInAnonymously = () => {
     return new Promise((resolve, reject) => {
-        auth.onAuthStateChanged(user => {
+        const unsubscribe = auth.onAuthStateChanged(user => {
+            unsubscribe();
             if (user) {
                 resolve(user);
             } else {
@@ -94,6 +95,6 @@ export const signInAnonymously = () => {
                     .then(({ user }) => resolve(user))
                     .catch(reject);
             }
-        });
+        }, reject);
     });
 };

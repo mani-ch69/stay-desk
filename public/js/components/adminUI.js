@@ -274,7 +274,7 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
                     </div>
                     <div class="apk-card-top-right">
                         <button type="button" class="booking-edit-icon-btn" title="Edit booking" aria-label="Edit booking" onclick="window.openEditBooking('${id}')">${EDIT_PENCIL_SVG}</button>
-                        ${UI.badge(status)}
+                        ${UI.badge(b)}
                     </div>
                 </div>
                 <div class="apk-booking-card-main">
@@ -294,8 +294,8 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
                         <span>Due: <strong class="${balance > 0 ? 'is-due' : 'is-paid'}">₹${balance.toLocaleString('en-IN')}</strong></span>
                     </div>
                     <div class="apk-booking-actions">
-                        ${status === 'BOOKED' || status === 'CONFIRMED' ? `<button class="btn btn-primary btn-sm" type="button" onclick="window.updateBookingStatus('${id}', 'CHECKED_IN')">Check In</button>` : ''}
-                        ${status === 'CHECKED_IN' ? `<button class="btn btn-outline btn-sm" type="button" onclick="window.updateBookingStatus('${id}', 'COMPLETED')">Check Out</button>` : ''}
+                        ${(effStatus === 'CONFIRMED' || effStatus === 'CHECK_IN_DUE') ? `<button class="btn btn-primary btn-sm" type="button" onclick="window.updateBookingStatus('${id}', 'CHECKED_IN', true)">Check In</button>` : ''}
+                        ${(effStatus === 'CHECKED_IN' || effStatus === 'STAYOVER' || effStatus === 'CHECK_OUT_DUE') ? `<button class="btn btn-outline btn-sm" type="button" onclick="window.updateBookingStatus('${id}', 'COMPLETED', true)">Check Out</button>` : ''}
                     </div>
                 </div>
                 <div class="apk-card-reservation-actions">

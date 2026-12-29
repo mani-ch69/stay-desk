@@ -44,11 +44,14 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import com.example.staydesk.data.HotelSession
 import com.example.staydesk.utils.SecurityManager
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 import java.util.concurrent.Executors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,28 +119,69 @@ fun WebQRScannerDialog(
         }
     }
 
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+    val barcodeScanner = remember {
+        val options = BarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE, Barcode.FORMAT_ALL_FORMATS)
+            .build()
+        BarcodeScanning.getClient(options)
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            try { barcodeScanner.close() } catch (_: Exception) {}
+            analysisExecutor.shutdown()
+        }
+    }
+
     fun handleScannedQrContent(rawQrText: String) {
         if (isProcessingScan) return
         isProcessingScan = true
         vibrateSuccess()
 
-        // Extract session ID token from raw QR text or URL parameter
-        val sessionId = when {
-            rawQrText.contains("session=") -> rawQrText.substringAfter("session=").substringBefore("&")
-            rawQrText.contains("token=") -> rawQrText.substringAfter("token=").substringBefore("&")
+        val rawSession = when {
+            rawQrText.contains("session=") -> rawQrText.substringAfter("session=").substringBefore("&").substringBefore("#")
+            rawQrText.contains("token=") -> rawQrText.substringAfter("token=").substringBefore("&").substringBefore("#")
             else -> rawQrText.trim()
         }
+        val sessionId = try {
+            URLDecoder.decode(rawSession, StandardCharsets.UTF_8.name()).trim()
+        } catch (_: Exception) {
+            rawSession.trim()
+        }
 
-        if (sessionId.isBlank()) {
+        val invalidKeyRegex = Regex("[.#$\\[\\]/]")
+        if (sessionId.isBlank() || invalidKeyRegex.containsMatchIn(sessionId)) {
             Toast.makeText(context, "Invalid QR Code scanned", Toast.LENGTH_SHORT).show()
             isProcessingScan = false
             return
         }
 
-        val hotelIdToUse = activeHotelId?.ifBlank { "Ganga_Homes_001" } ?: "Ganga_Homes_001"
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        if (currentUser == null || currentUser.isAnonymous) {
+            Toast.makeText(context, "Please sign in with Google in the app first.", Toast.LENGTH_LONG).show()
+            isProcessingScan = false
+            return
+        }
+
+        val hotelIdToUse = activeHotelId?.trim()?.takeIf {
+            it.isNotEmpty() && !it.equals("hotel_default", ignoreCase = true)
+        } ?: securityManager.getHotelId()?.trim()?.takeIf {
+            it.isNotEmpty() && !it.equals("hotel_default", ignoreCase = true)
+        }
+
+        if (hotelIdToUse.isNullOrBlank()) {
+            Toast.makeText(context, "Hotel session not ready. Please reopen the app or sign in again.", Toast.LENGTH_LONG).show()
+            isProcessingScan = false
+            return
+        }
+
         val userData = securityManager.getUserData()
-        val adminEmail = userData["email"] ?: "admin@staydesk.com"
-        val adminName = userData["name"] ?: "Admin"
+        val adminEmail = userData["email"]?.takeIf { it.isNotBlank() }
+            ?: currentUser.email.orEmpty()
+        val adminName = userData["name"]?.takeIf { it.isNotBlank() }
+            ?: currentUser.displayName?.takeIf { it.isNotBlank() }
+            ?: "Admin"
 
         // Authenticate Web Session in Firebase Realtime Database
         val dbRef = FirebaseDatabase.getInstance("https://stay-desk-pms-app-default-rtdb.asia-southeast1.firebasedatabase.app")
@@ -188,18 +232,12 @@ fun WebQRScannerDialog(
                                 it.setSurfaceProvider(previewView.surfaceProvider)
                             }
 
-                            val options = BarcodeScannerOptions.Builder()
-                                .setBarcodeFormats(Barcode.FORMAT_QR_CODE, Barcode.FORMAT_ALL_FORMATS)
-                                .build()
-                            val barcodeScanner = BarcodeScanning.getClient(options)
-
                             val imageAnalysis = ImageAnalysis.Builder()
                                 .setTargetResolution(Size(1280, 720))
                                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                                 .build()
 
-                            val executor = Executors.newSingleThreadExecutor()
-                            imageAnalysis.setAnalyzer(executor) { imageProxy ->
+                            imageAnalysis.setAnalyzer(analysisExecutor) { imageProxy ->
                                 @androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
                                 val mediaImage = imageProxy.image
                                 if (mediaImage != null && !isProcessingScan) {
