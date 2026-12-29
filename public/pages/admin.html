@@ -423,81 +423,33 @@
             <div class="page-header apk-glass-card">
                 <span class="ledger-eyebrow">CHANNEL MANAGER</span>
                 <h1>Channel Manager</h1>
-                <p>Manage OTA channels, iCal calendar export/sync, and travel agents &amp; partners.</p>
+                <p>Export your StayDesk calendar to Google Calendar and manage travel agents.</p>
                 <div class="sub-tabs cm-sub-tabs" role="tablist" aria-label="Channel Manager sections" style="margin-top:14px;">
-                    <button type="button" class="sub-tab active" data-cm-subtab="channels" onclick="switchChannelManagerSubTab('channels')" role="tab">Channels</button>
-                    <button type="button" class="sub-tab" data-cm-subtab="calendar-export" onclick="switchChannelManagerSubTab('calendar-export')" role="tab">Calendar Export</button>
+                    <button type="button" class="sub-tab active" data-cm-subtab="calendar-export" onclick="switchChannelManagerSubTab('calendar-export')" role="tab">Calendar Export</button>
                     <button type="button" class="sub-tab" data-cm-subtab="agents" onclick="switchChannelManagerSubTab('agents')" role="tab">Agents</button>
                 </div>
             </div>
 
-            <!-- SUB: CHANNELS -->
-            <div id="cm-sub-channels" class="cm-sub-pane">
-
-            <div class="ledger-summary-grid" style="margin-bottom: 20px;">
-                <div class="ledger-summary-card">
-                    <span class="ledger-summary-icon ledger-icon-green">🔗</span>
-                    <div><label>Connected Channels</label><strong id="cm-connected-count">0</strong></div>
-                </div>
-                <div class="ledger-summary-card">
-                    <span class="ledger-summary-icon ledger-icon-blue">🛏️</span>
-                    <div><label>Room Categories</label><strong id="cm-rooms-count">0</strong></div>
-                </div>
-                <div class="ledger-summary-card">
-                    <span class="ledger-summary-icon ledger-icon-amber">🌐</span>
-                    <div><label>Hotel Sync ID</label><strong id="cm-hotel-id">—</strong></div>
-                </div>
-            </div>
-
-            <div id="channel-manager-grid" class="channel-manager-grid"></div>
-
-            <div class="card-ui ledger-card" style="margin-top: 20px;">
-                <div class="ledger-toolbar">
-                    <div>
-                        <h2>Room Inventory Mapping</h2>
-                        <p>Live room categories synced from StayDesk.</p>
-                    </div>
-                </div>
-                <div class="ledger-table-wrap">
-                    <table class="table-reservations ledger-table">
-                        <thead>
-                            <tr>
-                                <th>Room Category</th>
-                                <th>Total Units</th>
-                                <th>Base Price</th>
-                                <th>Channel Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="cm-room-mapping-body">
-                            <tr><td colspan="4" class="ledger-empty-state">No rooms configured yet.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            </div>
-
-            <!-- SUB: CALENDAR EXPORT -->
-            <div id="cm-sub-calendar-export" class="cm-sub-pane hidden">
+            <!-- SUB: GOOGLE CALENDAR EXPORT -->
+            <div id="cm-sub-calendar-export" class="cm-sub-pane">
             <div class="card-ui ledger-card cm-ical-export-card" style="margin-bottom: 20px;">
                 <div class="ledger-toolbar" style="flex-wrap:wrap; gap:10px;">
                     <div>
-                        <h2>iCal Calendar Export</h2>
-                        <p>Export your StayDesk bookings &amp; closed dates as an <code>.ics</code> link for Airbnb, Booking.com, Agoda, MakeMyTrip, or Google Calendar.</p>
+                        <h2>Google Calendar Export</h2>
+                        <p>Export your StayDesk bookings &amp; closed dates as an <code>.ics</code> link for Google Calendar.</p>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-outline btn-sm" id="cm-ical-sync-now-btn" onclick="triggerIcalSyncNow('')">↻ Sync Now</button>
                         <button type="button" class="btn btn-outline btn-sm" onclick="regenerateIcalExportToken()">Regenerate Link</button>
                         <button type="button" class="btn btn-primary btn-sm" onclick="downloadIcalExport('')">Download All (.ics)</button>
                     </div>
                 </div>
                 <div style="padding: 14px 18px 18px;">
-                    <label for="cm-ical-export-all" class="cm-ical-label">All Rooms Export Link (.ics)</label>
+                    <label for="cm-ical-export-all" class="cm-ical-label">Google Calendar Export Link (.ics)</label>
                     <div class="cm-ical-link-row">
                         <input id="cm-ical-export-all" type="text" class="form-input-text cm-ical-url-input" readonly value="Generating link...">
                         <button type="button" class="btn btn-primary btn-sm" onclick="copyIcalExportUrl('')">Copy Link</button>
                     </div>
                     <small id="cm-ical-export-status" class="cm-ical-status" role="status" aria-live="polite"></small>
-                    <small id="cm-ical-sync-status" class="cm-ical-status" role="status" aria-live="polite" style="display:block; margin-top:4px; color:#475569;"></small>
 
                     <div class="ledger-table-wrap" style="margin-top: 14px;">
                         <table class="table-reservations ledger-table">
@@ -505,34 +457,21 @@
                                 <tr>
                                     <th>Room Category</th>
                                     <th>Active / Blocked</th>
-                                    <th>Room iCal Export Link</th>
+                                    <th>Google Calendar Link (.ics)</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="cm-ical-export-rooms-body">
-                                <tr><td colspan="4" class="ledger-empty-state">Add rooms to generate per-room iCal export links.</td></tr>
+                                <tr><td colspan="4" class="ledger-empty-state">Add rooms to generate per-room Google Calendar export links.</td></tr>
                             </tbody>
                         </table>
                     </div>
 
-                    <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(148,163,184,0.28);">
-                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                            <div>
-                                <h3 style="margin:0; font-size:1rem;">Per-Room Inbound iCal Sync (Import from OTAs)</h3>
-                                <p style="margin:2px 0 0; font-size:0.84rem; color:var(--text-muted);">Paste external <code>.ics</code> links from Airbnb, Booking.com, Agoda, Google Calendar, or MakeMyTrip per room to block double bookings automatically every 30 min (or click <strong>Sync Now</strong>).</p>
-                            </div>
-                        </div>
-                        <div id="cm-room-ical-imports-container" style="display:grid; gap:12px;">
-                            <div class="ledger-empty-state">Add rooms to configure inbound iCal URLs.</div>
-                        </div>
-                    </div>
-
                     <p class="cm-ical-note">
-                        <strong>How to use:</strong> Click <strong>Copy Link</strong> and paste into your OTA → <em>Calendar Sync / Import Calendar</em>. Active Direct bookings and closed calendar dates are exported (external synced bookings are excluded automatically to prevent sync loops; guest phone/email/price stay private). For instant offline backup, click <strong>Download .ics</strong>.
+                        <strong>How to add in Google Calendar:</strong> Click <strong>Copy Link</strong> → open <em>Google Calendar</em> → <em>Other calendars (+)</em> → <em>From URL</em> → paste the link → <strong>Add calendar</strong>. Active Direct bookings and closed dates are exported automatically (guest phone/email/price stay private). For offline backup, click <strong>Download All (.ics)</strong>.
                     </p>
                 </div>
             </div>
-
             </div>
 
             <!-- SUB: AGENTS -->
@@ -2387,29 +2326,16 @@
             </div>
             <div class="modal-content" style="padding: 20px; display:grid; gap:12px;">
                 <div class="form-group">
-                    <label for="ag-name">Agent or Company Name</label>
-                    <input id="ag-name" type="text" class="form-input-text" placeholder="e.g. MakeMyTrip, Sunrise Travels">
+                    <label for="ag-name">Agent Name</label>
+                    <input id="ag-name" type="text" class="form-input-text" placeholder="Enter agent name" required>
                 </div>
                 <div class="form-group">
-                    <label for="ag-type">Category</label>
-                    <select id="ag-type" class="form-select">
-                        <option value="Travel Agent">Travel Agent</option>
-                        <option value="OTA">OTA</option>
-                        <option value="Corporate">Corporate</option>
-                        <option value="Walk-in Referral">Walk-in Referral</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="ag-commission">Commission (e.g. 15% or ₹500)</label>
-                    <input id="ag-commission" type="text" class="form-input-text" placeholder="10%">
-                </div>
-                <div class="form-group">
-                    <label for="ag-phone">Phone</label>
+                    <label for="ag-phone">Mobile</label>
                     <input id="ag-phone" type="tel" class="form-input-text" placeholder="+91 9876543210">
                 </div>
                 <div class="form-group">
-                    <label for="ag-email">Email</label>
-                    <input id="ag-email" type="email" class="form-input-text" placeholder="partner@example.com">
+                    <label for="ag-commission">Commission Amount</label>
+                    <input id="ag-commission" type="text" class="form-input-text" placeholder="e.g. ₹500 or 10%">
                 </div>
             </div>
             <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:10px; padding:16px 20px;">
@@ -2419,7 +2345,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=nav-sections-57"></script>
+    <script type="module" src="../js/admin_main.js?v=cm-gcal-export-59"></script>
 </body>
 
 </html>

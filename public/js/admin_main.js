@@ -3849,19 +3849,17 @@ function bindGlobalFunctions() {
         }
     };
 
-    window.switchChannelManagerSubTab = (subTabId = 'channels') => {
-        const safeSub = ['channels', 'calendar-export', 'agents'].includes(subTabId) ? subTabId : 'channels';
+    window.switchChannelManagerSubTab = (subTabId = 'calendar-export') => {
+        const safeSub = subTabId === 'agents' ? 'agents' : 'calendar-export';
         document.querySelectorAll('.cm-sub-pane').forEach(p => p.classList.add('hidden'));
         document.getElementById(`cm-sub-${safeSub}`)?.classList.remove('hidden');
         document.querySelectorAll('.cm-sub-tabs .sub-tab').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.cmSubtab === safeSub);
         });
-        if (safeSub === 'calendar-export') {
-            renderIcalExportSection();
-        } else if (safeSub === 'agents') {
+        if (safeSub === 'agents') {
             renderAgentsTab();
         } else {
-            renderChannelManager();
+            renderIcalExportSection();
         }
     };
 
@@ -4059,7 +4057,7 @@ function bindGlobalFunctions() {
             document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
             document.getElementById('tab-channel-manager')?.classList.remove('hidden');
             document.body.classList.remove('dashboard-theme-active');
-            const activeCmSub = document.querySelector('.cm-sub-tabs .sub-tab.active')?.dataset?.cmSubtab || 'channels';
+            const activeCmSub = document.querySelector('.cm-sub-tabs .sub-tab.active')?.dataset?.cmSubtab || 'calendar-export';
             window.switchChannelManagerSubTab(activeCmSub);
             document.querySelectorAll('.nav-item, .apk-bottom-item').forEach(i => i.classList.remove('active'));
             document.querySelectorAll('[data-nav="channel-manager"]').forEach(i => i.classList.add('active'));
@@ -5957,32 +5955,29 @@ function bindGlobalFunctions() {
 
     window.saveAgentPartner = async () => {
         const nameInput = document.getElementById('ag-name');
-        const typeSelect = document.getElementById('ag-type');
-        const commInput = document.getElementById('ag-commission');
         const phoneInput = document.getElementById('ag-phone');
-        const emailInput = document.getElementById('ag-email');
+        const commInput = document.getElementById('ag-commission');
         const statusEl = document.getElementById('ag-save-status');
 
         const name = nameInput?.value.trim() || '';
         if (!name) {
-            if (statusEl) statusEl.textContent = 'Please enter agent or company name.';
+            if (statusEl) statusEl.textContent = 'Please enter agent name.';
             return;
         }
         const agents = getActiveAgentsList();
         agents.push({
             id: `ag_${Date.now()}`,
             name,
-            category: typeSelect?.value || 'Travel Agent',
-            commission: commInput?.value.trim() || '0%',
+            category: 'Travel Agent',
+            commission: commInput?.value.trim() || '0',
             phone: phoneInput?.value.trim() || '—',
-            email: emailInput?.value.trim() || '—',
             isActive: true
         });
 
         await savePropertyConfigNode('agents', agents, 'ag-save-status', 'Agent added successfully.');
         if (nameInput) nameInput.value = '';
         if (phoneInput) phoneInput.value = '';
-        if (emailInput) emailInput.value = '';
+        if (commInput) commInput.value = '';
         closeAddAgentModal();
         renderAgentsTab();
     };
