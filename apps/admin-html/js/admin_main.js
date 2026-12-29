@@ -74,9 +74,15 @@ let dashboardStayFilter = 'ALL';
 let globalSearchQuery = '';
 const activeRealtimeListeners = [];
 const QR_SESSION_STORAGE_KEY = 'staydesk_qr_session';
+const QR_ROTATE_INTERVAL_SECONDS = 5;
 let activeQrSessionId = null;
 let activeQrRef = null;
 let activeQrCallback = null;
+let previousQrRef = null;
+let previousQrCallback = null;
+let qrRotateTimer = null;
+let qrCountdownTimer = null;
+let qrCountdownSeconds = QR_ROTATE_INTERVAL_SECONDS;
 let qrLoginInProgress = false;
 
 function getStoredQrSession() {
@@ -97,7 +103,28 @@ function setStoredQrSession(sessionObj) {
     } catch (_) { /* ignore */ }
 }
 
+function clearQrTimers() {
+    if (qrRotateTimer) {
+        clearInterval(qrRotateTimer);
+        qrRotateTimer = null;
+    }
+    if (qrCountdownTimer) {
+        clearInterval(qrCountdownTimer);
+        qrCountdownTimer = null;
+    }
+}
+
+function detachPreviousQrListener() {
+    if (previousQrRef && previousQrCallback) {
+        previousQrRef.off('value', previousQrCallback);
+    }
+    previousQrRef = null;
+    previousQrCallback = null;
+}
+
 function stopQrLoginListener() {
+    clearQrTimers();
+    detachPreviousQrListener();
     if (activeQrRef && activeQrCallback) {
         activeQrRef.off('value', activeQrCallback);
     }
@@ -156,10 +183,27 @@ function getVisibleAdminEmail(user, adminProfile = null, qrSession = getStoredQr
     return user?.phoneNumber || 'QR Linked';
 }
 
-function startQrLoginSession() {
-    stopQrLoginListener();
+function rotateQrLoginSession(keepPreviousGrace = false) {
+    if (qrLoginInProgress) return;
 
-    qrLoginInProgress = false;
+    const authView = document.getElementById('auth-required-view');
+    if (authView && authView.classList.contains('hidden')) {
+        stopQrLoginListener();
+        return;
+    }
+
+    if (keepPreviousGrace && activeQrRef && activeQrCallback) {
+        detachPreviousQrListener();
+        previousQrRef = activeQrRef;
+        previousQrCallback = activeQrCallback;
+    } else {
+        detachPreviousQrListener();
+        if (activeQrRef && activeQrCallback) {
+            activeQrRef.off('value', activeQrCallback);
+        }
+    }
+    activeQrRef = null;
+    activeQrCallback = null;
 
     const sessionId = `qr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
     activeQrSessionId = sessionId;
@@ -169,7 +213,8 @@ function startQrLoginSession() {
     const qrPayloadUrl = `${baseOrigin}/?session=${encodeURIComponent(sessionId)}`;
 
     renderQrCodeIntoBox(qrPayloadUrl);
-    setQrLoginStatus('Waiting for StayDesk Admin App scan…');
+    qrCountdownSeconds = QR_ROTATE_INTERVAL_SECONDS;
+    setQrLoginStatus(`Scan with StayDesk Admin App · refreshes in ${qrCountdownSeconds}s`);
 
     const sessionRef = db.ref(`web_sessions/${sessionId}`);
     const listener = async snapshot => {
@@ -227,8 +272,38 @@ function startQrLoginSession() {
     activeQrCallback = listener;
     sessionRef.on('value', listener, err => {
         console.error('QR session listener error:', err);
+        clearQrTimers();
         setQrLoginStatus(`Connection error: ${err.message}`);
     });
+}
+
+function startQrLoginSession() {
+    stopQrLoginListener();
+    qrLoginInProgress = false;
+
+    rotateQrLoginSession(false);
+
+    qrCountdownTimer = setInterval(() => {
+        if (qrLoginInProgress) {
+            clearQrTimers();
+            return;
+        }
+        const authView = document.getElementById('auth-required-view');
+        if (authView && authView.classList.contains('hidden')) {
+            stopQrLoginListener();
+            return;
+        }
+        qrCountdownSeconds = Math.max(1, qrCountdownSeconds - 1);
+        setQrLoginStatus(`Scan with StayDesk Admin App · refreshes in ${qrCountdownSeconds}s`);
+    }, 1000);
+
+    qrRotateTimer = setInterval(() => {
+        if (qrLoginInProgress) {
+            clearQrTimers();
+            return;
+        }
+        rotateQrLoginSession(true);
+    }, QR_ROTATE_INTERVAL_SECONDS * 1000);
 }
 
 function resolveLoginName(user, adminProfile = null) {
@@ -535,6 +610,7 @@ function showHotelSetupForm(user, details) {
 }
 
 function showDashboardForUser(user) {
+    stopQrLoginListener();
     document.getElementById('auth-required-view')?.classList.add('hidden');
     document.getElementById('hotel-setup-view')?.classList.add('hidden');
     document.querySelector('.header-main')?.classList.remove('hidden');
