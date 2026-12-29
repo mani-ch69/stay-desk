@@ -113,21 +113,21 @@
                     <svg class="icon-svg" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
                     <span>Home</span>
                 </div>
-                <div class="nav-item" data-nav="pms-grid" onclick="switchTab('pms-grid')">
-                    <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                    <span>Rates &amp; Availability</span>
+                <div class="nav-item" data-nav="reservations" onclick="switchTab('reservations')">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path></svg>
+                    <span>Bookings</span>
                 </div>
                 <div class="nav-item" data-nav="calendar" onclick="switchTab('calendar')">
                     <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path></svg>
                     <span>Calendar</span>
                 </div>
-                <div class="nav-item" data-nav="reservations" onclick="switchTab('reservations')">
-                    <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path></svg>
-                    <span>Bookings</span>
-                </div>
                 <div class="nav-item" data-nav="guest-ledger" onclick="switchTab('guest-ledger')">
                     <svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
                     <span>Guest Ledger</span>
+                </div>
+                <div class="nav-item" data-nav="pms-grid" onclick="switchTab('pms-grid')">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    <span>Rates &amp; Availability</span>
                 </div>
 
                 <div class="nav-item" data-nav="property-detail" onclick="switchTab('property-detail')">
@@ -420,6 +420,20 @@
 
         <!-- SECTION: CHANNEL MANAGER -->
         <section id="tab-channel-manager" class="tab-pane hidden">
+            <div class="page-header apk-glass-card">
+                <span class="ledger-eyebrow">CHANNEL MANAGER</span>
+                <h1>Channel Manager</h1>
+                <p>Manage OTA channels, iCal calendar export/sync, and travel agents &amp; partners.</p>
+                <div class="sub-tabs cm-sub-tabs" role="tablist" aria-label="Channel Manager sections" style="margin-top:14px;">
+                    <button type="button" class="sub-tab active" data-cm-subtab="channels" onclick="switchChannelManagerSubTab('channels')" role="tab">Channels</button>
+                    <button type="button" class="sub-tab" data-cm-subtab="calendar-export" onclick="switchChannelManagerSubTab('calendar-export')" role="tab">Calendar Export</button>
+                    <button type="button" class="sub-tab" data-cm-subtab="agents" onclick="switchChannelManagerSubTab('agents')" role="tab">Agents</button>
+                </div>
+            </div>
+
+            <!-- SUB: CHANNELS -->
+            <div id="cm-sub-channels" class="cm-sub-pane">
+
             <div class="ledger-summary-grid" style="margin-bottom: 20px;">
                 <div class="ledger-summary-card">
                     <span class="ledger-summary-icon ledger-icon-green">🔗</span>
@@ -435,6 +449,35 @@
                 </div>
             </div>
 
+            <div id="channel-manager-grid" class="channel-manager-grid"></div>
+
+            <div class="card-ui ledger-card" style="margin-top: 20px;">
+                <div class="ledger-toolbar">
+                    <div>
+                        <h2>Room Inventory Mapping</h2>
+                        <p>Live room categories synced from StayDesk.</p>
+                    </div>
+                </div>
+                <div class="ledger-table-wrap">
+                    <table class="table-reservations ledger-table">
+                        <thead>
+                            <tr>
+                                <th>Room Category</th>
+                                <th>Total Units</th>
+                                <th>Base Price</th>
+                                <th>Channel Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cm-room-mapping-body">
+                            <tr><td colspan="4" class="ledger-empty-state">No rooms configured yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            </div>
+
+            <!-- SUB: CALENDAR EXPORT -->
+            <div id="cm-sub-calendar-export" class="cm-sub-pane hidden">
             <div class="card-ui ledger-card cm-ical-export-card" style="margin-bottom: 20px;">
                 <div class="ledger-toolbar" style="flex-wrap:wrap; gap:10px;">
                     <div>
@@ -490,51 +533,86 @@
                 </div>
             </div>
 
-            <div id="channel-manager-grid" class="channel-manager-grid"></div>
+            </div>
 
-            <div class="card-ui ledger-card" style="margin-top: 20px;">
-                <div class="ledger-toolbar">
-                    <div>
-                        <h2>Room Inventory Mapping</h2>
-                        <p>Live room categories synced from StayDesk.</p>
+            <!-- SUB: AGENTS -->
+            <div id="cm-sub-agents" class="cm-sub-pane hidden">
+                <div class="stats-grid" style="margin-bottom: 20px;">
+                    <div class="stat-card apk-glass-card">
+                        <div class="stat-icon icon-blue">🤝</div>
+                        <div class="stat-content">
+                            <label>Total Agents</label>
+                            <h3 id="agents-total-count">0</h3>
+                            <span class="trend-neutral">Configured partners</span>
+                        </div>
+                    </div>
+                    <div class="stat-card apk-glass-card">
+                        <div class="stat-icon icon-green">🌐</div>
+                        <div class="stat-content">
+                            <label>Active OTAs</label>
+                            <h3 id="agents-ota-count">0</h3>
+                            <span class="trend-up">Online channels</span>
+                        </div>
+                    </div>
+                    <div class="stat-card apk-glass-card">
+                        <div class="stat-icon icon-indigo">📋</div>
+                        <div class="stat-content">
+                            <label>Agent Bookings</label>
+                            <h3 id="agents-bookings-count">0</h3>
+                            <span class="trend-neutral">Matched reservations</span>
+                        </div>
+                    </div>
+                    <div class="stat-card apk-glass-card">
+                        <div class="stat-icon icon-red">₹</div>
+                        <div class="stat-content">
+                            <label>Est. Commission</label>
+                            <h3 id="agents-commission-total">₹ 0</h3>
+                            <span class="trend-neutral">Across matched stays</span>
+                        </div>
                     </div>
                 </div>
-                <div class="ledger-table-wrap">
-                    <table class="table-reservations ledger-table">
-                        <thead>
-                            <tr>
-                                <th>Room Category</th>
-                                <th>Total Units</th>
-                                <th>Base Price</th>
-                                <th>Channel Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="cm-room-mapping-body">
-                            <tr><td colspan="4" class="ledger-empty-state">No rooms configured yet.</td></tr>
-                        </tbody>
-                    </table>
+
+                <div class="card-ui ledger-card">
+                    <div class="ledger-toolbar" style="flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <h2>Travel Agents &amp; Partners</h2>
+                            <p>Manage OTAs, corporate partners, and travel agent commissions.</p>
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                            <input id="agent-search-input" type="search" class="form-input-text" placeholder="Search agent or phone..." oninput="renderAgentsTab()" style="min-width:200px;">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="openAddAgentModal()">+ Add Agent</button>
+                        </div>
+                    </div>
+                    <div class="ledger-table-wrap">
+                        <table class="table-reservations ledger-table">
+                            <thead>
+                                <tr>
+                                    <th>Agent / Channel</th>
+                                    <th>Type</th>
+                                    <th>Phone</th>
+                                    <th>Commission</th>
+                                    <th>Bookings</th>
+                                    <th>Revenue</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="agents-table-body">
+                                <tr><td colspan="8" class="ledger-empty-state">No agents configured yet.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="padding: 8px 18px 14px;">
+                        <small id="ag-save-status" class="rates-save-status" role="status" aria-live="polite"></small>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <!-- SECTION: RATES & AVAILABILITY (CALENDAR, OPEN/CLOSE, RATE PLANS, PRICING PER GUEST) -->
-        <section id="tab-pms-grid" class="tab-pane hidden">
-            <div class="page-header apk-glass-card ra-module-header">
-                <div>
-                    <span class="ledger-eyebrow">RATES &amp; AVAILABILITY</span>
-                    <h1>Rates &amp; Availability</h1>
-                    <p>Manage your calendar, open/close rooms, rate plans, and pricing per guest.</p>
-                </div>
-                <div class="sub-tabs rates-sub-tabs" role="tablist" aria-label="Rates and Availability sections">
-                    <button type="button" class="sub-tab active" data-rates-tool="calendar" onclick="switchRatesTool('calendar')" role="tab">Calendar</button>
-                    <button type="button" class="sub-tab" data-rates-tool="open-close" onclick="switchRatesTool('open-close')" role="tab">Open/Close rooms</button>
-                    <button type="button" class="sub-tab" data-rates-tool="rate-plans" onclick="switchRatesTool('rate-plans')" role="tab">Rate plans</button>
-                    <button type="button" class="sub-tab" data-rates-tool="pricing-per-guest" onclick="switchRatesTool('pricing-per-guest')" role="tab">Pricing per guest</button>
-                </div>
-            </div>
+        <!-- SECTION: CALENDAR (STANDALONE TAB) -->
+        <section id="tab-calendar" class="tab-pane hidden">
 
-            <!-- SUB-TAB 1: CALENDAR (LIST / MONTHLY / YEARLY) -->
-            <div id="rates-sub-calendar" class="rates-sub-pane">
+            <div id="rates-sub-calendar">
                 <div class="ra-cal-top-bar">
                     <div class="ra-cal-top-left">
                         <h2 class="ra-page-title">Calendar</h2>
@@ -718,8 +796,25 @@
                 </div>
             </div>
 
+        </section>
+
+        <!-- SECTION: RATES & AVAILABILITY (OPEN/CLOSE, RATE PLANS, PRICING PER GUEST) -->
+        <section id="tab-pms-grid" class="tab-pane hidden">
+            <div class="page-header apk-glass-card ra-module-header">
+                <div>
+                    <span class="ledger-eyebrow">RATES &amp; AVAILABILITY</span>
+                    <h1>Rates &amp; Availability</h1>
+                    <p>Manage open/close rooms, rate plans, and pricing per guest.</p>
+                </div>
+                <div class="sub-tabs rates-sub-tabs" role="tablist" aria-label="Rates and Availability sections">
+                    <button type="button" class="sub-tab active" data-rates-tool="open-close" onclick="switchRatesTool('open-close')" role="tab">Open/Close rooms</button>
+                    <button type="button" class="sub-tab" data-rates-tool="rate-plans" onclick="switchRatesTool('rate-plans')" role="tab">Rate plans</button>
+                    <button type="button" class="sub-tab" data-rates-tool="pricing-per-guest" onclick="switchRatesTool('pricing-per-guest')" role="tab">Pricing per guest</button>
+                </div>
+            </div>
+
             <!-- SUB-TAB 2: OPEN / CLOSE ROOMS -->
-            <div id="rates-sub-open-close" class="rates-sub-pane hidden">
+            <div id="rates-sub-open-close" class="rates-sub-pane">
                 <div class="ra-ocr-shell">
                     <h2 class="ra-page-title">Open/Close Rooms</h2>
 
@@ -1633,15 +1728,82 @@
             </div>
         </section>
 
+        <!-- SECTION: GUEST LEDGER (STANDALONE TAB) -->
+        <section id="tab-guest-ledger" class="tab-pane hidden">
+            <div class="page-header apk-glass-card">
+                <span class="ledger-eyebrow">GUEST LEDGER</span>
+                <h1>Guest Ledger</h1>
+                <p>Track active reservations, check-ins, folios, and pending balances in real time.</p>
+            </div>
+
+            <div id="sub-finance-guest-ledger">
+                <div class="ledger-summary-grid">
+                    <div class="ledger-summary-card">
+                        <span class="ledger-summary-icon ledger-icon-blue">G</span>
+                        <div><label>Active reservations</label><strong id="ledger-active-count">0</strong></div>
+                    </div>
+                    <div class="ledger-summary-card">
+                        <span class="ledger-summary-icon ledger-icon-green">I</span>
+                        <div><label>Currently checked in</label><strong id="ledger-checked-in-count">0</strong></div>
+                    </div>
+                    <div class="ledger-summary-card">
+                        <span class="ledger-summary-icon ledger-icon-amber">₹</span>
+                        <div><label>Outstanding balance</label><strong id="ledger-balance-total">₹0</strong></div>
+                    </div>
+                </div>
+
+                <div class="card-ui ledger-card">
+                    <div class="ledger-toolbar">
+                        <div>
+                            <h2>Guest records</h2>
+                            <p>Bookings are updated in real time.</p>
+                        </div>
+                        <div class="ledger-filters">
+                            <label class="sr-only" for="guest-ledger-search">Search guest records</label>
+                            <input id="guest-ledger-search" type="search" placeholder="Search guest, room or booking" oninput="filterGuestLedger()">
+                            <label class="sr-only" for="guest-ledger-status">Filter by booking status</label>
+                            <select id="guest-ledger-status" onchange="filterGuestLedger()">
+                                <option value="ALL">All statuses</option>
+                                <option value="BOOKED">Confirmed</option>
+                                <option value="CHECKED_IN">Checked in</option>
+                                <option value="CHECKED_OUT">Checked out</option>
+                                <option value="CANCELLED">Cancelled</option>
+                                <option value="NO_SHOW">No show</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="ledger-table-wrap">
+                        <table class="table-reservations ledger-table">
+                            <thead>
+                                <tr>
+                                    <th>Guest</th>
+                                    <th>Room</th>
+                                    <th>Stay</th>
+                                    <th>Status</th>
+                                    <th>Booking total</th>
+                                    <th>Paid</th>
+                                    <th>Balance due</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="guest-ledger-table-body">
+                                <tr><td colspan="8" class="ledger-empty-state">Loading guest records…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
         <!-- SECTION: FINANCE -->
         <section id="tab-finance" class="tab-pane hidden">
             <div class="page-header apk-glass-card">
                 <span class="ledger-eyebrow">PAYMENTS &amp; REPORTS</span>
-                <h1>Finance &amp; Guest Ledger</h1>
-                <p>Revenue summary, advance collections, pending balances, guest ledger, and GST overview.</p>
+                <h1>Finance</h1>
+                <p>Revenue summary, advance collections, pending balances, and GST overview.</p>
                 <div class="sub-tabs finance-sub-tabs" style="margin-top:14px;">
                     <button type="button" class="sub-tab active" data-finance-subtab="overview" onclick="switchFinanceSubTab('overview')">Overview &amp; Transactions</button>
-                    <button type="button" class="sub-tab" data-finance-subtab="guest-ledger" onclick="switchFinanceSubTab('guest-ledger')">Guest Ledger</button>
                     <button type="button" class="sub-tab" data-finance-subtab="settings" onclick="switchFinanceSubTab('settings')">Finance Settings</button>
                 </div>
             </div>
@@ -1715,65 +1877,6 @@
                             </thead>
                             <tbody id="finance-transactions-body">
                                 <tr><td colspan="8" class="ledger-empty-state">No transactions found.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- SUB: GUEST LEDGER -->
-            <div id="sub-finance-guest-ledger" class="finance-sub-pane hidden">
-                <div class="ledger-summary-grid">
-                    <div class="ledger-summary-card">
-                        <span class="ledger-summary-icon ledger-icon-blue">G</span>
-                        <div><label>Active reservations</label><strong id="ledger-active-count">0</strong></div>
-                    </div>
-                    <div class="ledger-summary-card">
-                        <span class="ledger-summary-icon ledger-icon-green">I</span>
-                        <div><label>Currently checked in</label><strong id="ledger-checked-in-count">0</strong></div>
-                    </div>
-                    <div class="ledger-summary-card">
-                        <span class="ledger-summary-icon ledger-icon-amber">₹</span>
-                        <div><label>Outstanding balance</label><strong id="ledger-balance-total">₹0</strong></div>
-                    </div>
-                </div>
-
-                <div class="card-ui ledger-card">
-                    <div class="ledger-toolbar">
-                        <div>
-                            <h2>Guest records</h2>
-                            <p>Bookings are updated in real time.</p>
-                        </div>
-                        <div class="ledger-filters">
-                            <label class="sr-only" for="guest-ledger-search">Search guest records</label>
-                            <input id="guest-ledger-search" type="search" placeholder="Search guest, room or booking" oninput="filterGuestLedger()">
-                            <label class="sr-only" for="guest-ledger-status">Filter by booking status</label>
-                            <select id="guest-ledger-status" onchange="filterGuestLedger()">
-                                <option value="ALL">All statuses</option>
-                                <option value="BOOKED">Confirmed</option>
-                                <option value="CHECKED_IN">Checked in</option>
-                                <option value="CHECKED_OUT">Checked out</option>
-                                <option value="CANCELLED">Cancelled</option>
-                                <option value="NO_SHOW">No show</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="ledger-table-wrap">
-                        <table class="table-reservations ledger-table">
-                            <thead>
-                                <tr>
-                                    <th>Guest</th>
-                                    <th>Room</th>
-                                    <th>Stay</th>
-                                    <th>Status</th>
-                                    <th>Booking total</th>
-                                    <th>Paid</th>
-                                    <th>Balance due</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="guest-ledger-table-body">
-                                <tr><td colspan="8" class="ledger-empty-state">Loading guest records…</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -2275,7 +2378,48 @@
     <!-- Floating Inline Quick Toast -->
     <div id="ra-toast" class="ra-toast hidden" role="status" aria-live="polite"></div>
 
-    <script type="module" src="../js/admin_main.js?v=auth-qr-fix-56"></script>
+    <!-- ADD AGENT MODAL -->
+    <div id="add-agent-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="add-agent-modal-title">
+        <div class="modal-container" style="max-width: 480px; border-radius: 14px;">
+            <div class="modal-header">
+                <h2 id="add-agent-modal-title">Add Travel Agent / Partner</h2>
+                <button type="button" class="modal-close" onclick="closeAddAgentModal()" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal-content" style="padding: 20px; display:grid; gap:12px;">
+                <div class="form-group">
+                    <label for="ag-name">Agent or Company Name</label>
+                    <input id="ag-name" type="text" class="form-input-text" placeholder="e.g. MakeMyTrip, Sunrise Travels">
+                </div>
+                <div class="form-group">
+                    <label for="ag-type">Category</label>
+                    <select id="ag-type" class="form-select">
+                        <option value="Travel Agent">Travel Agent</option>
+                        <option value="OTA">OTA</option>
+                        <option value="Corporate">Corporate</option>
+                        <option value="Walk-in Referral">Walk-in Referral</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="ag-commission">Commission (e.g. 15% or ₹500)</label>
+                    <input id="ag-commission" type="text" class="form-input-text" placeholder="10%">
+                </div>
+                <div class="form-group">
+                    <label for="ag-phone">Phone</label>
+                    <input id="ag-phone" type="tel" class="form-input-text" placeholder="+91 9876543210">
+                </div>
+                <div class="form-group">
+                    <label for="ag-email">Email</label>
+                    <input id="ag-email" type="email" class="form-input-text" placeholder="partner@example.com">
+                </div>
+            </div>
+            <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:10px; padding:16px 20px;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeAddAgentModal()">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="saveAgentPartner()">Save Agent</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="../js/admin_main.js?v=nav-sections-57"></script>
 </body>
 
 </html>

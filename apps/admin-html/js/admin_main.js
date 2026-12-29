@@ -42,7 +42,7 @@ let financeRange = 'This Month';
 let calBaseMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let calSelectedStart = '';
 let calSelectedEnd = '';
-let activeRatesTool = 'calendar';
+let activeRatesTool = 'open-close';
 let ratesAvailabilityController = null;
 let mbRentManuallyEdited = false;
 let mbDateRangePicker = null;
@@ -2273,9 +2273,8 @@ function renderPropertyPhotos(snapshot) {
         emptyState.className = 'gallery-empty-state';
         emptyState.textContent = 'No property photos uploaded yet.';
         gallery.appendChild(emptyState);
-
-    }
         return;
+    }
     let renderedPhotoCount = 0;
     snapshot.forEach(photoSnapshot => {
         const photo = photoSnapshot.val();
@@ -2290,9 +2289,8 @@ function renderPropertyPhotos(snapshot) {
         }
         if (imageUrl.protocol !== 'https:') {
             console.error('Skipping property photo with an unsupported download URL:', photoSnapshot.key);
-
-        }
             return;
+        }
         const box = document.createElement('div');
         box.className = 'photo-box';
         const image = document.createElement('img');
@@ -2372,15 +2370,13 @@ function setRoomAmenitiesStatus(message, isError = false) {
 async function saveRoomAmenities() {
     if (!roomAmenitiesLoaded) {
         setRoomAmenitiesStatus('Room amenities are still loading. Please wait before saving.', true);
-
-    }
         return;
+    }
     const user = auth.currentUser;
     if (!user || user.uid !== hotelSetupUserId) {
         setRoomAmenitiesStatus('Your sign-in session expired. Please sign in again.', true);
-
-    }
         return;
+    }
     const saveButton = document.getElementById('save-room-amenities');
     if (saveButton) saveButton.disabled = true;
     setRoomAmenitiesStatus('Saving room amenities…');
@@ -2433,15 +2429,13 @@ async function uploadPropertyPhotos(event) {
     const user = getVerifiedPhotoUploadUser();
     if (!user) {
         input.value = '';
-
-    }
         return;
+    }
     if (files.length > 10) {
         setPropertyPhotoStatus('Choose no more than 10 photos at a time.', true);
         input.value = '';
-
-    }
         return;
+    }
     const maxFileSize = 10 * 1024 * 1024;
     const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
     const invalidFile = files.find(file => !allowedTypes.has(file.type) || file.size <= 0 || file.size > maxFileSize);
@@ -2451,9 +2445,8 @@ async function uploadPropertyPhotos(event) {
             true
         );
         input.value = '';
-
-    }
         return;
+    }
     const uploadButton = document.getElementById('property-photo-picker');
     if (uploadButton) uploadButton.disabled = true;
     input.disabled = true;
@@ -2525,9 +2518,8 @@ async function removePropertyPhoto(photoId, storagePath, removeButton) {
     const hotelId = getHotelId();
     if (!storagePath.startsWith(`hotels/${hotelId}/property/main-gallery/`)) {
         setPropertyPhotoStatus('This photo is not stored in this property gallery.', true);
-
-    }
         return;
+    }
     if (removeButton) removeButton.disabled = true;
     try {
         const storageRef = getStorage().ref(storagePath);
@@ -2872,9 +2864,8 @@ function renderAvailabilityPlannerTable() {
         td.textContent = 'No room categories configured yet.';
         emptyRow.appendChild(td);
         bodyEl.appendChild(emptyRow);
-
-    }
         return;
+    }
     allRooms.forEach(room => {
         const tr = document.createElement('tr');
         const nameTd = document.createElement('td');
@@ -3841,19 +3832,36 @@ function bindGlobalFunctions() {
     });
 
     window.switchFinanceSubTab = (subTabId = 'overview') => {
-        document.querySelectorAll('.finance-sub-pane').forEach(p => p.classList.add('hidden'));
-        document.getElementById(`sub-finance-${subTabId}`)?.classList.remove('hidden');
-        document.querySelectorAll('.finance-sub-tabs .sub-tab').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.financeSubtab === subTabId);
-        });
         if (subTabId === 'guest-ledger') {
-            const search = document.getElementById('guest-ledger-search');
-            const status = document.getElementById('guest-ledger-status');
-            renderGuestLedger(allBookings, search?.value || '', status?.value || 'ALL');
-        } else if (subTabId === 'settings') {
+            window.switchTab?.('guest-ledger');
+            return;
+        }
+        const safeSub = subTabId === 'settings' ? 'settings' : 'overview';
+        document.querySelectorAll('.finance-sub-pane').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`sub-finance-${safeSub}`)?.classList.remove('hidden');
+        document.querySelectorAll('.finance-sub-tabs .sub-tab').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.financeSubtab === safeSub);
+        });
+        if (safeSub === 'settings') {
             renderFinanceSettingsSection();
         } else {
             renderFinanceTab();
+        }
+    };
+
+    window.switchChannelManagerSubTab = (subTabId = 'channels') => {
+        const safeSub = ['channels', 'calendar-export', 'agents'].includes(subTabId) ? subTabId : 'channels';
+        document.querySelectorAll('.cm-sub-pane').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`cm-sub-${safeSub}`)?.classList.remove('hidden');
+        document.querySelectorAll('.cm-sub-tabs .sub-tab').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.cmSubtab === safeSub);
+        });
+        if (safeSub === 'calendar-export') {
+            renderIcalExportSection();
+        } else if (safeSub === 'agents') {
+            renderAgentsTab();
+        } else {
+            renderChannelManager();
         }
     };
 
@@ -3869,9 +3877,8 @@ function bindGlobalFunctions() {
         }
         if (file.size > 5 * 1024 * 1024) {
             alert('Please select an image smaller than 5 MB.');
-
-        }
             return;
+        }
         const reader = new FileReader();
         reader.onload = () => {
             const img = new Image();
@@ -3976,11 +3983,21 @@ function bindGlobalFunctions() {
             return;
         }
         if (tabId === 'pms-grid') {
-            window.switchRatesTool(activeRatesTool || 'calendar');
+            const safeTool = !activeRatesTool || activeRatesTool === 'calendar' ? 'open-close' : activeRatesTool;
+            window.switchRatesTool(safeTool);
             return;
         }
         if (tabId === 'calendar') {
-            window.switchRatesTool('calendar');
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+            document.getElementById('tab-calendar')?.classList.remove('hidden');
+            document.body.classList.remove('dashboard-theme-active');
+            if (ratesAvailabilityController) {
+                ratesAvailabilityController.refreshActiveTool('calendar');
+            } else {
+                renderMonthlyCalendar();
+            }
+            document.querySelectorAll('.nav-item, .apk-bottom-item').forEach(i => i.classList.remove('active'));
+            document.querySelectorAll('[data-nav="calendar"]').forEach(i => i.classList.add('active'));
             return;
         }
         if (tabId === 'profile') {
@@ -4010,17 +4027,21 @@ function bindGlobalFunctions() {
         }
         if (tabId === 'guest-ledger') {
             document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
-            document.getElementById('tab-finance')?.classList.remove('hidden');
-            window.switchFinanceSubTab('guest-ledger');
+            document.getElementById('tab-guest-ledger')?.classList.remove('hidden');
+            document.body.classList.remove('dashboard-theme-active');
+            const search = document.getElementById('guest-ledger-search');
+            const status = document.getElementById('guest-ledger-status');
+            renderGuestLedger(allBookings, search?.value || '', status?.value || 'ALL');
             document.querySelectorAll('.nav-item, .apk-bottom-item').forEach(i => i.classList.remove('active'));
-            document.querySelectorAll('[data-nav="finance"]').forEach(i => i.classList.add('active'));
+            document.querySelectorAll('[data-nav="guest-ledger"]').forEach(i => i.classList.add('active'));
             return;
         }
         if (tabId === 'finance') {
             document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
             document.getElementById('tab-finance')?.classList.remove('hidden');
-            const activeSub = document.querySelector('.finance-sub-tabs .sub-tab.active')?.dataset?.financeSubtab || 'overview';
-            window.switchFinanceSubTab(activeSub);
+            document.body.classList.remove('dashboard-theme-active');
+            const rawSub = document.querySelector('.finance-sub-tabs .sub-tab.active')?.dataset?.financeSubtab || 'overview';
+            window.switchFinanceSubTab(rawSub === 'guest-ledger' ? 'overview' : rawSub);
             document.querySelectorAll('.nav-item, .apk-bottom-item').forEach(i => i.classList.remove('active'));
             document.querySelectorAll('[data-nav="finance"]').forEach(i => i.classList.add('active'));
             return;
@@ -4038,7 +4059,8 @@ function bindGlobalFunctions() {
             document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
             document.getElementById('tab-channel-manager')?.classList.remove('hidden');
             document.body.classList.remove('dashboard-theme-active');
-            renderChannelManager();
+            const activeCmSub = document.querySelector('.cm-sub-tabs .sub-tab.active')?.dataset?.cmSubtab || 'channels';
+            window.switchChannelManagerSubTab(activeCmSub);
             document.querySelectorAll('.nav-item, .apk-bottom-item').forEach(i => i.classList.remove('active'));
             document.querySelectorAll('[data-nav="channel-manager"]').forEach(i => i.classList.add('active'));
             return;
@@ -4050,9 +4072,8 @@ function bindGlobalFunctions() {
             applyReservationFilters();
             document.querySelectorAll('.nav-item, .apk-bottom-item').forEach(i => i.classList.remove('active'));
             document.querySelectorAll('[data-nav="reservations"]').forEach(i => i.classList.add('active'));
-
-        }
             return;
+        }
         document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
         const target = document.getElementById(`tab-${tabId}`);
         if (target) target.classList.remove('hidden');
@@ -4422,15 +4443,13 @@ function bindGlobalFunctions() {
         }
         if (amount <= 0) {
             if (statusEl) { statusEl.textContent = 'Please enter a valid charge amount greater than ₹0.'; statusEl.classList.add('is-error'); }
-
-        }
             return;
+        }
         const b = (allBookings || []).find(item => item.id === bookingId);
         if (!b) {
             if (statusEl) { statusEl.textContent = 'Booking not found.'; statusEl.classList.add('is-error'); }
-
-        }
             return;
+        }
         try {
             if (statusEl) { statusEl.textContent = 'Adding charge…'; statusEl.classList.remove('is-error'); }
 
@@ -4514,15 +4533,13 @@ function bindGlobalFunctions() {
         }
         if (amount <= 0) {
             if (statusEl) { statusEl.textContent = 'Please enter a valid payment amount greater than ₹0.'; statusEl.classList.add('is-error'); }
-
-        }
             return;
+        }
         const b = (allBookings || []).find(item => item.id === bookingId);
         if (!b) {
             if (statusEl) { statusEl.textContent = 'Booking not found.'; statusEl.classList.add('is-error'); }
-
-        }
             return;
+        }
         try {
             if (statusEl) { statusEl.textContent = 'Recording payment…'; statusEl.classList.remove('is-error'); }
 
@@ -4740,8 +4757,12 @@ function bindGlobalFunctions() {
         document.querySelectorAll('[data-nav="property-detail"]').forEach(i => i.classList.add('active'));
     };
 
-    window.switchRatesTool = (toolId = 'calendar') => {
-        activeRatesTool = toolId || 'calendar';
+    window.switchRatesTool = (toolId = 'open-close') => {
+        if (toolId === 'calendar') {
+            window.switchTab?.('calendar');
+            return;
+        }
+        activeRatesTool = ['open-close', 'rate-plans', 'pricing-per-guest'].includes(toolId) ? toolId : 'open-close';
         document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
         document.getElementById('tab-pms-grid')?.classList.remove('hidden');
         document.body.classList.remove('dashboard-theme-active');
@@ -4754,17 +4775,12 @@ function bindGlobalFunctions() {
 
         if (ratesAvailabilityController) {
             ratesAvailabilityController.refreshActiveTool(activeRatesTool);
-        } else if (activeRatesTool === 'calendar') {
-            renderMonthlyCalendar();
         } else {
             syncRatesToolsUI();
         }
 
         document.querySelectorAll('.nav-item, .apk-bottom-item').forEach(i => i.classList.remove('active'));
         document.querySelectorAll('[data-nav="pms-grid"]').forEach(i => i.classList.add('active'));
-        if (activeRatesTool === 'calendar') {
-            document.querySelectorAll('[data-nav="calendar"]').forEach(i => i.classList.add('active'));
-        }
     };
 
     window.openManualBooking = () => {
@@ -4802,9 +4818,8 @@ function bindGlobalFunctions() {
         const booking = (allBookings || []).find(b => b.id === bookingId);
         if (!booking) {
             alert('Booking record not found.');
-
-        }
             return;
+        }
         const visibleTab = document.querySelector('.tab-pane:not(.hidden)');
         editingBookingReturnTab = (visibleTab && visibleTab.id && visibleTab.id !== 'tab-new-booking')
             ? visibleTab.id.replace(/^tab-/, '')
@@ -4967,9 +4982,8 @@ function bindGlobalFunctions() {
             adults > Number(selectedRoom.maxAdults || selectedRoom.maxGuests || 2) * roomQuantity ||
             children > Number(selectedRoom.maxChildren || 0) * roomQuantity) {
             alert('Guest count exceeds the selected room capacity.');
-
-        }
             return;
+        }
         const hotelId = getHotelId();
         const confirmButton = document.getElementById('mb-confirm-booking');
         const confirmButtonTop = document.getElementById('mb-confirm-booking-top');
@@ -5221,9 +5235,8 @@ function bindGlobalFunctions() {
         const outDate = parseDateKeyLocal(document.getElementById('ba-new-checkout')?.value);
         if (!inDate || !outDate || outDate.getTime() <= inDate.getTime()) {
             if (statusEl) statusEl.textContent = 'Check-out date must be after check-in date.';
-
-        }
             return;
+        }
         const nights = Math.max(1, Math.round((outDate.getTime() - inDate.getTime()) / 86400000));
         const updates = {
             checkInDate: inDate.getTime(),
@@ -5602,9 +5615,8 @@ function bindGlobalFunctions() {
             bedArrangements.length === 0 || bedArrangements.some(bed => !bed.type || !Number.isInteger(bed.count) || bed.count < 1) ||
             !document.querySelector('input[name="room-bathroom-private"]:checked')) {
             setRoomFormStatus('Complete the room quantity, bed arrangement, guest capacity, room size, and bathroom options.', true);
-
-        }
             return;
+        }
         const existingRoom = editingRoomCategoryId
             ? allRooms.find(room => getRoomCategoryId(room) === editingRoomCategoryId)
             : null;
@@ -5809,9 +5821,8 @@ function bindGlobalFunctions() {
         const statusEl = document.getElementById('cr-save-status');
         if (!srcStart || !srcEnd || !tgtStart || !tgtEnd || srcEnd < srcStart || tgtEnd < tgtStart) {
             if (statusEl) statusEl.textContent = 'Please select valid source and target date ranges.';
-
-        }
             return;
+        }
         const overrideRaw = document.getElementById('cr-override-price')?.value;
         const overridePrice = overrideRaw !== '' && Number(overrideRaw) > 0 ? Number(overrideRaw) : null;
         const sourceConfigs = [];
@@ -5888,9 +5899,8 @@ function bindGlobalFunctions() {
         const name = nameInput?.value.trim() || '';
         if (!name) {
             if (statusEl) statusEl.textContent = 'Please enter a rate plan name first.';
-
-        }
             return;
+        }
         const discountPct = Math.max(0, Math.min(80, Number(discInput?.value) || 0));
         const minNights = Math.max(1, Number(minNightsInput?.value) || 1);
         const refundable = refSelect?.value !== 'false';
@@ -5956,9 +5966,8 @@ function bindGlobalFunctions() {
         const name = nameInput?.value.trim() || '';
         if (!name) {
             if (statusEl) statusEl.textContent = 'Please enter agent or company name.';
-
-        }
             return;
+        }
         const agents = getActiveAgentsList();
         agents.push({
             id: `ag_${Date.now()}`,
@@ -6100,9 +6109,8 @@ function bindGlobalFunctions() {
         if (startKey < todayKey) {
             if (statusEl) statusEl.textContent = 'Past dates cannot be edited.';
             if (saveBtn) saveBtn.disabled = false;
-
-        }
             return;
+        }
         const startDate = parseDateKeyLocal(startKey);
         const endDate = parseDateKeyLocal(endKey);
         if (!startDate || !endDate) return;
