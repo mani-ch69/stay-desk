@@ -1,6 +1,6 @@
 import { db, getHotelId } from '../services/firebaseService.js?v=rates-suite-39';
 import { ROOM_AMENITIES, normalizeRoomAmenities } from '../utils/roomAmenities.js?v=room-amenities';
-import { getEffectiveBookingStatus, istDateKey, getBookingDateRange, isNightOccupied } from '../utils/availabilityUtils.js?v=effective-status';
+import { getEffectiveBookingStatus, istDateKey, getBookingDateRange, getNightCount, isNightOccupied } from '../utils/availabilityUtils.js?v=effective-status';
 
 function getNormalizedEffStatus(booking) {
     return String(getEffectiveBookingStatus(booking) || '').trim().toUpperCase().replace(/\s+/g, '_');
@@ -374,7 +374,7 @@ export function renderReservationsTable(container, bookings, searchFilter = '', 
     filtered.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
 
     if (filtered.length === 0) {
-        container.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 30px; color: #888;">No reservations matching criteria</td></tr>`;
+        container.innerHTML = `<tr><td colspan="14" style="text-align:center; padding: 30px; color: #888;">No reservations matching criteria</td></tr>`;
         return;
     }
 
@@ -385,27 +385,48 @@ export function renderReservationsTable(container, bookings, searchFilter = '', 
 
         const bookingNo = String(b.bookingNumber || (id ? id.slice(-8) : '—')).trim();
         const invoiceNo = String(b.invoiceNumber || (bookingNo && bookingNo !== '—' ? `INV-${bookingNo.slice(-6).toUpperCase()}` : '—')).trim();
+        const adults = Math.max(0, Number(b.adults ?? b.guestCount ?? b.numGuests) || 0);
+        const children = Math.max(0, Number(b.children) || 0);
+        const totalGuests = adults + children || Math.max(1, Number(b.guestCount) || 1);
+        const peopleLabel = children > 0 ? `${adults}A, ${children}C (${totalGuests})` : `${totalGuests} Guest${totalGuests === 1 ? '' : 's'}`;
+
+        const { ciKey, coKey } = getBookingDateRange(b);
+        const nights = Math.max(1, Number(b.nights) || getNightCount(ciKey, coKey));
+        const roomQty = Math.max(1, Number(b.roomQuantity) || 1);
+        const total = Number(b.totalAmount) || 0;
+        const paid = Number(b.advancePaid) || 0;
+        const due = Math.max(0, total - paid);
+        const roomPriceRaw = Number(b.roomPrice ?? b.pricePerNight ?? b.basePrice ?? b.rent);
+        const roomPrice = Number.isFinite(roomPriceRaw) && roomPriceRaw > 0
+            ? roomPriceRaw
+            : Math.round(total / (nights * roomQty));
+
+        const fmtDate = (ts) => ts ? new Date(Number(ts)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+        const ciTime = b.checkInTimeLabel || b.checkInTime || '';
+        const coTime = b.checkOutTimeLabel || b.checkOutTime || '';
+
         return `
             <tr>
                 <td>
-                    <strong>${escapeRoomField(b.guestName || 'Guest')}</strong> ${UI.sourceBadge(b)}<br>
-                    <small style="color:#666">${escapeRoomField(b.guestPhone || 'No contact')}</small>
+                    <span class="booking-ref-row">
+                        <b>${escapeRoomField(bookingNo)}</b>
+                        <button type="button" class="booking-edit-icon-btn" title="Edit booking" aria-label="Edit booking" onclick="window.openEditBooking('${id}')">${EDIT_PENCIL_SVG}</button>
+                    </span>
                 </td>
-                <td>${b.checkInDate ? new Date(b.checkInDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}${b.checkInTimeLabel ? `<br><small style="color:#64748B;">${escapeRoomField(b.checkInTimeLabel)}</small>` : ''}</td>
-                <td>${b.checkOutDate ? new Date(b.checkOutDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}${b.checkOutTimeLabel ? `<br><small style="color:#64748B;">${escapeRoomField(b.checkOutTimeLabel)}</small>` : ''}</td>
-                <td>${escapeRoomField(b.roomType || b.roomCategoryId || 'Deluxe Room')}</td>
-                <td>${b.timestamp ? new Date(b.timestamp).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '—'}</td>
-                <td>${UI.badge(b)}</td>
-                <td><strong>₹${(b.totalAmount || 0).toLocaleString('en-IN')}</strong><br><small style="color:${b.advancePaid >= b.totalAmount ? 'green' : 'red'}">${b.advancePaid >= b.totalAmount ? 'Paid' : 'Due: ₹' + ((b.totalAmount || 0) - (b.advancePaid || 0))}</small></td>
-                <td>₹${Math.round((b.totalAmount || 0) * 0.1)}</td>
+                <td><small style="color:#475569; font-weight:600;">${escapeRoomField(invoiceNo)}</small></td>
+                <td><strong>${escapeRoomField(b.guestName || 'Guest')}</strong><br>${UI.sourceBadge(b)}</td>
+                <td>${escapeRoomField(b.guestPhone || '—')}</td>
+                <td>${escapeRoomField(peopleLabel)}</td>
+                <td>${fmtDate(b.checkInDate)}${ciTime ? `<br><small style="color:#64748B;">${escapeRoomField(ciTime)}</small>` : ''}</td>
+                <td>${fmtDate(b.checkOutDate)}${coTime ? `<br><small style="color:#64748B;">${escapeRoomField(coTime)}</small>` : ''}</td>
+                <td>${escapeRoomField(b.roomType || b.roomCategoryId || 'Deluxe Room')}${roomQty > 1 ? `<br><small style="color:#64748B;">${roomQty} rooms</small>` : ''}</td>
+                <td style="text-align:center;"><strong>${nights}</strong></td>
+                <td>₹${Math.round(roomPrice).toLocaleString('en-IN')}</td>
+                <td><strong>₹${Math.round(total).toLocaleString('en-IN')}</strong></td>
+                <td style="color:#16A34A; font-weight:700;">₹${Math.round(paid).toLocaleString('en-IN')}</td>
+                <td style="color:${due > 0 ? '#DC2626' : '#16A34A'}; font-weight:700;">₹${Math.round(due).toLocaleString('en-IN')}</td>
                 <td>
-                    <div style="line-height:1.35;">
-                        <div class="booking-ref-row">
-                            <span><small style="color:#64748B; font-weight:600;">BK#</small> <b>${escapeRoomField(bookingNo)}</b></span>
-                            <button type="button" class="booking-edit-icon-btn" title="Edit booking" aria-label="Edit booking" onclick="window.openEditBooking('${id}')">${EDIT_PENCIL_SVG}</button>
-                        </div>
-                        <div><small style="color:#64748B;">INV# ${escapeRoomField(invoiceNo)}</small></div>
-                    </div>
+                    ${UI.badge(b)}
                     <div style="margin-top: 6px; display: flex; gap: 4px; flex-wrap: wrap;">
                         ${canCheckIn ? `<button class="btn btn-primary btn-sm" type="button" onclick="window.updateBookingStatus('${id}', 'CHECKED_IN', true)">Check In</button>` : ''}
                         ${canCheckOut ? `<button class="btn btn-outline btn-sm" type="button" onclick="window.updateBookingStatus('${id}', 'COMPLETED', true)">Check Out</button>` : ''}

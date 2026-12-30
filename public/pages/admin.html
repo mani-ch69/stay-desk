@@ -981,82 +981,11 @@
 
             <div class="booking-form-grid" style="margin-top:16px;">
 
-                <!-- LEFT COLUMN: 01 STAY DETAILS -->
+                <!-- LEFT COLUMN: 01 GUEST DETAILS & 02 NUMBER OF PEOPLE -->
                 <div class="booking-col-left">
-                    <section class="form-section-card booking-section" style="height: 100%; display: flex; flex-direction: column; justify-content: flex-start; box-sizing: border-box;">
-                        <h3><span class="booking-section-number">01</span><span>Stay Details<small>Choose check-in / check-out date range and times</small></span></h3>
-                        <div class="form-row-flex booking-date-range-row" style="display:grid; grid-template-columns: 1fr 92px; gap:12px; margin-bottom: 12px; align-items:end;">
-                            <div class="form-group">
-                                <label for="mb-date-range">Check-in – Check-out Dates</label>
-                                <input type="text" id="mb-date-range" class="form-input-text booking-range-input" placeholder="Select check-in &amp; check-out dates" readonly style="cursor:pointer; background:#ffffff;">
-                                <input type="hidden" id="mb-check-in">
-                                <input type="hidden" id="mb-check-out">
-                            </div>
-                            <div class="form-group booking-night-field">
-                                <label for="mb-nights">Nights</label>
-                                <input type="text" id="mb-nights" class="form-input-text" readonly value="1">
-                            </div>
-                        </div>
-                        <div class="form-row-flex booking-time-row" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom: 16px; align-items:end;">
-                            <div class="form-group">
-                                <label for="mb-check-in-time">Check-in Time</label>
-                                <input type="time" id="mb-check-in-time" class="form-input-text" value="13:00" onchange="refreshManualRoomAvailability(); calculateBookingTotal();">
-                            </div>
-                            <div class="form-group">
-                                <label for="mb-check-out-time">Check-out Time</label>
-                                <input type="time" id="mb-check-out-time" class="form-input-text" value="11:00" onchange="refreshManualRoomAvailability(); calculateBookingTotal();">
-                            </div>
-                        </div>
-                        <div class="form-row-flex" style="display:grid; grid-template-columns: 1fr 140px; gap:12px; margin-bottom:16px; align-items:end;">
-                            <div class="form-group">
-                                <label for="mb-room-type">Room Type</label>
-                                <select id="mb-room-type" class="form-select">
-                                    <option value="">Select type</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="mb-room-quantity">No. of Rooms</label>
-                                <select id="mb-room-quantity" class="form-select" onchange="calculateBookingTotal()">
-                                    <option value="">Select</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="form-row-flex booking-person-row" style="margin-top:0;">
-                            <div class="form-group">
-                                <label for="mb-adults">Adults</label>
-                                <select id="mb-adults" class="form-select">
-                                    <option value="1">1 Adult</option>
-                                    <option value="2" selected>2 Adults</option>
-                                    <option value="3">3 Adults</option>
-                                    <option value="4">4 Adults</option>
-                                    <option value="5">5 Adults</option>
-                                    <option value="6">6 Adults</option>
-                                    <option value="7">7 Adults</option>
-                                    <option value="8">8 Adults</option>
-                                    <option value="9">9 Adults</option>
-                                    <option value="10">10 Adults</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="mb-children">Children</label>
-                                <select id="mb-children" class="form-select">
-                                    <option value="0" selected>0 Children</option>
-                                    <option value="1">1 Child</option>
-                                    <option value="2">2 Children</option>
-                                    <option value="3">3 Children</option>
-                                    <option value="4">4 Children</option>
-                                    <option value="5">5 Children</option>
-                                </select>
-                            </div>
-                        </div>
-                    </section>
-                </div>
-
-                <!-- RIGHT COLUMN: 02 GUEST DETAILS & 03 AGENT DETAILS -->
-                <div class="booking-col-right">
-                    <!-- 02 GUEST DETAILS -->
+                    <!-- 01 GUEST DETAILS -->
                     <section class="form-section-card booking-section">
-                        <h3><span class="booking-section-number">02</span><span>Guest Details<small>Primary guest contact &amp; ID info</small></span></h3>
+                        <h3><span class="booking-section-number">01</span><span>Guest Details<small>Primary guest contact &amp; ID info</small></span></h3>
                         <div class="form-row-flex booking-guest-top-row" style="display:grid; grid-template-columns: 1fr 1.25fr; gap:12px; align-items:end;">
                             <div class="form-group">
                                 <label for="mb-guest-name">Guest Name *</label>
@@ -1114,9 +1043,86 @@
                         </div>
                     </section>
 
-                    <!-- 03 AGENT DETAILS -->
+                    <!-- 02 NUMBER OF PEOPLE -->
                     <section class="form-section-card booking-section">
-                        <h3><span class="booking-section-number">03</span><span>Agent Details<small>Source &amp; commission parameters</small></span></h3>
+                        <h3><span class="booking-section-number">02</span><span>Number of People<small>Adults and children count</small></span></h3>
+                        <div class="form-row-flex booking-person-row" style="margin-top:0;">
+                            <div class="form-group">
+                                <label for="mb-adults">Adults</label>
+                                <select id="mb-adults" class="form-select">
+                                    <option value="1">1 Adult</option>
+                                    <option value="2" selected>2 Adults</option>
+                                    <option value="3">3 Adults</option>
+                                    <option value="4">4 Adults</option>
+                                    <option value="5">5 Adults</option>
+                                    <option value="6">6 Adults</option>
+                                    <option value="7">7 Adults</option>
+                                    <option value="8">8 Adults</option>
+                                    <option value="9">9 Adults</option>
+                                    <option value="10">10 Adults</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="mb-children">Children</label>
+                                <select id="mb-children" class="form-select">
+                                    <option value="0" selected>0 Children</option>
+                                    <option value="1">1 Child</option>
+                                    <option value="2">2 Children</option>
+                                    <option value="3">3 Children</option>
+                                    <option value="4">4 Children</option>
+                                    <option value="5">5 Children</option>
+                                </select>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- RIGHT COLUMN: 03 STAY DETAILS & 04 AGENT DETAILS -->
+                <div class="booking-col-right">
+                    <!-- 03 STAY DETAILS -->
+                    <section class="form-section-card booking-section">
+                        <h3><span class="booking-section-number">03</span><span>Stay Details<small>Choose check-in / check-out date range and times</small></span></h3>
+                        <div class="form-row-flex booking-date-range-row" style="display:grid; grid-template-columns: 1fr 92px; gap:12px; margin-bottom: 12px; align-items:end;">
+                            <div class="form-group">
+                                <label for="mb-date-range">Check-in – Check-out Dates</label>
+                                <input type="text" id="mb-date-range" class="form-input-text booking-range-input" placeholder="Select check-in &amp; check-out dates" readonly style="cursor:pointer; background:#ffffff;">
+                                <input type="hidden" id="mb-check-in">
+                                <input type="hidden" id="mb-check-out">
+                            </div>
+                            <div class="form-group booking-night-field">
+                                <label for="mb-nights">Nights</label>
+                                <input type="text" id="mb-nights" class="form-input-text" readonly value="1">
+                            </div>
+                        </div>
+                        <div class="form-row-flex booking-time-row" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom: 16px; align-items:end;">
+                            <div class="form-group">
+                                <label for="mb-check-in-time">Check-in Time</label>
+                                <input type="time" id="mb-check-in-time" class="form-input-text" value="13:00" onchange="refreshManualRoomAvailability(); calculateBookingTotal();">
+                            </div>
+                            <div class="form-group">
+                                <label for="mb-check-out-time">Check-out Time</label>
+                                <input type="time" id="mb-check-out-time" class="form-input-text" value="11:00" onchange="refreshManualRoomAvailability(); calculateBookingTotal();">
+                            </div>
+                        </div>
+                        <div class="form-row-flex" style="display:grid; grid-template-columns: 1fr 140px; gap:12px; margin-bottom:0; align-items:end;">
+                            <div class="form-group">
+                                <label for="mb-room-type">Room Type</label>
+                                <select id="mb-room-type" class="form-select">
+                                    <option value="">Select type</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="mb-room-quantity">No. of Rooms</label>
+                                <select id="mb-room-quantity" class="form-select" onchange="calculateBookingTotal()">
+                                    <option value="">Select</option>
+                                </select>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 04 AGENT DETAILS -->
+                    <section class="form-section-card booking-section">
+                        <h3><span class="booking-section-number">04</span><span>Agent Details<small>Source &amp; commission parameters</small></span></h3>
                         <div class="form-row-flex" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; align-items:end;">
                             <div class="form-group">
                                 <label for="mb-booking-source">Booking Source</label>
@@ -1141,10 +1147,10 @@
                     </section>
                 </div>
 
-                <!-- FULL WIDTH: 04 PAYMENT DETAILS -->
+                <!-- FULL WIDTH: 05 PAYMENT DETAILS -->
                 <div class="booking-col-full">
                     <section class="form-section-card booking-section booking-payment-section">
-                        <h3><span class="booking-section-number">04</span><span>Payment Details<small>Room price, GST included total &amp; advance</small></span></h3>
+                        <h3><span class="booking-section-number">05</span><span>Payment Details<small>Room price, GST included total &amp; advance</small></span></h3>
                         <div class="form-row-flex booking-payment-row">
                             <div class="form-group">
                                 <label for="mb-rent">Room Price (₹ / night)</label>
@@ -1247,15 +1253,20 @@
                     <table class="table-reservations">
                         <thead>
                             <tr>
+                                <th>Booking #</th>
+                                <th>INV #</th>
                                 <th>Guest Name</th>
-                                <th>Check-in</th>
-                                <th>Check-out</th>
-                                <th>Rooms</th>
-                                <th>Booked on</th>
-                                <th>Status</th>
-                                <th>Price</th>
-                                <th>Commission / GST</th>
-                                <th>Booking number &amp; Actions</th>
+                                <th>Mobile</th>
+                                <th>Number of People</th>
+                                <th>Check-in Date &amp; Time</th>
+                                <th>Check-out Date &amp; Time</th>
+                                <th>Room Type</th>
+                                <th>Nights</th>
+                                <th>Room Price</th>
+                                <th>Booking Total</th>
+                                <th>Paid Amount</th>
+                                <th>Due Amount</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody id="reservations-table-body"></tbody>
@@ -2442,7 +2453,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=home-header-65"></script>
+    <script type="module" src="../js/admin_main.js?v=bookings-order-66"></script>
 </body>
 
 </html>
