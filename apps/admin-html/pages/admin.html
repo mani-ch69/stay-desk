@@ -13,7 +13,7 @@
     <title>StayDesk | Hotel Admin Portal</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles/portal_style.css?v=home-date-79">
+    <link rel="stylesheet" href="../styles/portal_style.css?v=home-revenue-82">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -204,42 +204,66 @@
                         </div>
                         <time id="dash-current-date" class="apk-date-pill apk-date-pill-inline" aria-label="Current date and time">Loading date and time…</time>
                     </div>
-                    <div class="apk-stays-grid">
-                        <button type="button" class="apk-metric-tile" data-stay-filter="CHECK_IN" onclick="toggleDashboardStayFilter('CHECK_IN')">
-                            <span class="apk-metric-top">
-                                <span>Check-in</span>
-                                <span class="apk-metric-icon is-green" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                    <div class="apk-overview-main-row">
+                        <div class="apk-stays-grid">
+                            <button type="button" class="apk-metric-tile" data-stay-filter="CHECK_IN" onclick="toggleDashboardStayFilter('CHECK_IN')">
+                                <span class="apk-metric-top">
+                                    <span>Check-in</span>
+                                    <span class="apk-metric-icon is-green" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                                    </span>
                                 </span>
-                            </span>
-                            <strong id="apk-metric-checkin">0</strong>
-                        </button>
-                        <button type="button" class="apk-metric-tile" data-stay-filter="STAYOVER" onclick="toggleDashboardStayFilter('STAYOVER')">
-                            <span class="apk-metric-top">
-                                <span>Stayover</span>
-                                <span class="apk-metric-icon is-blue" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+                                <strong id="apk-metric-checkin">0</strong>
+                            </button>
+                            <button type="button" class="apk-metric-tile" data-stay-filter="STAYOVER" onclick="toggleDashboardStayFilter('STAYOVER')">
+                                <span class="apk-metric-top">
+                                    <span>Stayover</span>
+                                    <span class="apk-metric-icon is-blue" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+                                    </span>
                                 </span>
-                            </span>
-                            <strong id="apk-metric-stayover">0</strong>
-                        </button>
-                        <button type="button" class="apk-metric-tile" data-stay-filter="CHECK_OUT" onclick="toggleDashboardStayFilter('CHECK_OUT')">
-                            <span class="apk-metric-top">
-                                <span>Check-out</span>
-                                <span class="apk-metric-icon is-orange" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                                <strong id="apk-metric-stayover">0</strong>
+                            </button>
+                            <button type="button" class="apk-metric-tile" data-stay-filter="CHECK_OUT" onclick="toggleDashboardStayFilter('CHECK_OUT')">
+                                <span class="apk-metric-top">
+                                    <span>Check-out</span>
+                                    <span class="apk-metric-icon is-orange" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                                    </span>
                                 </span>
-                            </span>
-                            <strong id="apk-metric-checkout">0</strong>
-                        </button>
+                                <strong id="apk-metric-checkout">0</strong>
+                            </button>
+                        </div>
+
+                        <div class="apk-revenue-inline" aria-label="Revenue Summary">
+                            <div class="apk-rev-head">
+                                <span class="apk-rev-title">Revenue Summary</span>
+                                <span class="apk-pill-subtle">Live</span>
+                                <button type="button" class="apk-rev-link" onclick="switchTab('guest-ledger')">Ledger →</button>
+                            </div>
+                            <div class="apk-rev-metrics">
+                                <div class="apk-rev-stat">
+                                    <label><span class="dot blue"></span>Total</label>
+                                    <strong id="dash-revenue-total">₹ 0</strong>
+                                </div>
+                                <div class="apk-rev-stat">
+                                    <label><span class="dot green"></span>Collected</label>
+                                    <strong id="dash-paid-revenue" class="is-collected">₹ 0</strong>
+                                </div>
+                                <div class="apk-rev-stat">
+                                    <label><span class="dot orange"></span>Outstanding</label>
+                                    <strong id="dash-pending-revenue" class="is-due">₹ 0</strong>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <!-- DASHBOARD BOTTOM GRID -->
-            <div class="dashboard-bottom-grid">
+            <div class="dashboard-bottom-grid dashboard-bottom-full">
                 <!-- RECENT / FILTERED BOOKINGS (ADMIN APK CARD FEED) -->
-                <div class="apk-glass-panel grid-span-2">
+                <div class="apk-glass-panel">
                     <div class="apk-panel-header">
                         <div class="apk-panel-title-wrap">
                             <h2 id="dash-bookings-title">Recent Bookings</h2>
@@ -249,29 +273,6 @@
                     </div>
                     <div id="dash-recent-bookings-cards" class="apk-booking-cards-feed">
                         <!-- APK-style booking cards injected by JS -->
-                    </div>
-                </div>
-
-                <!-- RIGHT SIDEBAR: REVENUE SUMMARY -->
-                <div class="column-stack">
-                    <div class="card-ui apk-glass-panel">
-                        <div class="card-head">
-                            <span>Revenue Summary</span>
-                            <span class="apk-pill-subtle">Live</span>
-                        </div>
-                        <div class="card-body">
-                            <div class="revenue-total">
-                                <label>Total Revenue</label>
-                                <h2 id="dash-revenue-total">₹ 0</h2>
-                                <span id="dash-collected-sub" class="trend-up">Collected: ₹ 0</span>
-                            </div>
-                            <div class="revenue-breakdown">
-                                <div class="rev-item"><span class="dot blue"></span> Room Revenue <b id="dash-room-revenue">₹ 0</b></div>
-                                <div class="rev-item"><span class="dot green"></span> Collected <b id="dash-paid-revenue">₹ 0</b></div>
-                                <div class="rev-item"><span class="dot orange"></span> Outstanding <b id="dash-pending-revenue">₹ 0</b></div>
-                            </div>
-                            <div class="view-all-link" onclick="switchTab('guest-ledger')">Open Guest Ledger →</div>
-                        </div>
                     </div>
                 </div>
             </div>
