@@ -20,7 +20,7 @@ import {
     renderGuestLedger,
     renderRoomDetails,
     getNoShowEligibility
-} from './components/adminUI.js?v=stay-buckets-77';
+} from './components/adminUI.js?v=no-checkin-80';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,

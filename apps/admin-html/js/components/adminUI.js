@@ -322,7 +322,6 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
                         <span>Due: <strong class="${balance > 0 ? 'is-due' : 'is-paid'}">₹${balance.toLocaleString('en-IN')}</strong></span>
                     </div>
                     <div class="apk-booking-actions">
-                        ${canCheckIn ? `<button class="btn btn-primary btn-sm" type="button" onclick="window.updateBookingStatus('${id}', 'CHECKED_IN', true)">Check In</button>` : ''}
                         ${canCheckOut ? `<button class="btn btn-outline btn-sm" type="button" onclick="window.updateBookingStatus('${id}', 'COMPLETED', true)">Check Out</button>` : ''}
                     </div>
                 </div>
