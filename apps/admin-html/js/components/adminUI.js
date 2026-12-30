@@ -340,25 +340,52 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
     }).join('');
 }
 
+function getLedgerStatusInfo(booking) {
+    const { effNorm } = getBookingActionFlags(booking);
+    if (effNorm === 'CONFIRMED' || effNorm === 'BOOKED') return { key: 'OK', label: 'OK', cssClass: 'confirmed' };
+    if (effNorm === 'CHECK-IN' || effNorm === 'CHECK_IN' || effNorm === 'CHECK_IN_DUE') return { key: 'CHECK_IN', label: 'Check-In', cssClass: 'pending' };
+    if (effNorm === 'CHECKED_IN') return { key: 'CHECK_IN', label: 'Check-In', cssClass: 'active' };
+    if (effNorm === 'STAYOVER') return { key: 'STAYOVER', label: 'Stayover', cssClass: 'active' };
+    if (effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT' || effNorm === 'CHECK_OUT_DUE') return { key: 'CHECK_OUT', label: 'Check-Out', cssClass: 'pending' };
+    if (effNorm === 'COMPLETED' || effNorm === 'AUTO_CHECKED_OUT' || effNorm === 'CHECKED_OUT') return { key: 'CHECK_OUT', label: 'Check-Out', cssClass: 'confirmed' };
+    if (effNorm === 'NO-SHOW' || effNorm === 'NO_SHOW' || effNorm === 'NOSHOW') return { key: 'NO_SHOW', label: 'No Show', cssClass: 'cancelled' };
+    if (effNorm === 'CANCELLED' || effNorm === 'CANCELED' || effNorm === 'CANCEL' || effNorm === 'DELETED' || effNorm === 'REMOVED') return { key: 'CANCELLED', label: 'Cancelled', cssClass: 'cancelled' };
+    return { key: 'OK', label: 'OK', cssClass: 'confirmed' };
+}
+
 export function renderReservationsTable(container, bookings, searchFilter = '', statusFilter = '', options = {}) {
     if (!container) return;
+
+    const formatDate = timestamp => {
+        if (!timestamp) return '—';
+        const date = new Date(Number(timestamp));
+        return Number.isNaN(date.getTime())
+            ? '—'
+            : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    };
+    const formatCurrency = amount => `₹${amount.toLocaleString('en-IN')}`;
 
     let filtered = [...(bookings || [])];
 
     if (searchFilter) {
-        const query = searchFilter.toLowerCase();
-        filtered = filtered.filter(b =>
-            (b.guestName && b.guestName.toLowerCase().includes(query)) ||
-            (b.bookingNumber && b.bookingNumber.toLowerCase().includes(query)) ||
-            (b.invoiceNumber && b.invoiceNumber.toLowerCase().includes(query)) ||
-            (b.guestPhone && b.guestPhone.toLowerCase().includes(query)) ||
-            (b.roomType && b.roomType.toLowerCase().includes(query)) ||
-            (b.roomNumber && String(b.roomNumber).toLowerCase().includes(query))
-        );
+        const query = String(searchFilter).trim().toLowerCase();
+        if (query) {
+            filtered = filtered.filter(b => [
+                b.guestName,
+                b.guestPhone,
+                b.guestEmail,
+                b.bookingNumber,
+                b.invoiceNumber,
+                b.roomType,
+                b.roomCategoryId,
+                b.roomNumber
+            ].filter(Boolean).join(' ').toLowerCase().includes(query));
+        }
     }
 
-    if (statusFilter && statusFilter !== 'ALL') {
-        filtered = filtered.filter(b => (b.status || 'BOOKED').toUpperCase() === statusFilter.toUpperCase());
+    const selectedStatus = String(statusFilter || 'ALL').toUpperCase();
+    if (selectedStatus && selectedStatus !== 'ALL') {
+        filtered = filtered.filter(b => getLedgerStatusInfo(b).key === selectedStatus);
     }
 
     if (options.fromMs || options.toMs) {
@@ -374,50 +401,41 @@ export function renderReservationsTable(container, bookings, searchFilter = '', 
     filtered.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
 
     if (filtered.length === 0) {
-        container.innerHTML = `<tr><td colspan="14" style="text-align:center; padding: 30px; color: #888;">No reservations matching criteria</td></tr>`;
+        container.innerHTML = `<tr><td colspan="7" class="ledger-empty-state">No reservations matching criteria</td></tr>`;
         return;
     }
 
-    container.innerHTML = filtered.map(b => {
-        const id = escapeRoomField(b.id || '');
-        const bookingNo = String(b.bookingNumber || (id ? id.slice(-8) : '—')).trim();
-        const agentLabel = String(b.bookingAgent || b.bookingSource || b.externalChannel || b.source || 'Direct').trim();
-        const adults = Math.max(0, Number(b.adults ?? b.guestCount ?? b.numGuests) || 0);
-        const children = Math.max(0, Number(b.children) || 0);
-        const totalGuests = adults + children || Math.max(1, Number(b.guestCount) || 1);
-        const peopleLabel = children > 0 ? `${adults}A, ${children}C (${totalGuests})` : `${totalGuests} Guest${totalGuests === 1 ? '' : 's'}`;
-
-        const { ciKey, coKey } = getBookingDateRange(b);
-        const nights = Math.max(1, Number(b.nights) || getNightCount(ciKey, coKey));
-        const roomQty = Math.max(1, Number(b.roomQuantity) || 1);
-        const total = Number(b.totalAmount) || 0;
-        const paid = Number(b.advancePaid) || 0;
-        const due = Math.max(0, total - paid);
-        const roomPriceRaw = Number(b.roomPrice ?? b.pricePerNight ?? b.basePrice ?? b.rent);
-        const roomPrice = Number.isFinite(roomPriceRaw) && roomPriceRaw > 0
-            ? roomPriceRaw
-            : Math.round(total / (nights * roomQty));
-
-        const fmtDate = (ts) => ts ? new Date(Number(ts)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
-        const ciTime = b.checkInTimeLabel || b.checkInTime || '';
-        const coTime = b.checkOutTimeLabel || b.checkOutTime || '';
+    container.innerHTML = filtered.map(booking => {
+        const { label: statusLabel, cssClass: statusClass } = getLedgerStatusInfo(booking);
+        const total = Number(booking.totalAmount) || 0;
+        const serviceCharge = Number(booking.otherChargeAmount ?? booking.serviceCharge ?? booking.extraCharges ?? 0) || 0;
+        const paid = Number(booking.advancePaid) || 0;
+        const due = Math.max(total - paid, 0);
+        const nights = booking.checkInDate && booking.checkOutDate
+            ? Math.max(1, Math.round((Number(booking.checkOutDate) - Number(booking.checkInDate)) / 86400000))
+            : null;
+        const roomQty = Math.max(1, Number(booking.roomQuantity) || 1);
+        const rawRoomPrice = Number(booking.roomPrice ?? booking.pricePerNight ?? booking.basePrice ?? booking.rent);
+        const roomPrice = Number.isFinite(rawRoomPrice) && rawRoomPrice > 0
+            ? rawRoomPrice
+            : Math.round(Math.max(0, total - serviceCharge) / ((nights || 1) * roomQty));
 
         return `
             <tr>
-                <td><b>${escapeRoomField(bookingNo)}</b></td>
-                <td>${escapeRoomField(agentLabel)}</td>
-                <td><strong>${escapeRoomField(b.guestName || 'Guest')}</strong></td>
-                <td>${escapeRoomField(b.guestPhone || '—')}</td>
-                <td>${escapeRoomField(peopleLabel)}</td>
-                <td>${fmtDate(b.checkInDate)}${ciTime ? `<br><small style="color:#64748B;">${escapeRoomField(ciTime)}</small>` : ''}</td>
-                <td>${fmtDate(b.checkOutDate)}${coTime ? `<br><small style="color:#64748B;">${escapeRoomField(coTime)}</small>` : ''}</td>
-                <td>${escapeRoomField(b.roomType || b.roomCategoryId || 'Deluxe Room')}${roomQty > 1 ? `<br><small style="color:#64748B;">${roomQty} rooms</small>` : ''}</td>
-                <td style="text-align:center;"><strong>${nights}</strong></td>
-                <td>₹${Math.round(roomPrice).toLocaleString('en-IN')}</td>
-                <td><strong>₹${Math.round(total).toLocaleString('en-IN')}</strong></td>
-                <td style="color:#16A34A; font-weight:700;">₹${Math.round(paid).toLocaleString('en-IN')}</td>
-                <td style="color:${due > 0 ? '#DC2626' : '#16A34A'}; font-weight:700;">₹${Math.round(due).toLocaleString('en-IN')}</td>
-                <td>${UI.badge(b)}</td>
+                <td>
+                    <div class="ledger-guest-name">${escapeRoomField(booking.guestName || 'Guest')}</div>
+                    <small class="ledger-muted">${escapeRoomField(booking.guestPhone || booking.guestEmail || 'No contact added')}</small>
+                    <small class="ledger-booking-ref">BK# ${escapeRoomField(booking.bookingNumber || booking.id || '—')} · INV# ${escapeRoomField(booking.invoiceNumber || ((booking.bookingNumber || booking.id) ? `INV-${String(booking.bookingNumber || booking.id).slice(-6).toUpperCase()}` : '—'))}</small>
+                </td>
+                <td>
+                    <div class="ledger-stay-dates">${formatDate(booking.checkInDate)} – ${formatDate(booking.checkOutDate)}</div>
+                    <small class="ledger-muted">${nights ? `${nights} night${nights === 1 ? '' : 's'}` : 'Dates not set'}${booking.checkInTimeLabel || booking.checkOutTimeLabel ? ` · ${escapeRoomField(booking.checkInTimeLabel || '12:00 PM')} → ${escapeRoomField(booking.checkOutTimeLabel || '12:00 PM')}` : ''}</small>
+                </td>
+                <td>${formatCurrency(roomPrice)}</td>
+                <td>${formatCurrency(total)}</td>
+                <td>${formatCurrency(paid)}</td>
+                <td class="${due > 0 ? 'ledger-due' : 'ledger-paid'}">${formatCurrency(due)}</td>
+                <td><span class="ledger-status ledger-status-${statusClass}">${escapeRoomField(statusLabel)}</span></td>
             </tr>
         `;
     }).join('');
@@ -475,19 +493,6 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
     if (activeElement) activeElement.textContent = String(activeCount);
     if (checkedInElement) checkedInElement.textContent = String(checkedInCount);
     if (balanceElement) balanceElement.textContent = formatCurrency(outstandingBalance);
-
-    const getLedgerStatusInfo = booking => {
-        const { effNorm } = getBookingActionFlags(booking);
-        if (effNorm === 'CONFIRMED' || effNorm === 'BOOKED') return { key: 'OK', label: 'OK', cssClass: 'confirmed' };
-        if (effNorm === 'CHECK-IN' || effNorm === 'CHECK_IN' || effNorm === 'CHECK_IN_DUE') return { key: 'CHECK_IN', label: 'Check-In', cssClass: 'pending' };
-        if (effNorm === 'CHECKED_IN') return { key: 'CHECK_IN', label: 'Check-In', cssClass: 'active' };
-        if (effNorm === 'STAYOVER') return { key: 'STAYOVER', label: 'Stayover', cssClass: 'active' };
-        if (effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT' || effNorm === 'CHECK_OUT_DUE') return { key: 'CHECK_OUT', label: 'Check-Out', cssClass: 'pending' };
-        if (effNorm === 'COMPLETED' || effNorm === 'AUTO_CHECKED_OUT' || effNorm === 'CHECKED_OUT') return { key: 'CHECK_OUT', label: 'Check-Out', cssClass: 'confirmed' };
-        if (effNorm === 'NO-SHOW' || effNorm === 'NO_SHOW' || effNorm === 'NOSHOW') return { key: 'NO_SHOW', label: 'No Show', cssClass: 'cancelled' };
-        if (effNorm === 'CANCELLED' || effNorm === 'CANCELED' || effNorm === 'CANCEL' || effNorm === 'DELETED' || effNorm === 'REMOVED') return { key: 'CANCELLED', label: 'Cancelled', cssClass: 'cancelled' };
-        return { key: 'OK', label: 'OK', cssClass: 'confirmed' };
-    };
 
     const query = String(searchFilter || '').trim().toLowerCase();
     const selectedStatus = String(statusFilter || 'ALL').toUpperCase();
