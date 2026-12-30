@@ -20,7 +20,7 @@ import {
     renderGuestLedger,
     renderRoomDetails,
     getNoShowEligibility
-} from './components/adminUI.js?v=today-reports-85';
+} from './components/adminUI.js?v=today-reports-86';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,

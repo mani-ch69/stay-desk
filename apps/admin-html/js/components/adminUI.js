@@ -393,7 +393,18 @@ export function renderReservationsTable(container, bookings, searchFilter = '', 
         });
     }
 
-    filtered.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+    const todayKey = istDateKey(Date.now());
+    filtered.sort((a, b) => {
+        const aCi = getBookingDateRange(a).ciKey || '';
+        const bCi = getBookingDateRange(b).ciKey || '';
+        const aUpcoming = aCi >= todayKey;
+        const bUpcoming = bCi >= todayKey;
+        if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
+        if (aCi !== bCi) {
+            return aUpcoming ? aCi.localeCompare(bCi) : bCi.localeCompare(aCi);
+        }
+        return (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0);
+    });
 
     if (filtered.length === 0) {
         container.innerHTML = `<tr><td colspan="7" class="ledger-empty-state">No reservations matching criteria</td></tr>`;
