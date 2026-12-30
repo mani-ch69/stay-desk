@@ -105,6 +105,7 @@ export function getNoShowEligibility(booking) {
 export function getDashboardStayBuckets(bookings, nowMs = Date.now()) {
     const todayKey = istDateKey(nowMs);
 
+    const todayBookings = [];
     const okBookings = [];
     const checkInBookings = [];
     const stayoverBookings = [];
@@ -114,6 +115,17 @@ export function getDashboardStayBuckets(bookings, nowMs = Date.now()) {
 
     (bookings || []).forEach(b => {
         if (!b || typeof b !== 'object') return;
+        const { ciKey, coKey } = getBookingDateRange(b);
+        const bookedKey = Number(b.timestamp) > 0 ? istDateKey(Number(b.timestamp)) : '';
+        const cancelledKey = Number(b.cancelledAt) > 0 ? istDateKey(Number(b.cancelledAt)) : '';
+        const noShowKey = Number(b.noShowAt) > 0 ? istDateKey(Number(b.noShowAt)) : '';
+        const isToday = (ciKey <= todayKey && todayKey <= coKey) ||
+            bookedKey === todayKey ||
+            cancelledKey === todayKey ||
+            noShowKey === todayKey;
+        if (!isToday) return;
+
+        todayBookings.push(b);
         const { key } = getLedgerStatusInfo(b);
         if (key === 'OK') okBookings.push(b);
         else if (key === 'CHECK_IN') checkInBookings.push(b);
@@ -124,7 +136,7 @@ export function getDashboardStayBuckets(bookings, nowMs = Date.now()) {
         else okBookings.push(b);
     });
 
-    return { okBookings, checkInBookings, stayoverBookings, checkOutBookings, cancelledBookings, noShowBookings, todayKey };
+    return { todayBookings, okBookings, checkInBookings, stayoverBookings, checkOutBookings, cancelledBookings, noShowBookings, todayKey };
 }
 
 export function renderDashboardStats(bookings, rooms) {
@@ -190,7 +202,7 @@ export function renderDashboardStats(bookings, rooms) {
 export function renderDashBookings(container, bookings, rooms = [], activeFilter = 'ALL', searchQuery = '') {
     if (!container) return;
 
-    const { okBookings, checkInBookings, stayoverBookings, checkOutBookings, cancelledBookings, noShowBookings } = getDashboardStayBuckets(bookings);
+    const { todayBookings, okBookings, checkInBookings, stayoverBookings, checkOutBookings, cancelledBookings, noShowBookings } = getDashboardStayBuckets(bookings);
     const bucketMap = {
         OK: okBookings,
         CHECK_IN: checkInBookings,
@@ -199,7 +211,7 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
         CANCELLED: cancelledBookings,
         NO_SHOW: noShowBookings
     };
-    let source = bucketMap[activeFilter] ? bucketMap[activeFilter] : [...(bookings || [])];
+    let source = bucketMap[activeFilter] ? bucketMap[activeFilter] : todayBookings;
 
     const query = String(searchQuery || '').trim().toLowerCase();
     if (query) {
@@ -243,14 +255,14 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
 
     if (sorted.length === 0) {
         const emptyMessages = {
-            OK: 'No OK bookings',
-            CHECK_IN: 'No check-in bookings',
-            STAYOVER: 'No stayover bookings',
-            CHECK_OUT: 'No check-out bookings',
-            CANCELLED: 'No cancelled bookings',
-            NO_SHOW: 'No no-show bookings'
+            OK: 'No OK bookings today',
+            CHECK_IN: 'No check-in bookings today',
+            STAYOVER: 'No stayover bookings today',
+            CHECK_OUT: 'No check-out bookings today',
+            CANCELLED: 'No cancelled bookings today',
+            NO_SHOW: 'No no-show bookings today'
         };
-        const emptyText = emptyMessages[activeFilter] || (query ? 'No bookings match your search' : 'No bookings yet');
+        const emptyText = emptyMessages[activeFilter] || (query ? 'No bookings match your search today' : 'No bookings for today');
         container.innerHTML = `<div class="apk-empty-glass">${emptyText}</div>`;
         return;
     }

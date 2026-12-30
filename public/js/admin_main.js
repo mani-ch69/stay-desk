@@ -20,7 +20,7 @@ import {
     renderGuestLedger,
     renderRoomDetails,
     getNoShowEligibility
-} from './components/adminUI.js?v=home-6status-83';
+} from './components/adminUI.js?v=today-reports-85';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,
@@ -1278,14 +1278,14 @@ function renderDashboardFeed() {
     const actionBtn = document.getElementById('dash-bookings-action-btn');
 
     const filterLabels = {
-        OK: 'OK Bookings',
-        CHECK_IN: 'Check-In Bookings',
-        STAYOVER: 'Stayover Bookings',
-        CHECK_OUT: 'Check-Out Bookings',
-        CANCELLED: 'Cancelled Bookings',
-        NO_SHOW: 'No Show Bookings'
+        OK: "Today's OK",
+        CHECK_IN: "Today's Check-In",
+        STAYOVER: "Today's Stayover",
+        CHECK_OUT: "Today's Check-Out",
+        CANCELLED: "Today's Cancelled",
+        NO_SHOW: "Today's No Show"
     };
-    if (titleEl) titleEl.textContent = filterLabels[dashboardStayFilter] || 'Recent Bookings';
+    if (titleEl) titleEl.textContent = filterLabels[dashboardStayFilter] || "Today's Bookings";
     if (filterPill) {
         filterPill.textContent = dashboardStayFilter === 'ALL' ? '' : (filterLabels[dashboardStayFilter] || '');
         filterPill.classList.toggle('hidden', dashboardStayFilter === 'ALL');
