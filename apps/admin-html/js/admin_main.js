@@ -567,7 +567,11 @@ async function continueAfterPhoneVerification(user) {
         const resolvedName = resolveLoginName(user, currentAdminProfile, hotelSetupDetails);
         updateHeaderIdentity(user, resolvedName, hotelId, hotelSetupDetails);
 
+        const needsInitialSetup = !hotelSetupComplete && !hotelSetupSkipped && !String(hotelSetupDetails.hotelName || '').trim();
         showDashboardForUser(user);
+        if (needsInitialSetup) {
+            showHotelSetupForm(user, hotelSetupDetails);
+        }
     } catch (error) {
         console.error('Login session resolution failed:', error);
         hotelSetupRequestInProgress = false;
@@ -576,37 +580,17 @@ async function continueAfterPhoneVerification(user) {
 }
 
 function showHotelSetupForm(user, details) {
-    const setupView = document.getElementById('hotel-setup-view');
-    if (!setupView) return;
-    document.querySelector('.header-main')?.classList.add('hidden');
-    document.querySelector('main.container')?.classList.add('hidden');
-    document.getElementById('mobile-bottom-nav')?.classList.add('hidden');
     document.getElementById('auth-required-view')?.classList.add('hidden');
-    setupView.classList.remove('hidden');
-    document.getElementById('hotel-setup-loading')?.classList.add('hidden');
-    document.getElementById('hotel-setup-form')?.classList.remove('hidden');
-    document.getElementById('hotel-setup-retry')?.classList.add('hidden');
-    document.getElementById('skip-hotel-setup')?.classList.toggle('hidden', hotelSetupComplete);
-    document.querySelector('.hotel-setup-skip-hint')?.classList.toggle('hidden', hotelSetupComplete);
-    setHotelSetupStatus(
-        hotelSetupComplete
-            ? 'Update your property details.'
-            : hotelSetupSkipped
-                ? 'Finish setting up your property whenever you are ready.'
-                : 'Add your property details to continue.'
-    );
-
-    document.getElementById('setup-hotel-name').value = details.hotelName || '';
-    document.getElementById('setup-owner-name').value = details.ownerName || '';
-    document.getElementById('setup-phone').value =
-        normalizeIndianPhone(details.phone)?.local || '';
-    document.getElementById('setup-email').value = details.email || '';
-    document.getElementById('setup-address').value = details.address || '';
-    document.getElementById('setup-city').value = details.city || '';
-    document.getElementById('setup-state').value = details.state || '';
-    document.getElementById('setup-pin-code').value = details.pinCode || '';
-    document.getElementById('setup-property-type').value = details.hotelType || 'Hotel';
-    setHotelSetupError('');
+    document.querySelector('.header-main')?.classList.remove('hidden');
+    document.querySelector('main.container')?.classList.remove('hidden');
+    document.getElementById('mobile-bottom-nav')?.classList.remove('hidden');
+    updateGeneralInfoPanel(details || hotelSetupDetails || {}, getHotelId());
+    window.switchTab?.('property-detail');
+    window.switchSubTab?.('general-info');
+    requestAnimationFrame(() => {
+        syncFixedHeaderOffset();
+        document.getElementById('bd-hotel-name')?.focus();
+    });
 }
 
 function syncFixedHeaderOffset() {
@@ -677,80 +661,7 @@ function setHotelSetupError(message) {
 }
 
 async function saveHotelSetup(event) {
-    event.preventDefault();
-    setHotelSetupError('');
-
-    const user = auth.currentUser;
-    if (!user || user.uid !== hotelSetupUserId) {
-        setHotelSetupError('Your sign-in session expired. Please sign in again.');
-        return;
-    }
-
-    const hotelName = document.getElementById('setup-hotel-name').value.trim();
-    const ownerName = document.getElementById('setup-owner-name').value.trim();
-    const phone = normalizeIndianPhone(document.getElementById('setup-phone').value);
-    const email = document.getElementById('setup-email').value.trim();
-    const address = document.getElementById('setup-address').value.trim();
-    const city = document.getElementById('setup-city').value.trim();
-    const state = document.getElementById('setup-state').value.trim();
-    const pinCode = document.getElementById('setup-pin-code').value.trim();
-    const hotelType = document.getElementById('setup-property-type').value;
-    if (!hotelName || !ownerName || !phone || !email || !address || !city || !state ||
-        !/^\d{6}$/.test(pinCode) || !hotelType) {
-        setHotelSetupError('Please complete all fields with a valid Indian phone and 6-digit PIN code.');
-        return;
-    }
-
-    const saveButton = document.getElementById('save-hotel-setup');
-    if (saveButton) saveButton.disabled = true;
-    setHotelSetupStatus('Saving hotel setup…');
-
-    const hotelId = getHotelId();
-    try {
-        if (auth.currentUser?.uid !== user.uid || hotelSetupUserId !== user.uid) {
-            throw new Error('Your sign-in session changed. Please sign in again.');
-        }
-
-        const updates = {
-            [`hotels/${hotelId}/business_details/hotelName`]: hotelName,
-            [`hotels/${hotelId}/business_details/ownerName`]: ownerName,
-            [`hotels/${hotelId}/business_details/hotelType`]: hotelType,
-            [`hotels/${hotelId}/business_details/address`]: address,
-            [`hotels/${hotelId}/business_details/city`]: city,
-            [`hotels/${hotelId}/business_details/state`]: state,
-            [`hotels/${hotelId}/business_details/pinCode`]: pinCode,
-            [`hotels/${hotelId}/business_details/phone`]: phone.local,
-            [`hotels/${hotelId}/business_details/email`]: email,
-            [`hotels/${hotelId}/business_details/isSetupComplete`]: true,
-            [`hotels/${hotelId}/business_details/isSetupSkipped`]: false
-        };
-
-        await db.ref().update(updates);
-        hotelSetupDetails = {
-            ...hotelSetupDetails,
-            isSetupComplete: true,
-            isSetupSkipped: false,
-            hotelName,
-            ownerName,
-            hotelType,
-            address,
-            city,
-            state,
-            pinCode,
-            phone: phone.local,
-            email
-        };
-        hotelSetupComplete = true;
-        hotelSetupSkipped = false;
-        setHotelSetupStatus('Setup complete. Opening your dashboard…');
-        showDashboardForUser(user);
-    } catch (error) {
-        console.error('Hotel setup save failed:', error);
-        setHotelSetupStatus('Hotel setup could not be saved.');
-        setHotelSetupError(`Could not save hotel setup: ${error.message}`);
-    } finally {
-        if (saveButton) saveButton.disabled = false;
-    }
+    return window.saveBusinessDetailsForm?.(event);
 }
 
 async function skipHotelSetup() {
