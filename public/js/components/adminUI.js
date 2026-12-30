@@ -47,9 +47,9 @@ export const UI = {
         let colorClass = 'status-gray';
         let displayText = text || 'Unknown';
 
-        if (normalized === 'CONFIRMED') {
+        if (normalized === 'CONFIRMED' || normalized === 'BOOKED') {
             colorClass = 'status-blue';
-            displayText = 'Confirmed';
+            displayText = 'OK';
         } else if (normalized === 'CHECK-IN' || normalized === 'CHECK_IN') {
             colorClass = 'status-green';
             displayText = 'Check-In';
@@ -506,10 +506,10 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
         const { effNorm, canCheckIn, canCheckOut } = getBookingActionFlags(booking);
         const status = getStatus(booking);
 
-        let statusLabel = 'Confirmed';
+        let statusLabel = 'OK';
         let statusClass = 'pending';
 
-        if (effNorm === 'CONFIRMED') { statusLabel = 'Confirmed'; statusClass = 'confirmed'; }
+        if (effNorm === 'CONFIRMED' || effNorm === 'BOOKED') { statusLabel = 'OK'; statusClass = 'confirmed'; }
         else if (effNorm === 'CHECK-IN' || effNorm === 'CHECK_IN' || effNorm === 'CHECK_IN_DUE') { statusLabel = 'Check-In'; statusClass = 'pending'; }
         else if (effNorm === 'CHECKED_IN') { statusLabel = 'Checked In'; statusClass = 'active'; }
         else if (effNorm === 'STAYOVER') { statusLabel = 'Stayover'; statusClass = 'active'; }
