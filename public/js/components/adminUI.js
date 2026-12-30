@@ -40,14 +40,14 @@ export const UI = {
         }
 
         const normalized = String(text ?? '').trim().toUpperCase().replace(/\s+/g, '_');
-        let colorClass = 'status-blue';
+        let colorClass = 'status-green';
         let displayText = 'OK';
 
         if (normalized === 'OK' || normalized === 'CONFIRMED' || normalized === 'BOOKED') {
-            colorClass = 'status-blue';
+            colorClass = 'status-green';
             displayText = 'OK';
         } else if (normalized === 'CHECK-IN' || normalized === 'CHECK_IN' || normalized === 'CHECK_IN_DUE' || normalized === 'CHECKED_IN') {
-            colorClass = 'status-green';
+            colorClass = 'status-blue';
             displayText = 'Check-In';
         } else if (normalized === 'STAYOVER') {
             colorClass = 'status-indigo';
@@ -285,7 +285,6 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
                         <span class="apk-bk-date">Booked: ${bookedDate}</span>
                     </div>
                     <div class="apk-card-top-right">
-                        <button type="button" class="booking-edit-icon-btn" title="Edit booking" aria-label="Edit booking" onclick="window.openEditBooking('${id}')">${EDIT_PENCIL_SVG}</button>
                         ${UI.badge(b)}
                     </div>
                 </div>
@@ -305,18 +304,6 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
                         <span>Paid: <strong class="is-paid">₹${paid.toLocaleString('en-IN')}</strong></span>
                         <span>Due: <strong class="${balance > 0 ? 'is-due' : 'is-paid'}">₹${balance.toLocaleString('en-IN')}</strong></span>
                     </div>
-                    <div class="apk-booking-actions">
-                        ${canCheckOut ? `<button class="btn btn-outline btn-sm" type="button" onclick="window.updateBookingStatus('${id}', 'COMPLETED', true)">Check Out</button>` : ''}
-                    </div>
-                </div>
-                <div class="apk-card-reservation-actions">
-                    <div class="apk-card-ra-title">Reservation actions</div>
-                    <div class="apk-card-ra-buttons">
-                        <button type="button" class="ba-action-btn ba-action-btn-compact" ${isClosed ? 'disabled' : ''} onclick="window.openBookingActionsModal('${id}', 'date-change')">Request date change</button>
-                        <button type="button" class="ba-action-btn ba-action-btn-compact" ${isClosed ? 'disabled' : ''} onclick="window.openBookingActionsModal('${id}', 'cancel')">Request to cancel reservation</button>
-                        <button type="button" class="ba-action-btn ba-action-btn-compact" ${noShow.allowed ? '' : 'disabled'} title="${escapeRoomField(noShow.reason)}" onclick="window.submitBookingNoShowDirect('${id}')">Mark as a no-show</button>
-                    </div>
-                    ${(status === 'BOOKED' || status === 'CONFIRMED') ? `<div class="apk-card-ra-hint">${escapeRoomField(noShow.reason)}</div>` : ''}
                 </div>
             </article>
         `;
@@ -326,11 +313,9 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
 function getLedgerStatusInfo(booking) {
     const { effNorm } = getBookingActionFlags(booking);
     if (effNorm === 'OK' || effNorm === 'CONFIRMED' || effNorm === 'BOOKED') return { key: 'OK', label: 'OK', cssClass: 'confirmed' };
-    if (effNorm === 'CHECK-IN' || effNorm === 'CHECK_IN' || effNorm === 'CHECK_IN_DUE') return { key: 'CHECK_IN', label: 'Check-In', cssClass: 'pending' };
-    if (effNorm === 'CHECKED_IN') return { key: 'CHECK_IN', label: 'Check-In', cssClass: 'active' };
-    if (effNorm === 'STAYOVER') return { key: 'STAYOVER', label: 'Stayover', cssClass: 'active' };
-    if (effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT' || effNorm === 'CHECK_OUT_DUE') return { key: 'CHECK_OUT', label: 'Check-Out', cssClass: 'pending' };
-    if (effNorm === 'COMPLETED' || effNorm === 'AUTO_CHECKED_OUT' || effNorm === 'CHECKED_OUT') return { key: 'CHECK_OUT', label: 'Check-Out', cssClass: 'confirmed' };
+    if (effNorm === 'CHECK-IN' || effNorm === 'CHECK_IN' || effNorm === 'CHECK_IN_DUE' || effNorm === 'CHECKED_IN') return { key: 'CHECK_IN', label: 'Check-In', cssClass: 'checked-in' };
+    if (effNorm === 'STAYOVER') return { key: 'STAYOVER', label: 'Stayover', cssClass: 'stayover' };
+    if (effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT' || effNorm === 'CHECK_OUT_DUE' || effNorm === 'COMPLETED' || effNorm === 'AUTO_CHECKED_OUT' || effNorm === 'CHECKED_OUT') return { key: 'CHECK_OUT', label: 'Check-Out', cssClass: 'pending' };
     if (effNorm === 'NO-SHOW' || effNorm === 'NO_SHOW' || effNorm === 'NOSHOW') return { key: 'NO_SHOW', label: 'No Show', cssClass: 'cancelled' };
     if (effNorm === 'CANCELLED' || effNorm === 'CANCELED' || effNorm === 'CANCEL' || effNorm === 'DELETED' || effNorm === 'REMOVED') return { key: 'CANCELLED', label: 'Cancelled', cssClass: 'cancelled' };
     return { key: 'OK', label: 'OK', cssClass: 'confirmed' };

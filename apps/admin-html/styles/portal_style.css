@@ -819,6 +819,7 @@ body.apk-shell-active main.container {
 }
 .status-green { background: #008009; color: white; }
 .status-blue { background: #006CE4; color: white; }
+.status-indigo { background: #4F46E5; color: white; }
 .status-gray { background: #64748B; color: white; }
 .status-red { background: #DC2626; color: white; }
 .status-orange { background: #D97706; color: white; }
@@ -1669,7 +1670,9 @@ body {
 }
 
 .ledger-status-confirmed { background: #e9f8ef; color: #16803d; }
-.ledger-status-checked-in { background: #eaf2ff; color: #2563eb; }
+.ledger-status-checked-in,
+.ledger-status-active { background: #eaf2ff; color: #2563eb; }
+.ledger-status-stayover { background: #e0e7ff; color: #4338ca; }
 .ledger-status-checked-out { background: #f0f2f6; color: #657187; }
 .ledger-status-cancelled { background: #fff0ef; color: #c2413b; }
 .ledger-status-pending { background: #fff6df; color: #a66b08; }
