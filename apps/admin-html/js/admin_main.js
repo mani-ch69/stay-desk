@@ -39,7 +39,7 @@ let allInboxMessages = [];
 let channelManagerConfig = {};
 let propertyConfigData = {};
 let calendarDatesConfig = {};
-let financeRange = 'This Month';
+let financeRange = 'This Financial Year';
 let calBaseMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let calSelectedStart = '';
 let calSelectedEnd = '';
@@ -1186,18 +1186,23 @@ function renderReviewsPanel(reviews) {
 
 function renderFinanceTab() {
     const tbody = document.getElementById('finance-transactions-body');
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    const start30Days = startOfToday - (30 * 86400000);
+    const toIstKey = ts => new Date(Number(ts)).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const todayKey = toIstKey(Date.now());
+    const [curYear, curMonth] = todayKey.split('-').map(Number);
+    const monthPrefix = `${curYear}-${String(curMonth).padStart(2, '0')}`;
+    const fyStartYear = curMonth >= 4 ? curYear : curYear - 1;
+    const fyStartKey = `${fyStartYear}-04-01`;
+    const fyEndKey = `${fyStartYear + 1}-03-31`;
 
     const filtered = (allBookings || []).filter(b => {
         const status = String(b.status || 'BOOKED').toUpperCase();
         if (status === 'CANCELLED' || status === 'CANCELED' || status === 'NO_SHOW') return false;
         const ts = Number(b.checkInDate) || Number(b.timestamp) || 0;
-        if (financeRange === 'Today') return ts >= startOfToday;
-        if (financeRange === 'This Month') return ts >= startOfMonth;
-        if (financeRange === 'Last 30 Days') return ts >= start30Days;
+        if (!ts) return false;
+        const key = toIstKey(ts);
+        if (financeRange === 'Day') return key === todayKey;
+        if (financeRange === 'Month') return key.startsWith(monthPrefix);
+        if (financeRange === 'This Financial Year') return key >= fyStartKey && key <= fyEndKey;
         return true;
     }).sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
 
@@ -4352,7 +4357,7 @@ function bindGlobalFunctions() {
     };
 
     window.setFinanceRange = (range) => {
-        financeRange = range || 'This Month';
+        financeRange = range || 'This Financial Year';
         renderFinanceTab();
     };
 
