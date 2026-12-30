@@ -105,40 +105,30 @@ export function getNoShowEligibility(booking) {
 export function getDashboardStayBuckets(bookings, nowMs = Date.now()) {
     const todayKey = istDateKey(nowMs);
 
+    const okBookings = [];
     const checkInBookings = [];
     const stayoverBookings = [];
     const checkOutBookings = [];
+    const cancelledBookings = [];
+    const noShowBookings = [];
 
     (bookings || []).forEach(b => {
         if (!b || typeof b !== 'object') return;
-        const status = String(b.status || 'BOOKED').trim().toUpperCase();
-        const isCancelledOrNoShow = Boolean(
-            b.isCancelled === true ||
-            b.isCanceled === true ||
-            Number(b.cancelledAt) > 0 ||
-            ['CANCELLED', 'CANCELED', 'CANCEL', 'NO_SHOW', 'NOSHOW', 'DELETED', 'REMOVED'].includes(status)
-        );
-        if (isCancelledOrNoShow) return;
-
-        const { ciKey, coKey } = getBookingDateRange(b);
-        const effNorm = getNormalizedEffStatus(b);
-
-        if (ciKey === todayKey || effNorm === 'CHECK-IN' || effNorm === 'CHECK_IN') {
-            checkInBookings.push(b);
-        }
-        if (coKey === todayKey || effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT') {
-            checkOutBookings.push(b);
-        }
-        if ((ciKey < todayKey && todayKey < coKey) || (status === 'CHECKED_IN' && todayKey < coKey) || effNorm === 'STAYOVER') {
-            stayoverBookings.push(b);
-        }
+        const { key } = getLedgerStatusInfo(b);
+        if (key === 'OK') okBookings.push(b);
+        else if (key === 'CHECK_IN') checkInBookings.push(b);
+        else if (key === 'STAYOVER') stayoverBookings.push(b);
+        else if (key === 'CHECK_OUT') checkOutBookings.push(b);
+        else if (key === 'CANCELLED') cancelledBookings.push(b);
+        else if (key === 'NO_SHOW') noShowBookings.push(b);
+        else okBookings.push(b);
     });
 
-    return { checkInBookings, stayoverBookings, checkOutBookings, todayKey };
+    return { okBookings, checkInBookings, stayoverBookings, checkOutBookings, cancelledBookings, noShowBookings, todayKey };
 }
 
 export function renderDashboardStats(bookings, rooms) {
-    const { checkInBookings, stayoverBookings, checkOutBookings, todayKey } = getDashboardStayBuckets(bookings);
+    const { okBookings, checkInBookings, stayoverBookings, checkOutBookings, cancelledBookings, noShowBookings, todayKey } = getDashboardStayBuckets(bookings);
 
     let occupiedRooms = 0;
     let totalRevenue = 0;
@@ -178,9 +168,12 @@ export function renderDashboardStats(bookings, rooms) {
         if (el) el.textContent = text;
     };
 
+    setText('apk-metric-ok', String(okBookings.length));
     setText('apk-metric-checkin', String(checkInBookings.length));
     setText('apk-metric-stayover', String(stayoverBookings.length));
     setText('apk-metric-checkout', String(checkOutBookings.length));
+    setText('apk-metric-cancelled', String(cancelledBookings.length));
+    setText('apk-metric-noshow', String(noShowBookings.length));
 
     setText('stat-occupied-rooms', occupiedRooms.toString().padStart(2, '0'));
     setText('stat-vacant-rooms', vacantRooms.toString().padStart(2, '0'));
@@ -197,14 +190,16 @@ export function renderDashboardStats(bookings, rooms) {
 export function renderDashBookings(container, bookings, rooms = [], activeFilter = 'ALL', searchQuery = '') {
     if (!container) return;
 
-    const { checkInBookings, stayoverBookings, checkOutBookings } = getDashboardStayBuckets(bookings);
-    let source = activeFilter === 'CHECK_IN'
-        ? checkInBookings
-        : activeFilter === 'STAYOVER'
-            ? stayoverBookings
-            : activeFilter === 'CHECK_OUT'
-                ? checkOutBookings
-                : [...(bookings || [])];
+    const { okBookings, checkInBookings, stayoverBookings, checkOutBookings, cancelledBookings, noShowBookings } = getDashboardStayBuckets(bookings);
+    const bucketMap = {
+        OK: okBookings,
+        CHECK_IN: checkInBookings,
+        STAYOVER: stayoverBookings,
+        CHECK_OUT: checkOutBookings,
+        CANCELLED: cancelledBookings,
+        NO_SHOW: noShowBookings
+    };
+    let source = bucketMap[activeFilter] ? bucketMap[activeFilter] : [...(bookings || [])];
 
     const query = String(searchQuery || '').trim().toLowerCase();
     if (query) {
@@ -247,15 +242,15 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
     }
 
     if (sorted.length === 0) {
-        const emptyText = activeFilter === 'CHECK_IN'
-            ? 'No check-ins today'
-            : activeFilter === 'CHECK_OUT'
-                ? 'No check-outs today'
-                : activeFilter === 'STAYOVER'
-                    ? 'No stayovers today'
-                    : query
-                        ? 'No bookings match your search'
-                        : 'No bookings yet';
+        const emptyMessages = {
+            OK: 'No OK bookings',
+            CHECK_IN: 'No check-in bookings',
+            STAYOVER: 'No stayover bookings',
+            CHECK_OUT: 'No check-out bookings',
+            CANCELLED: 'No cancelled bookings',
+            NO_SHOW: 'No no-show bookings'
+        };
+        const emptyText = emptyMessages[activeFilter] || (query ? 'No bookings match your search' : 'No bookings yet');
         container.innerHTML = `<div class="apk-empty-glass">${emptyText}</div>`;
         return;
     }

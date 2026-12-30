@@ -13,7 +13,7 @@
     <title>StayDesk | Hotel Admin Portal</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles/portal_style.css?v=home-revenue-82">
+    <link rel="stylesheet" href="../styles/portal_style.css?v=home-6status-83">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -199,16 +199,25 @@
                 <div class="apk-overview-section">
                     <div class="apk-overview-title-row">
                         <div class="apk-overview-title-left">
-                            <span class="apk-section-label">Today's Stays</span>
-                            <span class="apk-section-hint">Tap Check-in, Stayover, or Check-out to filter bookings below</span>
+                            <span class="apk-section-label">Booking Status</span>
+                            <span class="apk-section-hint">Tap a status to filter bookings below</span>
                         </div>
                         <time id="dash-current-date" class="apk-date-pill apk-date-pill-inline" aria-label="Current date and time">Loading date and time…</time>
                     </div>
                     <div class="apk-overview-main-row">
                         <div class="apk-stays-grid">
+                            <button type="button" class="apk-metric-tile" data-stay-filter="OK" onclick="toggleDashboardStayFilter('OK')">
+                                <span class="apk-metric-top">
+                                    <span>OK</span>
+                                    <span class="apk-metric-icon is-blue" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+                                    </span>
+                                </span>
+                                <strong id="apk-metric-ok">0</strong>
+                            </button>
                             <button type="button" class="apk-metric-tile" data-stay-filter="CHECK_IN" onclick="toggleDashboardStayFilter('CHECK_IN')">
                                 <span class="apk-metric-top">
-                                    <span>Check-in</span>
+                                    <span>Check-In</span>
                                     <span class="apk-metric-icon is-green" aria-hidden="true">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
                                     </span>
@@ -218,7 +227,7 @@
                             <button type="button" class="apk-metric-tile" data-stay-filter="STAYOVER" onclick="toggleDashboardStayFilter('STAYOVER')">
                                 <span class="apk-metric-top">
                                     <span>Stayover</span>
-                                    <span class="apk-metric-icon is-blue" aria-hidden="true">
+                                    <span class="apk-metric-icon is-indigo" aria-hidden="true">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
                                     </span>
                                 </span>
@@ -226,12 +235,30 @@
                             </button>
                             <button type="button" class="apk-metric-tile" data-stay-filter="CHECK_OUT" onclick="toggleDashboardStayFilter('CHECK_OUT')">
                                 <span class="apk-metric-top">
-                                    <span>Check-out</span>
+                                    <span>Check-Out</span>
                                     <span class="apk-metric-icon is-orange" aria-hidden="true">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                                     </span>
                                 </span>
                                 <strong id="apk-metric-checkout">0</strong>
+                            </button>
+                            <button type="button" class="apk-metric-tile" data-stay-filter="CANCELLED" onclick="toggleDashboardStayFilter('CANCELLED')">
+                                <span class="apk-metric-top">
+                                    <span>Cancelled</span>
+                                    <span class="apk-metric-icon is-red" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+                                    </span>
+                                </span>
+                                <strong id="apk-metric-cancelled">0</strong>
+                            </button>
+                            <button type="button" class="apk-metric-tile" data-stay-filter="NO_SHOW" onclick="toggleDashboardStayFilter('NO_SHOW')">
+                                <span class="apk-metric-top">
+                                    <span>No Show</span>
+                                    <span class="apk-metric-icon is-slate" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="8" x2="22" y2="13"/><line x1="22" y1="8" x2="17" y2="13"/></svg>
+                                    </span>
+                                </span>
+                                <strong id="apk-metric-noshow">0</strong>
                             </button>
                         </div>
 
@@ -2374,7 +2401,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=status-global-81"></script>
+    <script type="module" src="../js/admin_main.js?v=home-6status-83"></script>
 </body>
 
 </html>
