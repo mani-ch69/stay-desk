@@ -530,9 +530,15 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
     if (checkedInElement) checkedInElement.textContent = String(checkedInCount);
     if (balanceElement) balanceElement.textContent = formatCurrency(outstandingBalance);
 
+    const todayKey = istDateKey(Date.now());
     const query = String(searchFilter || '').trim().toLowerCase();
     const selectedStatus = String(statusFilter || 'ALL').toUpperCase();
     const filtered = allBookings.filter(booking => {
+        const { ciKey, coKey } = getBookingDateRange(booking);
+        const cancelledKey = Number(booking.cancelledAt) > 0 ? istDateKey(Number(booking.cancelledAt)) : '';
+        const noShowKey = Number(booking.noShowAt) > 0 ? istDateKey(Number(booking.noShowAt)) : '';
+        const isTodayOrFuture = ciKey >= todayKey || coKey >= todayKey || cancelledKey >= todayKey || noShowKey >= todayKey;
+        if (!isTodayOrFuture) return false;
         const statusInfo = getLedgerStatusInfo(booking);
         const statusMatches = selectedStatus === 'ALL' || statusInfo.key === selectedStatus;
         const searchable = [
@@ -544,7 +550,14 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
             booking.roomCategoryId
         ].filter(Boolean).join(' ').toLowerCase();
         return statusMatches && (!query || searchable.includes(query));
-    }).sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+    }).sort((a, b) => {
+        const aRange = getBookingDateRange(a);
+        const bRange = getBookingDateRange(b);
+        const aKey = (aRange.ciKey && aRange.ciKey < todayKey && aRange.coKey >= todayKey) ? todayKey : (aRange.ciKey || '');
+        const bKey = (bRange.ciKey && bRange.ciKey < todayKey && bRange.coKey >= todayKey) ? todayKey : (bRange.ciKey || '');
+        if (aKey !== bKey) return aKey.localeCompare(bKey);
+        return (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0);
+    });
 
     if (filtered.length === 0) {
         const hasFilters = query || selectedStatus !== 'ALL';
