@@ -20,7 +20,7 @@ import {
     renderGuestLedger,
     renderRoomDetails,
     getNoShowEligibility
-} from './components/adminUI.js?v=bookings-ledger-75';
+} from './components/adminUI.js?v=home-today-76';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,
@@ -1282,7 +1282,7 @@ function renderDashboardFeed() {
         STAYOVER: "Today's Stayovers",
         CHECK_OUT: "Today's Check-outs"
     };
-    if (titleEl) titleEl.textContent = filterLabels[dashboardStayFilter] || 'Recent Bookings';
+    if (titleEl) titleEl.textContent = filterLabels[dashboardStayFilter] || "Today's Check-in, Stayover & Check-out";
     if (filterPill) {
         filterPill.textContent = dashboardStayFilter === 'ALL' ? '' : (filterLabels[dashboardStayFilter] || '');
         filterPill.classList.toggle('hidden', dashboardStayFilter === 'ALL');
