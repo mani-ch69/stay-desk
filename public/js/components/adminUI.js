@@ -498,7 +498,7 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
 
     if (filtered.length === 0) {
         const hasFilters = query || selectedStatus !== 'ALL';
-        container.innerHTML = `<tr><td colspan="8" class="ledger-empty-state">${hasFilters ? 'No guest records match your filters.' : 'No guest records yet.'}</td></tr>`;
+        container.innerHTML = `<tr><td colspan="9" class="ledger-empty-state">${hasFilters ? 'No guest records match your filters.' : 'No guest records yet.'}</td></tr>`;
         return;
     }
 
@@ -520,12 +520,20 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
         else { statusLabel = getEffectiveBookingStatus(booking); statusClass = 'pending'; }
 
         const total = Number(booking.totalAmount) || 0;
+        const serviceCharge = Number(booking.otherChargeAmount ?? booking.serviceCharge ?? booking.extraCharges ?? 0) || 0;
         const paid = Number(booking.advancePaid) || 0;
         const due = Math.max(total - paid, 0);
         const nights = booking.checkInDate && booking.checkOutDate
             ? Math.max(1, Math.round((Number(booking.checkOutDate) - Number(booking.checkInDate)) / 86400000))
             : null;
+        const roomQty = Math.max(1, Number(booking.roomQuantity) || 1);
+        const rawRoomPrice = Number(booking.roomPrice ?? booking.pricePerNight ?? booking.basePrice ?? booking.rent);
+        const roomPrice = Number.isFinite(rawRoomPrice) && rawRoomPrice > 0
+            ? rawRoomPrice
+            : Math.round(Math.max(0, total - serviceCharge) / ((nights || 1) * roomQty));
         const bookingId = escapeHtml(booking.id || '');
+        const rawStatus = String(booking.status || 'BOOKED').toUpperCase();
+        const isClosed = ['CANCELLED', 'CANCELED', 'COMPLETED', 'CHECKED_OUT', 'NO_SHOW'].includes(rawStatus);
 
         return `
             <tr>
@@ -534,13 +542,14 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
                     <small class="ledger-muted">${escapeHtml(booking.guestPhone || booking.guestEmail || 'No contact added')}</small>
                     <small class="ledger-booking-ref">BK# ${escapeHtml(booking.bookingNumber || booking.id || '—')} · INV# ${escapeHtml(booking.invoiceNumber || ((booking.bookingNumber || booking.id) ? `INV-${String(booking.bookingNumber || booking.id).slice(-6).toUpperCase()}` : '—'))}</small>
                 </td>
-                <td><span class="ledger-room">${escapeHtml(booking.roomType || '—')}</span></td>
                 <td>
                     <div class="ledger-stay-dates">${formatDate(booking.checkInDate)} – ${formatDate(booking.checkOutDate)}</div>
                     <small class="ledger-muted">${nights ? `${nights} night${nights === 1 ? '' : 's'}` : 'Dates not set'}${booking.checkInTimeLabel || booking.checkOutTimeLabel ? ` · ${escapeHtml(booking.checkInTimeLabel || '12:00 PM')} → ${escapeHtml(booking.checkOutTimeLabel || '12:00 PM')}` : ''}</small>
                 </td>
                 <td><span class="ledger-status ledger-status-${statusClass}">${escapeHtml(statusLabel)}${due > 0 && (effNorm === 'COMPLETED' || effNorm === 'AUTO_CHECKED_OUT' || effNorm === 'CHECKED_OUT' || effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT') ? ' <span style="color:#DC2626;">(Unpaid)</span>' : ''}</span></td>
+                <td>${formatCurrency(roomPrice)}</td>
                 <td>${formatCurrency(total)}</td>
+                <td>${formatCurrency(serviceCharge)}</td>
                 <td>${formatCurrency(paid)}</td>
                 <td class="${due > 0 ? 'ledger-due' : 'ledger-paid'}">${formatCurrency(due)}</td>
                 <td>
@@ -549,6 +558,7 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
                         <button type="button" class="ledger-action-primary" style="background:#1E3A8A; color:#ffffff; border-color:#1E3A8A; border-radius:8px; font-weight:700;" data-ledger-action="add-service" data-booking-id="${bookingId}">+ Service</button>
                         <button type="button" class="ledger-action-primary" style="background:#1E3A8A; color:#ffffff; border-color:#1E3A8A; border-radius:8px; font-weight:700;" data-ledger-action="pay" data-booking-id="${bookingId}">Pay</button>
                         <button type="button" class="ledger-action-primary" style="background:#1E3A8A; color:#ffffff; border-color:#1E3A8A; border-radius:8px; font-weight:700;" data-ledger-action="print-bill" data-booking-id="${bookingId}">Print Bill</button>
+                        <button type="button" class="btn btn-outline btn-sm" ${isClosed ? 'disabled' : ''} data-ledger-action="actions" data-booking-id="${bookingId}">Booking actions</button>
                     </div>
                 </td>
             </tr>
