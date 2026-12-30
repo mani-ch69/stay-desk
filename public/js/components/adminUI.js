@@ -131,16 +131,16 @@ export function getDashboardStayBuckets(bookings, nowMs = Date.now()) {
         );
         if (isCancelledOrNoShow) return;
 
-        const isCompleted = status === 'COMPLETED' || status === 'CHECKED_OUT';
         const { ciKey, coKey } = getBookingDateRange(b);
+        const effNorm = getNormalizedEffStatus(b);
 
-        if (ciKey === todayKey) {
+        if (ciKey === todayKey || effNorm === 'CHECK-IN' || effNorm === 'CHECK_IN') {
             checkInBookings.push(b);
         }
-        if (coKey === todayKey) {
+        if (coKey === todayKey || effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT') {
             checkOutBookings.push(b);
         }
-        if (!isCompleted && ((ciKey < todayKey && todayKey < coKey) || (status === 'CHECKED_IN' && todayKey < coKey))) {
+        if ((ciKey < todayKey && todayKey < coKey) || (status === 'CHECKED_IN' && todayKey < coKey) || effNorm === 'STAYOVER') {
             stayoverBookings.push(b);
         }
     });
@@ -168,7 +168,7 @@ export function renderDashboardStats(bookings, rooms) {
 
         if (!isCancelled) {
             activeBookingCount++;
-            if (isNightOccupied(todayKey, b) && status !== 'COMPLETED' && status !== 'CHECKED_OUT') {
+            if (isNightOccupied(todayKey, b)) {
                 occupiedRooms += Math.max(1, Number(b.roomQuantity) || 1);
             }
             const amount = Number(b.totalAmount) || 0;
