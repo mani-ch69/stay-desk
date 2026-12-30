@@ -28,7 +28,7 @@ import {
 } from './utils/taxUtils.js?v=rates-suite-35';
 import { ROOM_AMENITIES, normalizeRoomAmenities } from './utils/roomAmenities.js?v=room-amenities';
 import { bookingsFromValue, getRoomAvailableUnits, getBlockingBookingsForRoom, isBookingInactive } from './utils/availabilityUtils.js?v=rates-suite-43';
-import { createRatesAvailabilityController } from './components/ratesAvailability.js?v=ppg-modes-62';
+import { createRatesAvailabilityController } from './components/ratesAvailability.js?v=cal-ppg-63';
 
 let allRooms = [];
 let allBookings = [];
@@ -1364,7 +1364,13 @@ function parseDateKeyLocal(key) {
 }
 
 function getDefaultRoomBasePrice() {
-    const pricedRoom = (allRooms || []).find(r => Number(r.basePrice ?? r.price) > 0);
+    const rooms = allRooms || [];
+    for (const r of rooms) {
+        const rk = String(r.roomCategoryId || r.id || r.roomNumber || '');
+        const ppgBase = Number(propertyConfigData?.guestPricing?.byRoomRate?.[rk]?.['standard']?.basePrice);
+        if (Number.isFinite(ppgBase) && ppgBase > 0) return ppgBase;
+    }
+    const pricedRoom = rooms.find(r => Number(r.basePrice ?? r.price) > 0);
     return pricedRoom ? Number(pricedRoom.basePrice ?? pricedRoom.price) : 1500;
 }
 
@@ -3426,17 +3432,29 @@ function getEffectiveRoomCalendarRate(room, stayRange = null, adults = 1) {
         dates.push(formatDateKeyLocal(new Date()));
     }
 
-    // Read Pricing per Guest rule for Standard rate of this room (optional adjustment)
+    // Read Pricing per Guest rule for Standard rate of this room
     const gpRule = propertyConfigData?.guestPricing?.byRoomRate?.[roomKey]?.['standard'];
+    const gpMode = gpRule?.mode === 'recommended' || String(room?.pricingMode || '').toLowerCase() === 'recommended'
+        ? 'recommended'
+        : 'custom';
+    const ppgBasePrice = Number(gpRule?.basePrice);
     const applyGuestPricing = (base) => {
-        if (!gpRule || !Number.isFinite(base)) return base;
-        const baseOcc = Math.max(1, Number(gpRule.baseOccupancy) || 1);
+        if (!Number.isFinite(base)) return base;
         const guestCount = Math.max(1, Number(adults) || 1);
-        if (guestCount <= baseOcc) return base;
+        if (gpMode === 'recommended') {
+            if (guestCount <= 1) return base;
+            return base * (1 + (guestCount * 10) / 100);
+        }
+        if (!gpRule) return base;
+        const baseOcc = Math.max(1, Number(gpRule.baseOccupancy) || Number(room?.baseOccupancy) || 1);
+        if (guestCount === baseOcc) return base;
         const tier = gpRule.tiers?.[guestCount];
         if (!tier || tier.enabled === false) return base;
         const val = Number(tier.value) || 0;
-        return tier.unit === '₹' ? base + val : base * (1 + val / 100);
+        if (guestCount > baseOcc) {
+            return tier.unit === '₹' ? base + val : base * (1 + val / 100);
+        }
+        return Math.max(0, tier.unit === '₹' ? base - val : base * (1 - val / 100));
     };
 
     let sumPrice = 0;
@@ -3462,7 +3480,10 @@ function getEffectiveRoomCalendarRate(room, stayRange = null, adults = 1) {
             cfg.basePrice
         ];
         const foundCalPrice = calPriceCandidates.find(v => v !== undefined && v !== null && v !== '' && Number(v) > 0);
-        const nightlyBase = foundCalPrice !== undefined ? Number(foundCalPrice) : (hasFallback ? fallbackNum : NaN);
+        const hasPpgBase = Number.isFinite(ppgBasePrice) && ppgBasePrice > 0;
+        const nightlyBase = foundCalPrice !== undefined
+            ? Number(foundCalPrice)
+            : (hasPpgBase ? ppgBasePrice : (hasFallback ? fallbackNum : NaN));
         if (Number.isFinite(nightlyBase) && nightlyBase >= 0) {
             sumPrice += applyGuestPricing(nightlyBase);
             validNights++;

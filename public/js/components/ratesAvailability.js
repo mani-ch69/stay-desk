@@ -343,22 +343,34 @@ export function createRatesAvailabilityController(ctx) {
             statusLabel = 'No inventory';
         }
 
-        const stdBasePrice = Number(cfg.ratePlanPricesByRoom?.[roomKey]?.['standard'])
+        const stdPlanRef = { id: 'standard', isDefault: true, discountPct: 0 };
+        const stdPpgRule = getGuestPricingRule(room, stdPlanRef);
+        const explicitStdPrice = Number(cfg.ratePlanPricesByRoom?.[roomKey]?.['standard'])
             || Number(cfg.ratePlanPrices?.['Standard Rate'])
             || Number(cfg.ratePlanPrices?.['Standard rate'])
-            || Number(cfg.basePrice)
-            || roomBaseDefault;
+            || Number(cfg.basePrice);
+        const stdBasePrice = (Number.isFinite(explicitStdPrice) && explicitStdPrice > 0)
+            ? explicitStdPrice
+            : ((Number.isFinite(Number(stdPpgRule?.basePrice)) && Number(stdPpgRule.basePrice) > 0)
+                ? Number(stdPpgRule.basePrice)
+                : roomBaseDefault);
 
         let planPrice = stdBasePrice;
         if (plan && !plan.isDefault) {
             const explicitByRoom = Number(cfg.ratePlanPricesByRoom?.[roomKey]?.[plan.id]);
             const explicitLegacy = Number(cfg.ratePlanPrices?.[plan.name]);
+            const planPpgRule = getGuestPricingRule(room, plan);
+            const storedPlanPpgBase = Number(getPropertyConfig()?.guestPricing?.byRoomRate?.[roomKey]?.[plan.id]?.basePrice);
             if (Number.isFinite(explicitByRoom) && explicitByRoom > 0) {
                 planPrice = explicitByRoom;
             } else if (Number.isFinite(explicitLegacy) && explicitLegacy > 0 && plan.priceMode !== 'derived') {
                 planPrice = explicitLegacy;
+            } else if (Number.isFinite(storedPlanPpgBase) && storedPlanPpgBase > 0) {
+                planPrice = storedPlanPpgBase;
             } else if (plan.discountPct > 0) {
                 planPrice = Math.round(stdBasePrice * (1 - plan.discountPct / 100) * 100) / 100;
+            } else if (Number.isFinite(Number(planPpgRule?.basePrice)) && Number(planPpgRule.basePrice) > 0) {
+                planPrice = Number(planPpgRule.basePrice);
             }
         }
 
@@ -540,17 +552,21 @@ export function createRatesAvailabilityController(ctx) {
                 }).join('');
 
                 let guestRowsHtml = '';
+                const currentBaseOcc = rule.mode === 'recommended' ? 1 : rule.baseOccupancy;
                 if (state.showPpg && !isCollapsed) {
                     const occList = [];
-                    for (let g = maxOcc; g > rule.baseOccupancy; g--) {
-                        const tier = rule.tiers?.[g];
+                    for (let g = Math.max(1, maxOcc); g >= 1; g--) {
+                        if (g === currentBaseOcc) continue;
+                        const tier = rule.mode === 'recommended'
+                            ? { value: g > 1 ? g * 10 : 0, unit: '%', enabled: true }
+                            : rule.tiers?.[g];
                         if (tier && tier.enabled) occList.push(g);
                     }
                     guestRowsHtml = occList.map(g => {
-                        const cells = days.map((d, i) => {
+                        const cells = days.map((d) => {
                             const snap = getDayRoomPlanState(room, plan, d.key, calDates, bookings);
                             const isRed = snap.status === 'noinv' || snap.status === 'soldout' || snap.planClosed;
-                            const p = computeGuestPrice(snap.planPrice, rule, g);
+                            const p = computeGuestPrice(snap.planPrice, { ...rule, baseOccupancy: currentBaseOcc }, g);
                             return `<td class="ra-occ-td ${isRed ? 'is-red-tint' : ''} ${d.isWeekend ? 'is-weekend-col' : ''}">${p !== null ? formatPriceNum(p) : '—'}</td>`;
                         }).join('');
                         return `
@@ -610,7 +626,8 @@ export function createRatesAvailabilityController(ctx) {
                                 <span class="ra-plan-name">${escapeHtml(plan.name)}</span>
                             </button>
                             <div class="ra-plan-sub">
-                                <span class="ra-guest-icon">👤</span> × ${rule.baseOccupancy}
+                                <span class="ra-guest-icon">👤</span> × ${rule.mode === 'recommended' ? 1 : rule.baseOccupancy}
+                                <span style="font-size:0.68rem; color:#64748B;">${rule.mode === 'recommended' ? 'Recommended' : 'Custom'}</span>
                                 <button type="button" class="ra-mini-link" onclick="openRaBulkEdit('${escapeHtml(roomKey)}', '${escapeHtml(plan.id)}')">Edit</button>
                             </div>
                         </th>
