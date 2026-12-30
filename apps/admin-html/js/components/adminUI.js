@@ -297,7 +297,6 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
                         <span class="apk-bk-date">Booked: ${bookedDate}</span>
                     </div>
                     <div class="apk-card-top-right">
-                        <button type="button" class="booking-edit-icon-btn" title="Edit booking" aria-label="Edit booking" onclick="window.openEditBooking('${id}')">${EDIT_PENCIL_SVG}</button>
                         ${UI.badge(b)}
                     </div>
                 </div>
@@ -317,18 +316,6 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
                         <span>Paid: <strong class="is-paid">₹${paid.toLocaleString('en-IN')}</strong></span>
                         <span>Due: <strong class="${balance > 0 ? 'is-due' : 'is-paid'}">₹${balance.toLocaleString('en-IN')}</strong></span>
                     </div>
-                    <div class="apk-booking-actions">
-                        ${canCheckOut ? `<button class="btn btn-outline btn-sm" type="button" onclick="window.updateBookingStatus('${id}', 'COMPLETED', true)">Check Out</button>` : ''}
-                    </div>
-                </div>
-                <div class="apk-card-reservation-actions">
-                    <div class="apk-card-ra-title">Reservation actions</div>
-                    <div class="apk-card-ra-buttons">
-                        <button type="button" class="ba-action-btn ba-action-btn-compact" ${isClosed ? 'disabled' : ''} onclick="window.openBookingActionsModal('${id}', 'date-change')">Request date change</button>
-                        <button type="button" class="ba-action-btn ba-action-btn-compact" ${isClosed ? 'disabled' : ''} onclick="window.openBookingActionsModal('${id}', 'cancel')">Request to cancel reservation</button>
-                        <button type="button" class="ba-action-btn ba-action-btn-compact" ${noShow.allowed ? '' : 'disabled'} title="${escapeRoomField(noShow.reason)}" onclick="window.submitBookingNoShowDirect('${id}')">Mark as a no-show</button>
-                    </div>
-                    ${(status === 'BOOKED' || status === 'CONFIRMED') ? `<div class="apk-card-ra-hint">${escapeRoomField(noShow.reason)}</div>` : ''}
                 </div>
             </article>
         `;
