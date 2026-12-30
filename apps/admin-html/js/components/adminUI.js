@@ -289,6 +289,7 @@ function renderHomeBookingCard(b, formatShortDate) {
     const bkNum = escapeRoomField(b.bookingNumber || (b.id ? b.id.slice(-8) : 'BK1001'));
     const bookedDate = formatShortDate(b.timestamp);
 
+    const { label: statusLabel, cssClass: statusClass } = getLedgerStatusInfo(b);
     return `
         <article class="apk-booking-card${isCancelled ? ' is-cancelled' : ''}">
             <div class="apk-booking-card-top">
@@ -298,7 +299,7 @@ function renderHomeBookingCard(b, formatShortDate) {
                     <span class="apk-bk-date">Booked: ${bookedDate}</span>
                 </div>
                 <div class="apk-card-top-right">
-                    ${UI.badge(b)}
+                    <span class="ledger-status ledger-status-${statusClass}">${escapeRoomField(statusLabel)}</span>
                 </div>
             </div>
             <div class="apk-booking-card-main">
@@ -363,11 +364,9 @@ export function renderUpcomingFirstBooking(container, bookings, searchQuery = ''
 function getLedgerStatusInfo(booking) {
     const { effNorm } = getBookingActionFlags(booking);
     if (effNorm === 'OK' || effNorm === 'CONFIRMED' || effNorm === 'BOOKED') return { key: 'OK', label: 'OK', cssClass: 'confirmed' };
-    if (effNorm === 'CHECK-IN' || effNorm === 'CHECK_IN' || effNorm === 'CHECK_IN_DUE') return { key: 'CHECK_IN', label: 'Check-In', cssClass: 'pending' };
-    if (effNorm === 'CHECKED_IN') return { key: 'CHECK_IN', label: 'Check-In', cssClass: 'active' };
-    if (effNorm === 'STAYOVER') return { key: 'STAYOVER', label: 'Stayover', cssClass: 'active' };
-    if (effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT' || effNorm === 'CHECK_OUT_DUE') return { key: 'CHECK_OUT', label: 'Check-Out', cssClass: 'pending' };
-    if (effNorm === 'COMPLETED' || effNorm === 'AUTO_CHECKED_OUT' || effNorm === 'CHECKED_OUT') return { key: 'CHECK_OUT', label: 'Check-Out', cssClass: 'confirmed' };
+    if (effNorm === 'CHECK-IN' || effNorm === 'CHECK_IN' || effNorm === 'CHECK_IN_DUE' || effNorm === 'CHECKED_IN') return { key: 'CHECK_IN', label: 'Check-In', cssClass: 'checked-in' };
+    if (effNorm === 'STAYOVER') return { key: 'STAYOVER', label: 'Stayover', cssClass: 'stayover' };
+    if (effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT' || effNorm === 'CHECK_OUT_DUE' || effNorm === 'COMPLETED' || effNorm === 'AUTO_CHECKED_OUT' || effNorm === 'CHECKED_OUT') return { key: 'CHECK_OUT', label: 'Check-Out', cssClass: 'pending' };
     if (effNorm === 'NO-SHOW' || effNorm === 'NO_SHOW' || effNorm === 'NOSHOW') return { key: 'NO_SHOW', label: 'No Show', cssClass: 'cancelled' };
     if (effNorm === 'CANCELLED' || effNorm === 'CANCELED' || effNorm === 'CANCEL' || effNorm === 'DELETED' || effNorm === 'REMOVED') return { key: 'CANCELLED', label: 'Cancelled', cssClass: 'cancelled' };
     return { key: 'OK', label: 'OK', cssClass: 'confirmed' };

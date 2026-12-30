@@ -1669,7 +1669,9 @@ body {
 }
 
 .ledger-status-confirmed { background: #e9f8ef; color: #16803d; }
-.ledger-status-checked-in { background: #eaf2ff; color: #2563eb; }
+.ledger-status-checked-in,
+.ledger-status-active { background: #eaf2ff; color: #2563eb; }
+.ledger-status-stayover { background: #e0e7ff; color: #4338ca; }
 .ledger-status-checked-out { background: #f0f2f6; color: #657187; }
 .ledger-status-cancelled { background: #fff0ef; color: #c2413b; }
 .ledger-status-pending { background: #fff6df; color: #a66b08; }
