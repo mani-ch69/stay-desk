@@ -418,15 +418,21 @@ export function renderReservationsTable(container, bookings, searchFilter = '', 
     }
 
     const todayKey = istDateKey(Date.now());
+    if (!options.fromMs && !options.toMs) {
+        filtered = filtered.filter(b => {
+            const { ciKey, coKey } = getBookingDateRange(b);
+            const cancelledKey = Number(b.cancelledAt) > 0 ? istDateKey(Number(b.cancelledAt)) : '';
+            const noShowKey = Number(b.noShowAt) > 0 ? istDateKey(Number(b.noShowAt)) : '';
+            return ciKey >= todayKey || coKey >= todayKey || cancelledKey >= todayKey || noShowKey >= todayKey;
+        });
+    }
+
     filtered.sort((a, b) => {
-        const aCi = getBookingDateRange(a).ciKey || '';
-        const bCi = getBookingDateRange(b).ciKey || '';
-        const aUpcoming = aCi >= todayKey;
-        const bUpcoming = bCi >= todayKey;
-        if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
-        if (aCi !== bCi) {
-            return aUpcoming ? aCi.localeCompare(bCi) : bCi.localeCompare(aCi);
-        }
+        const aRange = getBookingDateRange(a);
+        const bRange = getBookingDateRange(b);
+        const aKey = (aRange.ciKey && aRange.ciKey < todayKey && aRange.coKey >= todayKey) ? todayKey : (aRange.ciKey || '');
+        const bKey = (bRange.ciKey && bRange.ciKey < todayKey && bRange.coKey >= todayKey) ? todayKey : (bRange.ciKey || '');
+        if (aKey !== bKey) return aKey.localeCompare(bKey);
         return (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0);
     });
 

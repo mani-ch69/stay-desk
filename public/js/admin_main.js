@@ -21,7 +21,7 @@ import {
     renderGuestLedger,
     renderRoomDetails,
     getNoShowEligibility
-} from './components/adminUI.js?v=ok-pill-green-89';
+} from './components/adminUI.js?v=bookings-today-plus-90';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,
