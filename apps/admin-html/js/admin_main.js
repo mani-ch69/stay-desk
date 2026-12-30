@@ -21,7 +21,7 @@ import {
     renderGuestLedger,
     renderRoomDetails,
     getNoShowEligibility
-} from './components/adminUI.js?v=ledger-today-plus-92';
+} from './components/adminUI.js?v=bk-copy-93';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,
@@ -4379,6 +4379,40 @@ function bindGlobalFunctions() {
             }
         } catch (_) {
             prompt('Copy this iCal export link:', url);
+        }
+    };
+
+    window.copyBookingRef = async (text, btn) => {
+        const value = String(text || '').trim();
+        if (!value) return;
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(value);
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = value;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+            }
+            if (btn) {
+                const originalHtml = btn.dataset.origHtml || btn.innerHTML;
+                btn.dataset.origHtml = originalHtml;
+                btn.classList.add('is-copied');
+                btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+                btn.title = 'Copied!';
+                clearTimeout(btn._copyTimer);
+                btn._copyTimer = setTimeout(() => {
+                    btn.classList.remove('is-copied');
+                    btn.innerHTML = originalHtml;
+                    btn.title = 'Copy booking number';
+                }, 1400);
+            }
+        } catch (_) {
+            prompt('Copy booking number:', value);
         }
     };
 

@@ -22,6 +22,7 @@ function getBookingActionFlags(booking) {
 }
 
 const EDIT_PENCIL_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path></svg>`;
+const COPY_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
 
 const escapeRoomField = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;',
@@ -456,12 +457,18 @@ export function renderReservationsTable(container, bookings, searchFilter = '', 
             ? rawRoomPrice
             : Math.round(Math.max(0, total - serviceCharge) / ((nights || 1) * roomQty));
 
+        const bkNumber = String(booking.bookingNumber || booking.id || '').trim();
+        const invNumber = String(booking.invoiceNumber || (bkNumber ? `INV-${bkNumber.slice(-6).toUpperCase()}` : '')).trim();
+        const copyBtn = bkNumber
+            ? `<button type="button" class="bk-copy-btn" title="Copy booking number" aria-label="Copy booking number" onclick='window.copyBookingRef(${escapeRoomField(JSON.stringify(bkNumber))}, this)'>${COPY_ICON_SVG}</button>`
+            : '';
+
         return `
             <tr>
                 <td>
                     <div class="ledger-guest-name">${escapeRoomField(booking.guestName || 'Guest')}</div>
                     <small class="ledger-muted">${escapeRoomField(booking.guestPhone || booking.guestEmail || 'No contact added')}</small>
-                    <small class="ledger-booking-ref">BK# ${escapeRoomField(booking.bookingNumber || booking.id || '—')} · INV# ${escapeRoomField(booking.invoiceNumber || ((booking.bookingNumber || booking.id) ? `INV-${String(booking.bookingNumber || booking.id).slice(-6).toUpperCase()}` : '—'))}</small>
+                    <small class="ledger-booking-ref ledger-booking-ref-row"><span>BK# ${escapeRoomField(bkNumber || '—')}</span>${copyBtn}<span>· INV# ${escapeRoomField(invNumber || '—')}</span></small>
                 </td>
                 <td>
                     <div class="ledger-stay-dates">${formatDate(booking.checkInDate)} – ${formatDate(booking.checkOutDate)}</div>
