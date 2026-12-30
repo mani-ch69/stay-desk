@@ -33,6 +33,7 @@ import { createRatesAvailabilityController } from './components/ratesAvailabilit
 
 let allRooms = [];
 let allBookings = [];
+let allExpenses = [];
 let allNotifications = [];
 let allReviews = [];
 let allInboxMessages = [];
@@ -1210,6 +1211,7 @@ function renderFinanceTab() {
     let totalCollected = 0;
     let totalPending = 0;
     let totalGst = 0;
+    let totalCommission = 0;
 
     filtered.forEach(b => {
         const nights = b.checkInDate && b.checkOutDate
@@ -1225,12 +1227,37 @@ function renderFinanceTab() {
         const gstVal = Number(b.gstAmount) > 0
             ? Number(b.gstAmount)
             : (total * gstRatePct) / (100 + gstRatePct);
+        const taxableAmount = Math.max(0, total - gstVal);
+        const commStr = String(b.commission || '').trim();
+        let commAmt = 0;
+        if (commStr && commStr !== '0' && commStr !== '0%') {
+            if (commStr.includes('%')) {
+                const pct = Number(commStr.replace('%', '').trim()) || 0;
+                commAmt = (taxableAmount * Math.max(0, Math.min(100, pct))) / 100;
+            } else {
+                commAmt = Number(commStr.replace(/[₹,\s]/g, '')) || 0;
+            }
+        }
         const paid = Number(b.advancePaid) || 0;
         totalRevenue += total;
         totalCollected += paid;
         totalPending += Math.max(0, total - paid);
         totalGst += gstVal;
+        totalCommission += Math.max(0, commAmt);
     });
+
+    const filteredExpenses = (allExpenses || []).filter(exp => {
+        const key = String(exp.dateKey || '').trim() || (exp.timestamp ? toIstKey(exp.timestamp) : '');
+        if (!key) return false;
+        if (financeRange === 'Day') return key === todayKey;
+        if (financeRange === 'Month') return key.startsWith(monthPrefix);
+        if (financeRange === 'This Financial Year') return key >= fyStartKey && key <= fyEndKey;
+        return true;
+    }).sort((a, b) => {
+        const dk = String(b.dateKey || '').localeCompare(String(a.dateKey || ''));
+        return dk !== 0 ? dk : (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0);
+    });
+    const totalExpenses = filteredExpenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
 
     const fmt = v => `₹ ${Math.round(v).toLocaleString('en-IN')}`;
     const setText = (id, text) => {
@@ -1241,6 +1268,33 @@ function renderFinanceTab() {
     setText('finance-total-collected', fmt(totalCollected));
     setText('finance-total-pending', fmt(totalPending));
     setText('finance-total-gst', fmt(totalGst));
+    setText('finance-total-commission', fmt(totalCommission));
+    setText('finance-total-expenses', fmt(totalExpenses));
+
+    const expBody = document.getElementById('finance-expenses-body');
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    if (expBody) {
+        if (filteredExpenses.length === 0) {
+            expBody.innerHTML = `<tr><td colspan="6" class="ledger-empty-state">No hotel expenses logged for ${financeRange}.</td></tr>`;
+        } else {
+            expBody.innerHTML = filteredExpenses.map(exp => {
+                const eid = esc(exp.id || '');
+                const dateLabel = exp.dateKey
+                    ? new Date(`${exp.dateKey}T12:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+                    : '—';
+                return `
+                    <tr>
+                        <td>${dateLabel}</td>
+                        <td><strong>${esc(exp.title || 'Expense')}</strong>${exp.notes ? `<br><small class="ledger-muted">${esc(exp.notes)}</small>` : ''}</td>
+                        <td>${esc(exp.category || 'Other')}</td>
+                        <td>${esc(exp.mode || 'Cash')}</td>
+                        <td style="color:#be123c; font-weight:800;">₹ ${Math.round(Number(exp.amount) || 0).toLocaleString('en-IN')}</td>
+                        <td><button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fca5a5; padding:3px 10px; font-size:0.74rem;" onclick="deleteHotelExpense('${eid}')">Delete</button></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+    }
 
     document.querySelectorAll('.finance-range-btn').forEach(btn => {
         const active = btn.dataset.range === financeRange;
@@ -1254,8 +1308,6 @@ function renderFinanceTab() {
         tbody.innerHTML = `<tr><td colspan="8" class="ledger-empty-state">No transactions found for ${financeRange}.</td></tr>`;
         return;
     }
-
-    const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     tbody.innerHTML = filtered.map(b => {
         const total = Number(b.totalAmount) || 0;
         const paid = Number(b.advancePaid) || 0;
@@ -2172,6 +2224,22 @@ function startRealtimeSync() {
         console.error('Bookings realtime read failed:', error);
     });
 
+    // Hotel Expenses (Finance)
+    watchRealtime(db.ref(`hotels/${hotelId}/expenses`), snap => {
+        allExpenses = [];
+        if (snap.exists()) {
+            snap.forEach(c => {
+                const val = c.val();
+                if (val && typeof val === 'object') {
+                    allExpenses.push({ ...val, id: val.id || c.key });
+                }
+            });
+        }
+        try { renderFinanceTab(); } catch (err) { console.error('Expenses sync render failed:', err); }
+    }, error => {
+        console.error('Expenses realtime read failed:', error);
+    });
+
     // Notifications
     watchRealtime(db.ref(`hotels/${hotelId}/notifications`), snap => {
         allNotifications = [];
@@ -2510,6 +2578,7 @@ function stopRealtimeSync() {
     activeRealtimeListeners.length = 0;
     allRooms = [];
     allBookings = [];
+    allExpenses = [];
     allNotifications = [];
     allReviews = [];
     allInboxMessages = [];
@@ -4359,6 +4428,75 @@ function bindGlobalFunctions() {
     window.setFinanceRange = (range) => {
         financeRange = range || 'This Financial Year';
         renderFinanceTab();
+    };
+
+    window.openExpenseModal = () => {
+        const modal = document.getElementById('expense-modal');
+        if (!modal) return;
+        const dateEl = document.getElementById('exp-date');
+        if (dateEl) dateEl.value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const titleEl = document.getElementById('exp-title');
+        if (titleEl) titleEl.value = '';
+        const amtEl = document.getElementById('exp-amount');
+        if (amtEl) amtEl.value = '';
+        const notesEl = document.getElementById('exp-notes');
+        if (notesEl) notesEl.value = '';
+        modal.classList.remove('hidden');
+        setTimeout(() => titleEl?.focus(), 60);
+    };
+
+    window.closeExpenseModal = () => {
+        document.getElementById('expense-modal')?.classList.add('hidden');
+    };
+
+    window.saveHotelExpense = async (event) => {
+        event.preventDefault();
+        const hotelId = getHotelId();
+        if (!hotelId) {
+            alert('Please sign in first.');
+            return;
+        }
+        const dateKey = document.getElementById('exp-date')?.value || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const title = document.getElementById('exp-title')?.value.trim() || '';
+        const amount = Number(document.getElementById('exp-amount')?.value) || 0;
+        const category = document.getElementById('exp-category')?.value || 'Other';
+        const mode = document.getElementById('exp-mode')?.value || 'Cash';
+        const notes = document.getElementById('exp-notes')?.value.trim() || '';
+        if (!title || amount <= 0) {
+            alert('Please enter a valid expense name and amount.');
+            return;
+        }
+        const saveBtn = document.getElementById('exp-save-btn');
+        if (saveBtn) saveBtn.disabled = true;
+        try {
+            const id = `exp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            await db.ref(`hotels/${hotelId}/expenses/${id}`).set({
+                id,
+                dateKey,
+                title,
+                category,
+                mode,
+                amount,
+                notes,
+                timestamp: Date.now()
+            });
+            window.closeExpenseModal();
+        } catch (err) {
+            alert(`Could not save expense: ${err.message}`);
+        } finally {
+            if (saveBtn) saveBtn.disabled = false;
+        }
+    };
+
+    window.deleteHotelExpense = async (expenseId) => {
+        if (!expenseId) return;
+        if (!confirm('Delete this hotel expense?')) return;
+        const hotelId = getHotelId();
+        try {
+            await db.ref(`hotels/${hotelId}/expenses/${expenseId}`).remove();
+        } catch (err) {
+            alert(`Could not delete expense: ${err.message}`);
+        }
     };
 
     window.copyIcalExportUrl = async (roomCategoryId = '') => {
