@@ -27,7 +27,7 @@
 html, body {
     scrollbar-width: none;
     -ms-overflow-style: none;
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 html::-webkit-scrollbar,
@@ -59,11 +59,20 @@ body { background: var(--bg-body); color: var(--text-main); font-size: 14px; lin
 .header-main {
     background: var(--glass-bar);
     color: var(--text-main);
-    position: sticky; top: 0; z-index: 2000;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 2000;
     border-bottom: 1px solid rgba(226, 232, 240, 0.85);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+}
+
+body.apk-shell-active main.container {
+    padding-top: var(--header-offset, 136px);
 }
 
 /* TOP ROW */

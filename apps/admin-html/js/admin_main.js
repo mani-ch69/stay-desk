@@ -20,7 +20,7 @@ import {
     renderGuestLedger,
     renderRoomDetails,
     getNoShowEligibility
-} from './components/adminUI.js?v=auth-qr-fix-55';
+} from './components/adminUI.js?v=home-header-65';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,
@@ -609,6 +609,17 @@ function showHotelSetupForm(user, details) {
     setHotelSetupError('');
 }
 
+function syncFixedHeaderOffset() {
+    const header = document.querySelector('.header-main');
+    if (!header || header.classList.contains('hidden')) return;
+    const h = Math.ceil(header.getBoundingClientRect().height || 0);
+    if (h > 0) {
+        document.documentElement.style.setProperty('--header-offset', `${h + 18}px`);
+    }
+}
+
+window.addEventListener('resize', () => syncFixedHeaderOffset());
+
 function showDashboardForUser(user) {
     stopQrLoginListener();
     document.getElementById('auth-required-view')?.classList.add('hidden');
@@ -616,6 +627,7 @@ function showDashboardForUser(user) {
     document.querySelector('.header-main')?.classList.remove('hidden');
     document.querySelector('main.container')?.classList.remove('hidden');
     document.getElementById('mobile-bottom-nav')?.classList.remove('hidden');
+    requestAnimationFrame(() => syncFixedHeaderOffset());
 
     const activeTab = document.querySelector('.nav-item.active')?.dataset?.nav || 'dashboard';
     window.switchTab(activeTab === 'pms-grid' ? 'pms-grid' : (activeTab || 'dashboard'));
