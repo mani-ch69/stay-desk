@@ -1093,6 +1093,29 @@ function updateGeneralInfoPanel(d, hotelId) {
     const giBadge = document.getElementById('gi-property-status-badge');
     const giToggleBtn = document.getElementById('gi-toggle-status-btn');
 
+    const activeId = hotelId || getHotelId() || '—';
+    const setField = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+    setField('bd-hotel-id', activeId);
+    setField('bd-hotel-name', d?.hotelName || '');
+    const typeEl = document.getElementById('bd-hotel-type');
+    if (typeEl) {
+        const tVal = d?.hotelType || 'Hotel';
+        if (![...typeEl.options].some(o => o.value === tVal)) {
+            typeEl.add(new Option(tVal, tVal));
+        }
+        typeEl.value = tVal;
+    }
+    setField('bd-address', d?.address || '');
+    setField('bd-city', d?.city || '');
+    setField('bd-state', d?.state || '');
+    setField('bd-pin-code', d?.pinCode || '');
+    setField('bd-owner-name', d?.ownerName || '');
+    setField('bd-phone', d?.phone || '');
+    setField('bd-whatsapp', d?.whatsappNumber || '');
+    setField('bd-email', d?.email || '');
+    setField('bd-website', d?.website || '');
+    setField('bd-gst', d?.gstNumber || '');
+
     if (giName) giName.textContent = d?.hotelName || 'Not set';
     const addressParts = [d?.address, d?.city, d?.state, d?.pinCode].filter(Boolean);
     if (giAddr) giAddr.textContent = addressParts.length > 0 ? addressParts.join(', ') : 'Address not added yet';
@@ -3759,6 +3782,80 @@ function bindGlobalFunctions() {
         document.getElementById('profile-menu-trigger')?.setAttribute('aria-expanded', 'false');
         showAuthRequiredView();
     };
+    window.saveBusinessDetailsForm = async event => {
+        event?.preventDefault();
+        const hotelId = getHotelId();
+        const statusEl = document.getElementById('bd-save-status');
+        const saveBtn = document.getElementById('bd-save-btn');
+        if (!hotelId) return;
+
+        const hotelName = document.getElementById('bd-hotel-name')?.value.trim() || '';
+        if (!hotelName) {
+            if (statusEl) {
+                statusEl.textContent = 'Please enter Hotel Name.';
+                statusEl.classList.add('is-error');
+            }
+            return;
+        }
+        const pinCode = document.getElementById('bd-pin-code')?.value.trim() || '';
+        if (pinCode && !/^\d{6}$/.test(pinCode)) {
+            if (statusEl) {
+                statusEl.textContent = 'PIN code must be 6 digits.';
+                statusEl.classList.add('is-error');
+            }
+            return;
+        }
+        const gstNumber = (document.getElementById('bd-gst')?.value.trim() || '').toUpperCase();
+        if (gstNumber && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][A-Z0-9]Z[A-Z0-9]$/.test(gstNumber)) {
+            if (statusEl) {
+                statusEl.textContent = 'Enter a valid 15-character GSTIN, or leave blank.';
+                statusEl.classList.add('is-error');
+            }
+            return;
+        }
+
+        const payload = {
+            hotelId,
+            hotelName,
+            hotelType: document.getElementById('bd-hotel-type')?.value || 'Hotel',
+            address: document.getElementById('bd-address')?.value.trim() || '',
+            city: document.getElementById('bd-city')?.value.trim() || '',
+            state: document.getElementById('bd-state')?.value.trim() || '',
+            pinCode,
+            ownerName: document.getElementById('bd-owner-name')?.value.trim() || '',
+            phone: document.getElementById('bd-phone')?.value.trim() || '',
+            whatsappNumber: document.getElementById('bd-whatsapp')?.value.trim() || '',
+            email: document.getElementById('bd-email')?.value.trim() || '',
+            website: document.getElementById('bd-website')?.value.trim() || '',
+            gstNumber,
+            isSetupComplete: true,
+            updatedAt: Date.now()
+        };
+
+        if (saveBtn) saveBtn.disabled = true;
+        if (statusEl) {
+            statusEl.textContent = 'Saving…';
+            statusEl.classList.remove('is-error');
+        }
+        try {
+            await db.ref(`hotels/${hotelId}/business_details`).update(payload);
+            hotelSetupDetails = { ...(hotelSetupDetails || {}), ...payload };
+            hotelSetupComplete = true;
+            currentGstNumber = gstNumber;
+            updateGeneralInfoPanel(hotelSetupDetails, hotelId);
+            updateHeaderIdentity(auth.currentUser, resolveLoginName(auth.currentUser, currentAdminProfile, hotelSetupDetails), hotelId, hotelSetupDetails);
+            if (statusEl) statusEl.textContent = 'Business details saved successfully.';
+        } catch (err) {
+            console.error('Save business details failed:', err);
+            if (statusEl) {
+                statusEl.textContent = `Save failed: ${err.message}`;
+                statusEl.classList.add('is-error');
+            }
+        } finally {
+            if (saveBtn) saveBtn.disabled = false;
+        }
+    };
+
     window.saveHotelSetup = saveHotelSetup;
     window.saveTaxSettings = saveTaxSettings;
     window.skipHotelSetup = skipHotelSetup;

@@ -1294,29 +1294,89 @@
 
             <!-- SUB: GENERAL INFO -->
             <div id="sub-general-info" class="sub-pane">
-                <div class="card-ui-simple property-setup-card">
-                    <div class="info-group-v2">
-                        <label>Property setup</label>
-                        <p id="property-setup-status">Property setup is not complete. You can finish it now or come back later.</p>
-                        <button id="property-setup-action" class="btn btn-primary" type="button" onclick="openHotelSetupFromProperty()">Complete property setup</button>
-                    </div>
-                </div>
-                <div class="card-ui-simple">
-                    <div class="info-group-v2">
-                        <label>Property name:</label>
-                        <p id="gi-hotel-name">—</p>
-                    </div>
-                    <div class="info-group-v2">
-                        <label>Property address:</label>
-                        <p id="gi-hotel-address">—</p>
-                    </div>
-                    <div class="info-group-v2">
-                        <label>Contact phone &amp; email:</label>
-                        <p id="gi-hotel-contact">—</p>
-                    </div>
-                    <div class="info-group-v2">
-                        <label>Hotel ID:</label>
-                        <p id="gi-hotel-id">—</p>
+                <div class="card-ui" style="margin-bottom: 18px;">
+                    <div class="card-head">Business Details</div>
+                    <div class="card-body">
+                        <p style="color:var(--text-muted); margin-bottom:16px;">Hotel setup &amp; business information synced in real time with the StayDesk Admin App.</p>
+                        <form id="business-details-form" onsubmit="saveBusinessDetailsForm(event)" style="display:grid; gap:14px;">
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:14px;">
+                                <div class="form-group">
+                                    <label for="bd-hotel-id">Hotel ID (Locked)</label>
+                                    <input id="bd-hotel-id" type="text" class="form-input-text" readonly style="background:#f1f5f9; color:#475569; font-weight:700; cursor:not-allowed;">
+                                </div>
+                                <div class="form-group">
+                                    <label for="bd-hotel-name">Hotel Name *</label>
+                                    <input id="bd-hotel-name" type="text" class="form-input-text" placeholder="Enter hotel name" maxlength="100" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="bd-hotel-type">Hotel Type</label>
+                                    <select id="bd-hotel-type" class="form-select">
+                                        <option value="Hotel">Hotel</option>
+                                        <option value="Resort">Resort</option>
+                                        <option value="Homestay">Homestay</option>
+                                        <option value="Guest House">Guest House</option>
+                                        <option value="Hostel">Hostel</option>
+                                        <option value="Villa">Villa</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="bd-address">Address</label>
+                                <textarea id="bd-address" rows="2" class="form-input-text" placeholder="Street address, landmark..." maxlength="250"></textarea>
+                            </div>
+
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:14px;">
+                                <div class="form-group">
+                                    <label for="bd-city">City</label>
+                                    <input id="bd-city" type="text" class="form-input-text" placeholder="City" maxlength="80">
+                                </div>
+                                <div class="form-group">
+                                    <label for="bd-state">State</label>
+                                    <input id="bd-state" type="text" class="form-input-text" placeholder="State" maxlength="80">
+                                </div>
+                                <div class="form-group">
+                                    <label for="bd-pin-code">PIN Code</label>
+                                    <input id="bd-pin-code" type="text" inputmode="numeric" class="form-input-text" placeholder="6-digit PIN" maxlength="6">
+                                </div>
+                            </div>
+
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:14px;">
+                                <div class="form-group">
+                                    <label for="bd-owner-name">Owner Name</label>
+                                    <input id="bd-owner-name" type="text" class="form-input-text" placeholder="Owner / manager name" maxlength="100">
+                                </div>
+                                <div class="form-group">
+                                    <label for="bd-phone">Mobile Number</label>
+                                    <input id="bd-phone" type="tel" class="form-input-text" placeholder="+91 9876543210" maxlength="16">
+                                </div>
+                                <div class="form-group">
+                                    <label for="bd-whatsapp">WhatsApp Number</label>
+                                    <input id="bd-whatsapp" type="tel" class="form-input-text" placeholder="+91 9876543210" maxlength="16">
+                                </div>
+                            </div>
+
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:14px;">
+                                <div class="form-group">
+                                    <label for="bd-email">Email</label>
+                                    <input id="bd-email" type="email" class="form-input-text" placeholder="hotel@example.com" maxlength="254">
+                                </div>
+                                <div class="form-group">
+                                    <label for="bd-website">Website</label>
+                                    <input id="bd-website" type="text" class="form-input-text" placeholder="https://yourhotel.com" maxlength="200">
+                                </div>
+                                <div class="form-group">
+                                    <label for="bd-gst">GST Number (GSTIN)</label>
+                                    <input id="bd-gst" type="text" class="form-input-text" placeholder="e.g. 09ABCDE1234F1Z5" maxlength="15" style="text-transform:uppercase;">
+                                </div>
+                            </div>
+
+                            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:4px;">
+                                <button id="bd-save-btn" type="submit" class="btn btn-primary">Save Business Details</button>
+                                <small id="bd-save-status" class="rates-save-status" role="status" aria-live="polite"></small>
+                            </div>
+                        </form>
                     </div>
                 </div>
 
@@ -2454,7 +2514,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=ledger-cols-69"></script>
+    <script type="module" src="../js/admin_main.js?v=business-form-71"></script>
 </body>
 
 </html>
