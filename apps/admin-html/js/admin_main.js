@@ -20,14 +20,14 @@ import {
     renderGuestLedger,
     renderRoomDetails,
     getNoShowEligibility
-} from './components/adminUI.js?v=no-checkin-80';
+} from './components/adminUI.js?v=status-global-81';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,
     normalizeTaxSettings
 } from './utils/taxUtils.js?v=rates-suite-35';
 import { ROOM_AMENITIES, normalizeRoomAmenities } from './utils/roomAmenities.js?v=room-amenities';
-import { bookingsFromValue, getRoomAvailableUnits, getBlockingBookingsForRoom, isBookingInactive } from './utils/availabilityUtils.js?v=rates-suite-43';
+import { bookingsFromValue, getRoomAvailableUnits, getBlockingBookingsForRoom, isBookingInactive, getEffectiveBookingStatus } from './utils/availabilityUtils.js?v=status-global-81';
 import { createRatesAvailabilityController } from './components/ratesAvailability.js?v=cal-ppg-ts-64';
 
 let allRooms = [];
@@ -4836,7 +4836,7 @@ function bindGlobalFunctions() {
       <div><strong>Invoice #:</strong> ${esc(invoiceNo)}</div>
       <div><strong>Booking #:</strong> ${esc(bookingNo)}</div>
       <div><strong>Date:</strong> ${fmtDate(Date.now())}</div>
-      <div><strong>Status:</strong> ${esc((booking.status || 'BOOKED').toUpperCase())}</div>
+      <div><strong>Status:</strong> ${esc(getEffectiveBookingStatus(booking))}</div>
     </div>
   </div>
   <div class="grid">
@@ -5374,7 +5374,7 @@ function bindGlobalFunctions() {
                                     ? '?'
                                     : d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
                             };
-                            return `• ${b.guestName || 'Guest'} (#${b.bookingNumber || b.id}) — ${String(b.status || 'BOOKED').toUpperCase()}, ${fmt(b.checkInDate)} → ${fmt(b.checkOutDate)}, ${Math.max(1, Number(b.roomQuantity) || 1)} room(s)`;
+                            return `• ${b.guestName || 'Guest'} (#${b.bookingNumber || b.id}) — ${getEffectiveBookingStatus(b)}, ${fmt(b.checkInDate)} → ${fmt(b.checkOutDate)}, ${Math.max(1, Number(b.roomQuantity) || 1)} room(s)`;
                         }).join('\n')
                         : '';
                     throw new Error(`Only ${availableUnits} room(s) available for those dates & times. Please choose another quantity or date.${details}`);
@@ -5448,7 +5448,7 @@ function bindGlobalFunctions() {
             const roomLine = document.createElement('span');
             roomLine.textContent = `${booking.roomType || booking.roomCategoryId || 'Room'} • ${fmt(booking.checkInDate)} → ${fmt(booking.checkOutDate)}`;
             const statusLine = document.createElement('span');
-            statusLine.textContent = `Current status: ${status.replace(/_/g, ' ')}`;
+            statusLine.textContent = `Current status: ${getEffectiveBookingStatus(booking)}`;
             summaryEl.append(titleEl, roomLine, statusLine);
         }
 

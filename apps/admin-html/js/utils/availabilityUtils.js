@@ -73,29 +73,28 @@ export function bookingsFromValue(value) {
 }
 
 export function getEffectiveBookingStatus(booking, nowMs = Date.now()) {
-    const rawStatus = String(booking.status || 'BOOKED').trim().toUpperCase();
-    if (['CANCELLED', 'CANCELED', 'CANCEL', 'NO_SHOW', 'NOSHOW', 'DELETED', 'REMOVED'].includes(rawStatus) || booking.isCancelled) {
-        if (rawStatus === 'NO_SHOW' || rawStatus === 'NOSHOW') return 'No-Show';
+    const rawStatus = String(booking?.status || 'BOOKED').trim().toUpperCase();
+    if (['CANCELLED', 'CANCELED', 'CANCEL', 'NO_SHOW', 'NOSHOW', 'DELETED', 'REMOVED'].includes(rawStatus) || booking?.isCancelled || booking?.isCanceled || Number(booking?.cancelledAt) > 0) {
+        if (rawStatus === 'NO_SHOW' || rawStatus === 'NOSHOW') return 'No Show';
         return 'Cancelled';
     }
 
     const { ciKey, coKey } = getBookingDateRange(booking);
     const todayKey = istDateKey(nowMs);
-    const now = new Date(nowMs);
-    const currentHour = now.getHours();
+    const istHour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }).format(nowMs));
 
     if (todayKey < ciKey) {
-        return 'Confirmed';
-    } else if (todayKey === ciKey && currentHour < 12) {
+        return 'OK';
+    } else if (todayKey === ciKey && istHour < 12) {
         return 'Check-In';
-    } else if ((todayKey === ciKey && currentHour >= 12) || (todayKey > ciKey && todayKey < coKey)) {
+    } else if ((todayKey === ciKey && istHour >= 12) || (todayKey > ciKey && todayKey < coKey)) {
         return 'Stayover';
-    } else if (todayKey === coKey && currentHour < 12) {
+    } else if (todayKey === coKey && istHour < 12) {
         return 'Check-Out';
-    } else if ((todayKey === coKey && currentHour >= 12) || todayKey > coKey) {
-        return 'Completed';
+    } else if ((todayKey === coKey && istHour >= 12) || todayKey > coKey) {
+        return 'Check-Out';
     }
-    return 'Confirmed';
+    return 'OK';
 }
 
 export function isBookingInactive(booking) {

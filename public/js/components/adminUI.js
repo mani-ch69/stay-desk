@@ -1,6 +1,6 @@
 import { db, getHotelId } from '../services/firebaseService.js?v=rates-suite-39';
 import { ROOM_AMENITIES, normalizeRoomAmenities } from '../utils/roomAmenities.js?v=room-amenities';
-import { getEffectiveBookingStatus, istDateKey, getBookingDateRange, getNightCount, isNightOccupied } from '../utils/availabilityUtils.js?v=effective-status';
+import { getEffectiveBookingStatus, istDateKey, getBookingDateRange, getNightCount, isNightOccupied } from '../utils/availabilityUtils.js?v=status-global-81';
 
 function getNormalizedEffStatus(booking) {
     return String(getEffectiveBookingStatus(booking) || '').trim().toUpperCase().replace(/\s+/g, '_');
@@ -17,7 +17,7 @@ function getBookingActionFlags(booking) {
         ['CANCELLED', 'NO-SHOW', 'NO_SHOW', 'COMPLETED'].includes(effNorm)
     );
     const canCheckOut = !isClosed && (rawStatus === 'CHECKED_IN' || effNorm === 'STAYOVER' || effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT' || effNorm === 'CHECK_OUT_DUE');
-    const canCheckIn = !isClosed && !canCheckOut && (rawStatus === 'BOOKED' || rawStatus === 'CONFIRMED' || effNorm === 'CONFIRMED' || effNorm === 'CHECK-IN' || effNorm === 'CHECK_IN' || effNorm === 'CHECK_IN_DUE');
+    const canCheckIn = !isClosed && !canCheckOut && (rawStatus === 'BOOKED' || rawStatus === 'CONFIRMED' || effNorm === 'OK' || effNorm === 'CONFIRMED' || effNorm === 'CHECK-IN' || effNorm === 'CHECK_IN' || effNorm === 'CHECK_IN_DUE');
     return { rawStatus, effNorm, isClosed, canCheckIn, canCheckOut };
 }
 
@@ -34,47 +34,36 @@ const escapeRoomField = value => String(value ?? '').replace(/[&<>"']/g, char =>
 export const UI = {
     badge: (bookingOrText) => {
         let text = typeof bookingOrText === 'string' ? bookingOrText : '';
-        let isUnpaid = false;
 
         if (bookingOrText && typeof bookingOrText === 'object') {
             text = getEffectiveBookingStatus(bookingOrText);
-            const total = Number(bookingOrText.totalAmount) || 0;
-            const paid = Number(bookingOrText.advancePaid) || 0;
-            if (total - paid > 0) isUnpaid = true;
         }
 
-        const normalized = String(text ?? '').trim().toUpperCase();
-        let colorClass = 'status-gray';
-        let displayText = text || 'Unknown';
+        const normalized = String(text ?? '').trim().toUpperCase().replace(/\s+/g, '_');
+        let colorClass = 'status-blue';
+        let displayText = 'OK';
 
-        if (normalized === 'CONFIRMED' || normalized === 'BOOKED') {
+        if (normalized === 'OK' || normalized === 'CONFIRMED' || normalized === 'BOOKED') {
             colorClass = 'status-blue';
             displayText = 'OK';
-        } else if (normalized === 'CHECK-IN' || normalized === 'CHECK_IN') {
+        } else if (normalized === 'CHECK-IN' || normalized === 'CHECK_IN' || normalized === 'CHECK_IN_DUE' || normalized === 'CHECKED_IN') {
             colorClass = 'status-green';
             displayText = 'Check-In';
         } else if (normalized === 'STAYOVER') {
             colorClass = 'status-indigo';
             displayText = 'Stayover';
-        } else if (normalized === 'CHECK-OUT' || normalized === 'CHECK_OUT') {
+        } else if (normalized === 'CHECK-OUT' || normalized === 'CHECK_OUT' || normalized === 'CHECK_OUT_DUE' || normalized === 'COMPLETED' || normalized === 'AUTO_CHECKED_OUT' || normalized === 'CHECKED_OUT') {
             colorClass = 'status-orange';
             displayText = 'Check-Out';
-        } else if (normalized === 'COMPLETED') {
-            colorClass = 'status-gray';
-            displayText = 'Completed';
-        } else if (normalized === 'CANCELLED' || normalized === 'CANCELED' || normalized === 'CANCEL') {
+        } else if (normalized === 'CANCELLED' || normalized === 'CANCELED' || normalized === 'CANCEL' || normalized === 'DELETED' || normalized === 'REMOVED') {
             colorClass = 'status-red';
             displayText = 'Cancelled';
         } else if (normalized === 'NO-SHOW' || normalized === 'NO_SHOW' || normalized === 'NOSHOW') {
             colorClass = 'status-red';
-            displayText = 'No-Show';
+            displayText = 'No Show';
         }
 
-        let badgeHtml = `<span class="status-badge-v2 ${colorClass}">${escapeRoomField(displayText)}</span>`;
-        if (isUnpaid && (normalized === 'COMPLETED' || normalized === 'CHECK-OUT')) {
-            badgeHtml += ` <span class="status-badge-v2 status-red">Unpaid</span>`;
-        }
-        return badgeHtml;
+        return `<span class="status-badge-v2 ${colorClass}">${escapeRoomField(displayText)}</span>`;
     },
     sourceBadge: (booking) => {
         const raw = String(booking?.externalChannel || booking?.source || booking?.bookingSource || booking?.bookingAgent || '').trim();
@@ -105,7 +94,7 @@ export function getNoShowEligibility(booking) {
     const noonOnCheckIn = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0, 0).getTime();
     const dateLabel = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     if (!isPendingArrival) {
-        return { allowed: false, reason: `Status is ${status.replace(/_/g, ' ')}.` };
+        return { allowed: false, reason: `Status is ${getEffectiveBookingStatus(booking)}.` };
     }
     if (Date.now() <= noonOnCheckIn) {
         return { allowed: false, reason: `Available after 12:00 PM on check-in date (${dateLabel}).` };
@@ -341,7 +330,7 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
 
 function getLedgerStatusInfo(booking) {
     const { effNorm } = getBookingActionFlags(booking);
-    if (effNorm === 'CONFIRMED' || effNorm === 'BOOKED') return { key: 'OK', label: 'OK', cssClass: 'confirmed' };
+    if (effNorm === 'OK' || effNorm === 'CONFIRMED' || effNorm === 'BOOKED') return { key: 'OK', label: 'OK', cssClass: 'confirmed' };
     if (effNorm === 'CHECK-IN' || effNorm === 'CHECK_IN' || effNorm === 'CHECK_IN_DUE') return { key: 'CHECK_IN', label: 'Check-In', cssClass: 'pending' };
     if (effNorm === 'CHECKED_IN') return { key: 'CHECK_IN', label: 'Check-In', cssClass: 'active' };
     if (effNorm === 'STAYOVER') return { key: 'STAYOVER', label: 'Stayover', cssClass: 'active' };
@@ -455,14 +444,14 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
     const isCancelled = status => status === 'CANCELLED' || status === 'CANCELED';
     const isCheckedOut = status => status === 'COMPLETED' || status === 'CHECKED_OUT';
     const statusLabels = {
-        BOOKED: ['Confirmed', 'confirmed'],
-        CONFIRMED: ['Confirmed', 'confirmed'],
-        CHECKED_IN: ['Checked in', 'checked-in'],
-        COMPLETED: ['Checked out', 'checked-out'],
-        CHECKED_OUT: ['Checked out', 'checked-out'],
+        BOOKED: ['OK', 'confirmed'],
+        CONFIRMED: ['OK', 'confirmed'],
+        CHECKED_IN: ['Check-In', 'checked-in'],
+        COMPLETED: ['Check-Out', 'checked-out'],
+        CHECKED_OUT: ['Check-Out', 'checked-out'],
         CANCELLED: ['Cancelled', 'cancelled'],
         CANCELED: ['Cancelled', 'cancelled'],
-        NO_SHOW: ['No-show', 'cancelled']
+        NO_SHOW: ['No Show', 'cancelled']
     };
     const formatDate = timestamp => {
         if (!timestamp) return '—';
