@@ -380,11 +380,8 @@ export function renderReservationsTable(container, bookings, searchFilter = '', 
 
     container.innerHTML = filtered.map(b => {
         const id = escapeRoomField(b.id || '');
-        const { canCheckIn, canCheckOut } = getBookingActionFlags(b);
-        const status = (b.status || 'BOOKED').toUpperCase();
-
         const bookingNo = String(b.bookingNumber || (id ? id.slice(-8) : '—')).trim();
-        const invoiceNo = String(b.invoiceNumber || (bookingNo && bookingNo !== '—' ? `INV-${bookingNo.slice(-6).toUpperCase()}` : '—')).trim();
+        const agentLabel = String(b.bookingAgent || b.bookingSource || b.externalChannel || b.source || 'Direct').trim();
         const adults = Math.max(0, Number(b.adults ?? b.guestCount ?? b.numGuests) || 0);
         const children = Math.max(0, Number(b.children) || 0);
         const totalGuests = adults + children || Math.max(1, Number(b.guestCount) || 1);
@@ -407,14 +404,9 @@ export function renderReservationsTable(container, bookings, searchFilter = '', 
 
         return `
             <tr>
-                <td>
-                    <span class="booking-ref-row">
-                        <b>${escapeRoomField(bookingNo)}</b>
-                        <button type="button" class="booking-edit-icon-btn" title="Edit booking" aria-label="Edit booking" onclick="window.openEditBooking('${id}')">${EDIT_PENCIL_SVG}</button>
-                    </span>
-                </td>
-                <td><small style="color:#475569; font-weight:600;">${escapeRoomField(invoiceNo)}</small></td>
-                <td><strong>${escapeRoomField(b.guestName || 'Guest')}</strong><br>${UI.sourceBadge(b)}</td>
+                <td><b>${escapeRoomField(bookingNo)}</b></td>
+                <td>${escapeRoomField(agentLabel)}</td>
+                <td><strong>${escapeRoomField(b.guestName || 'Guest')}</strong></td>
                 <td>${escapeRoomField(b.guestPhone || '—')}</td>
                 <td>${escapeRoomField(peopleLabel)}</td>
                 <td>${fmtDate(b.checkInDate)}${ciTime ? `<br><small style="color:#64748B;">${escapeRoomField(ciTime)}</small>` : ''}</td>
@@ -425,14 +417,7 @@ export function renderReservationsTable(container, bookings, searchFilter = '', 
                 <td><strong>₹${Math.round(total).toLocaleString('en-IN')}</strong></td>
                 <td style="color:#16A34A; font-weight:700;">₹${Math.round(paid).toLocaleString('en-IN')}</td>
                 <td style="color:${due > 0 ? '#DC2626' : '#16A34A'}; font-weight:700;">₹${Math.round(due).toLocaleString('en-IN')}</td>
-                <td>
-                    ${UI.badge(b)}
-                    <div style="margin-top: 6px; display: flex; gap: 4px; flex-wrap: wrap;">
-                        ${canCheckIn ? `<button class="btn btn-primary btn-sm" type="button" onclick="window.updateBookingStatus('${id}', 'CHECKED_IN', true)">Check In</button>` : ''}
-                        ${canCheckOut ? `<button class="btn btn-outline btn-sm" type="button" onclick="window.updateBookingStatus('${id}', 'COMPLETED', true)">Check Out</button>` : ''}
-                        ${status !== 'CANCELLED' && status !== 'CANCELED' && status !== 'COMPLETED' && status !== 'CHECKED_OUT' && status !== 'NO_SHOW' ? `<button class="btn btn-outline btn-sm" type="button" onclick="window.openBookingActionsModal('${id}')">Booking actions</button>` : ''}
-                    </div>
-                </td>
+                <td>${UI.badge(b)}</td>
             </tr>
         `;
     }).join('');
