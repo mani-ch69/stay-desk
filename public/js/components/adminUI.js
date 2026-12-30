@@ -209,15 +209,26 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
     if (!container) return;
 
     const { checkInBookings, stayoverBookings, checkOutBookings } = getDashboardStayBuckets(bookings);
+    let source = activeFilter === 'CHECK_IN'
+        ? checkInBookings
+        : activeFilter === 'STAYOVER'
+            ? stayoverBookings
+            : activeFilter === 'CHECK_OUT'
+                ? checkOutBookings
+                : [...(bookings || [])];
+
     const query = String(searchQuery || '').trim().toLowerCase();
-    const matchSearch = b => !query || (
-        String(b.guestName || '').toLowerCase().includes(query) ||
-        String(b.guestPhone || '').toLowerCase().includes(query) ||
-        String(b.bookingNumber || '').toLowerCase().includes(query) ||
-        String(b.roomNumber || '').toLowerCase().includes(query) ||
-        String(b.roomType || '').toLowerCase().includes(query)
-    );
-    const sortByRecent = list => [...list].sort((a, b) => {
+    if (query) {
+        source = source.filter(b =>
+            String(b.guestName || '').toLowerCase().includes(query) ||
+            String(b.guestPhone || '').toLowerCase().includes(query) ||
+            String(b.bookingNumber || '').toLowerCase().includes(query) ||
+            String(b.roomNumber || '').toLowerCase().includes(query) ||
+            String(b.roomType || '').toLowerCase().includes(query)
+        );
+    }
+
+    const sorted = [...source].sort((a, b) => {
         const tA = Math.max(Number(a.timestamp) || 0, Number(a.paymentDate) || 0, Number(a.checkInDate) || 0);
         const tB = Math.max(Number(b.timestamp) || 0, Number(b.paymentDate) || 0, Number(b.checkInDate) || 0);
         return tB - tA;
@@ -225,14 +236,7 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
 
     const isCardFeed = container.id === 'dash-recent-bookings-cards' || container.tagName !== 'TBODY';
     if (!isCardFeed) {
-        let source = activeFilter === 'CHECK_IN'
-            ? checkInBookings
-            : activeFilter === 'STAYOVER'
-                ? stayoverBookings
-                : activeFilter === 'CHECK_OUT'
-                    ? checkOutBookings
-                    : [...(bookings || [])];
-        const recent = sortByRecent(source.filter(matchSearch)).slice(0, 8);
+        const recent = sorted.slice(0, 8);
         if (recent.length === 0) {
             container.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 20px; color: #888;">No recent bookings available</td></tr>`;
             return;
@@ -253,11 +257,25 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
         return;
     }
 
+    if (sorted.length === 0) {
+        const emptyText = activeFilter === 'CHECK_IN'
+            ? 'No check-ins today'
+            : activeFilter === 'CHECK_OUT'
+                ? 'No check-outs today'
+                : activeFilter === 'STAYOVER'
+                    ? 'No stayovers today'
+                    : query
+                        ? 'No bookings match your search'
+                        : 'No bookings yet';
+        container.innerHTML = `<div class="apk-empty-glass">${emptyText}</div>`;
+        return;
+    }
+
     const formatShortDate = ts => ts
         ? new Date(Number(ts)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
         : '—';
 
-    const renderBookingCard = b => {
+    container.innerHTML = sorted.slice(0, 20).map(b => {
         const id = escapeRoomField(b.id || '');
         const status = String(b.status || 'BOOKED').toUpperCase();
         const isCancelled = status === 'CANCELLED' || status === 'CANCELED';
@@ -319,47 +337,7 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
                 </div>
             </article>
         `;
-    };
-
-    if (activeFilter === 'ALL') {
-        const groups = [
-            { title: "Today's Check-in", dot: 'is-green', items: sortByRecent(checkInBookings.filter(matchSearch)), empty: query ? 'No matching check-ins today' : 'No check-ins today' },
-            { title: "Today's Stayover", dot: 'is-blue', items: sortByRecent(stayoverBookings.filter(matchSearch)), empty: query ? 'No matching stayovers today' : 'No stayovers today' },
-            { title: "Today's Check-out", dot: 'is-orange', items: sortByRecent(checkOutBookings.filter(matchSearch)), empty: query ? 'No matching check-outs today' : 'No check-outs today' }
-        ];
-        container.innerHTML = groups.map(group => `
-            <div class="apk-today-group">
-                <div class="apk-today-group-head">
-                    <span class="apk-today-group-title"><span class="apk-today-dot ${group.dot}"></span>${group.title}</span>
-                    <span class="apk-today-count">${group.items.length}</span>
-                </div>
-                ${group.items.length > 0
-                    ? `<div class="apk-today-group-list">${group.items.slice(0, 20).map(renderBookingCard).join('')}</div>`
-                    : `<div class="apk-today-group-empty">${group.empty}</div>`
-                }
-            </div>
-        `).join('');
-        return;
-    }
-
-    const source = activeFilter === 'CHECK_IN'
-        ? checkInBookings
-        : activeFilter === 'STAYOVER'
-            ? stayoverBookings
-            : checkOutBookings;
-    const sorted = sortByRecent(source.filter(matchSearch));
-
-    if (sorted.length === 0) {
-        const emptyText = activeFilter === 'CHECK_IN'
-            ? 'No check-ins today'
-            : activeFilter === 'CHECK_OUT'
-                ? 'No check-outs today'
-                : 'No stayovers today';
-        container.innerHTML = `<div class="apk-empty-glass">${emptyText}</div>`;
-        return;
-    }
-
-    container.innerHTML = sorted.slice(0, 20).map(renderBookingCard).join('');
+    }).join('');
 }
 
 function getLedgerStatusInfo(booking) {
