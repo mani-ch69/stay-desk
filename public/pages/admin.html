@@ -13,7 +13,7 @@
     <title>StayDesk | Hotel Admin Portal</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles/portal_style.css?v=bk-copy-93">
+    <link rel="stylesheet" href="../styles/portal_style.css?v=ledger-header-stats-95">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1694,27 +1694,29 @@
 
         <!-- SECTION: GUEST LEDGER (STANDALONE TAB) -->
         <section id="tab-guest-ledger" class="tab-pane hidden">
-            <div class="page-header apk-glass-card">
-                <span class="ledger-eyebrow">GUEST LEDGER</span>
-                <h1>Guest Ledger</h1>
-                <p>Track active reservations, check-ins, folios, and pending balances in real time.</p>
-            </div>
-
-            <div id="sub-finance-guest-ledger">
-                <div class="ledger-summary-grid">
-                    <div class="ledger-summary-card">
+            <div class="page-header apk-glass-card ledger-header-with-stats">
+                <div class="ledger-header-title-col">
+                    <span class="ledger-eyebrow">GUEST LEDGER</span>
+                    <h1>Guest Ledger</h1>
+                    <p>Track active reservations, check-ins, folios, and pending balances in real time.</p>
+                </div>
+                <div class="ledger-inline-stats">
+                    <div class="ledger-inline-stat">
                         <span class="ledger-summary-icon ledger-icon-blue">G</span>
                         <div><label>Active reservations</label><strong id="ledger-active-count">0</strong></div>
                     </div>
-                    <div class="ledger-summary-card">
+                    <div class="ledger-inline-stat">
                         <span class="ledger-summary-icon ledger-icon-green">I</span>
                         <div><label>Currently checked in</label><strong id="ledger-checked-in-count">0</strong></div>
                     </div>
-                    <div class="ledger-summary-card">
+                    <div class="ledger-inline-stat">
                         <span class="ledger-summary-icon ledger-icon-amber">₹</span>
                         <div><label>Outstanding balance</label><strong id="ledger-balance-total">₹0</strong></div>
                     </div>
                 </div>
+            </div>
+
+            <div id="sub-finance-guest-ledger">
 
                 <div class="card-ui ledger-card">
                     <div class="ledger-toolbar">
