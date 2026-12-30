@@ -21,7 +21,7 @@ import {
     renderGuestLedger,
     renderRoomDetails,
     getNoShowEligibility
-} from './components/adminUI.js?v=bk-copy-93';
+} from './components/adminUI.js?v=ledger-search-past-94';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,
