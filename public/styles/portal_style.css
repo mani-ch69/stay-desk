@@ -2335,13 +2335,8 @@ body {
     min-height: 100vh;
     place-items: center;
     padding: 32px 20px;
-    background-color: #29364b;
-    background-image:
-        linear-gradient(rgba(9, 20, 40, 0.1), rgba(9, 20, 40, 0.16)),
-        url("../assets/login_hotel_background.webp");
-    background-position: center center;
-    background-repeat: no-repeat;
-    background-size: cover;
+    background-color: #f1f5f9;
+    background-image: linear-gradient(180deg, #f8fafc 0%, #e8eef5 100%);
 }
 
 .auth-login-shell {
@@ -3178,14 +3173,14 @@ body.apk-shell-active::after {
 }
 
 body.apk-shell-active::before {
-    inset: -14px;
-    background: url("../assets/login_hotel_background.webp") center 55% / cover no-repeat;
-    filter: blur(12px);
-    transform: scale(1.04);
+    inset: 0;
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+    filter: none;
+    transform: none;
 }
 
 body.apk-shell-active::after {
-    background: rgba(241, 245, 249, 0.44);
+    background: transparent;
 }
 
 /* FROSTED GLASS SURFACES ACROSS ALL SCREENS (StayDeskGlass) */
@@ -3199,10 +3194,10 @@ body.apk-shell-active .promotion-platform-card,
 body.apk-shell-active .res-filter-bar,
 body.apk-shell-active .filters-expanded-panel,
 body.apk-shell-active .timeline-container {
-    border: 1px solid rgba(255, 255, 255, 0.88) !important;
+    border: 1px solid #e2e8f0 !important;
     border-radius: 20px !important;
-    background: rgba(255, 255, 255, 0.72) !important;
-    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08) !important;
+    background: #ffffff !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05) !important;
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
 }
