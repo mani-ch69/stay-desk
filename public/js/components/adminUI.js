@@ -546,12 +546,12 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
                     <div class="ledger-stay-dates">${formatDate(booking.checkInDate)} – ${formatDate(booking.checkOutDate)}</div>
                     <small class="ledger-muted">${nights ? `${nights} night${nights === 1 ? '' : 's'}` : 'Dates not set'}${booking.checkInTimeLabel || booking.checkOutTimeLabel ? ` · ${escapeHtml(booking.checkInTimeLabel || '12:00 PM')} → ${escapeHtml(booking.checkOutTimeLabel || '12:00 PM')}` : ''}</small>
                 </td>
-                <td><span class="ledger-status ledger-status-${statusClass}">${escapeHtml(statusLabel)}${due > 0 && (effNorm === 'COMPLETED' || effNorm === 'AUTO_CHECKED_OUT' || effNorm === 'CHECKED_OUT' || effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT') ? ' <span style="color:#DC2626;">(Unpaid)</span>' : ''}</span></td>
                 <td>${formatCurrency(roomPrice)}</td>
                 <td>${formatCurrency(total)}</td>
                 <td>${formatCurrency(serviceCharge)}</td>
                 <td>${formatCurrency(paid)}</td>
                 <td class="${due > 0 ? 'ledger-due' : 'ledger-paid'}">${formatCurrency(due)}</td>
+                <td><span class="ledger-status ledger-status-${statusClass}">${escapeHtml(statusLabel)}${due > 0 && (effNorm === 'COMPLETED' || effNorm === 'AUTO_CHECKED_OUT' || effNorm === 'CHECKED_OUT' || effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT') ? ' <span style="color:#DC2626;">(Unpaid)</span>' : ''}</span></td>
                 <td>
                     <div class="ledger-actions">
                         <button type="button" class="booking-edit-icon-btn" title="Edit booking" aria-label="Edit booking" data-ledger-action="edit" data-booking-id="${bookingId}">${EDIT_PENCIL_SVG}</button>
