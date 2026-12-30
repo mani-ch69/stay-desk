@@ -1757,11 +1757,12 @@
                             <label class="sr-only" for="guest-ledger-status">Filter by booking status</label>
                             <select id="guest-ledger-status" onchange="filterGuestLedger()">
                                 <option value="ALL">All statuses</option>
-                                <option value="BOOKED">Confirmed</option>
-                                <option value="CHECKED_IN">Checked in</option>
-                                <option value="CHECKED_OUT">Checked out</option>
+                                <option value="OK">OK</option>
+                                <option value="CHECK_IN">Check-In</option>
+                                <option value="STAYOVER">Stayover</option>
+                                <option value="CHECK_OUT">Check-Out</option>
+                                <option value="NO_SHOW">No Show</option>
                                 <option value="CANCELLED">Cancelled</option>
-                                <option value="NO_SHOW">No show</option>
                             </select>
                         </div>
                     </div>
@@ -2437,7 +2438,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=ledger-status-73"></script>
+    <script type="module" src="../js/admin_main.js?v=ledger-status6-74"></script>
 </body>
 
 </html>

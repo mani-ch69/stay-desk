@@ -476,15 +476,24 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
     if (checkedInElement) checkedInElement.textContent = String(checkedInCount);
     if (balanceElement) balanceElement.textContent = formatCurrency(outstandingBalance);
 
+    const getLedgerStatusInfo = booking => {
+        const { effNorm } = getBookingActionFlags(booking);
+        if (effNorm === 'CONFIRMED' || effNorm === 'BOOKED') return { key: 'OK', label: 'OK', cssClass: 'confirmed' };
+        if (effNorm === 'CHECK-IN' || effNorm === 'CHECK_IN' || effNorm === 'CHECK_IN_DUE') return { key: 'CHECK_IN', label: 'Check-In', cssClass: 'pending' };
+        if (effNorm === 'CHECKED_IN') return { key: 'CHECK_IN', label: 'Check-In', cssClass: 'active' };
+        if (effNorm === 'STAYOVER') return { key: 'STAYOVER', label: 'Stayover', cssClass: 'active' };
+        if (effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT' || effNorm === 'CHECK_OUT_DUE') return { key: 'CHECK_OUT', label: 'Check-Out', cssClass: 'pending' };
+        if (effNorm === 'COMPLETED' || effNorm === 'AUTO_CHECKED_OUT' || effNorm === 'CHECKED_OUT') return { key: 'CHECK_OUT', label: 'Check-Out', cssClass: 'confirmed' };
+        if (effNorm === 'NO-SHOW' || effNorm === 'NO_SHOW' || effNorm === 'NOSHOW') return { key: 'NO_SHOW', label: 'No Show', cssClass: 'cancelled' };
+        if (effNorm === 'CANCELLED' || effNorm === 'CANCELED' || effNorm === 'CANCEL' || effNorm === 'DELETED' || effNorm === 'REMOVED') return { key: 'CANCELLED', label: 'Cancelled', cssClass: 'cancelled' };
+        return { key: 'OK', label: 'OK', cssClass: 'confirmed' };
+    };
+
     const query = String(searchFilter || '').trim().toLowerCase();
     const selectedStatus = String(statusFilter || 'ALL').toUpperCase();
     const filtered = allBookings.filter(booking => {
-        const status = getStatus(booking);
-        const statusMatches = selectedStatus === 'ALL' ||
-            (selectedStatus === 'BOOKED' && (status === 'BOOKED' || status === 'CONFIRMED')) ||
-            (selectedStatus === 'CHECKED_OUT' && isCheckedOut(status)) ||
-            (selectedStatus === 'CANCELLED' && isCancelled(status)) ||
-            status === selectedStatus;
+        const statusInfo = getLedgerStatusInfo(booking);
+        const statusMatches = selectedStatus === 'ALL' || statusInfo.key === selectedStatus;
         const searchable = [
             booking.guestName,
             booking.guestPhone,
@@ -503,21 +512,7 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
     }
 
     container.innerHTML = filtered.map(booking => {
-        const { effNorm, canCheckIn, canCheckOut } = getBookingActionFlags(booking);
-        const status = getStatus(booking);
-
-        let statusLabel = 'OK';
-        let statusClass = 'pending';
-
-        if (effNorm === 'CONFIRMED' || effNorm === 'BOOKED') { statusLabel = 'OK'; statusClass = 'confirmed'; }
-        else if (effNorm === 'CHECK-IN' || effNorm === 'CHECK_IN' || effNorm === 'CHECK_IN_DUE') { statusLabel = 'Check-In'; statusClass = 'pending'; }
-        else if (effNorm === 'CHECKED_IN') { statusLabel = 'Checked In'; statusClass = 'active'; }
-        else if (effNorm === 'STAYOVER') { statusLabel = 'Stayover'; statusClass = 'active'; }
-        else if (effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT' || effNorm === 'CHECK_OUT_DUE') { statusLabel = 'Check-Out'; statusClass = 'pending'; }
-        else if (effNorm === 'COMPLETED' || effNorm === 'AUTO_CHECKED_OUT' || effNorm === 'CHECKED_OUT') { statusLabel = 'Completed'; statusClass = 'confirmed'; }
-        else if (effNorm === 'CANCELLED') { statusLabel = 'Cancelled'; statusClass = 'cancelled'; }
-        else if (effNorm === 'NO-SHOW' || effNorm === 'NO_SHOW') { statusLabel = 'No-show'; statusClass = 'cancelled'; }
-        else { statusLabel = getEffectiveBookingStatus(booking); statusClass = 'pending'; }
+        const { label: statusLabel, cssClass: statusClass } = getLedgerStatusInfo(booking);
 
         const total = Number(booking.totalAmount) || 0;
         const serviceCharge = Number(booking.otherChargeAmount ?? booking.serviceCharge ?? booking.extraCharges ?? 0) || 0;
@@ -551,7 +546,7 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
                 <td>${formatCurrency(serviceCharge)}</td>
                 <td>${formatCurrency(paid)}</td>
                 <td class="${due > 0 ? 'ledger-due' : 'ledger-paid'}">${formatCurrency(due)}</td>
-                <td><span class="ledger-status ledger-status-${statusClass}">${escapeHtml(statusLabel)}${due > 0 && (effNorm === 'COMPLETED' || effNorm === 'AUTO_CHECKED_OUT' || effNorm === 'CHECKED_OUT' || effNorm === 'CHECK-OUT' || effNorm === 'CHECK_OUT') ? ' <span style="color:#DC2626;">(Unpaid)</span>' : ''}</span></td>
+                <td><span class="ledger-status ledger-status-${statusClass}">${escapeHtml(statusLabel)}</span></td>
                 <td>
                     <div class="ledger-actions">
                         <button type="button" class="booking-edit-icon-btn" title="Edit booking" aria-label="Edit booking" data-ledger-action="edit" data-booking-id="${bookingId}">${EDIT_PENCIL_SVG}</button>
