@@ -1605,11 +1605,12 @@ body {
 }
 
 .ledger-table {
-    min-width: 1040px;
+    width: 100%;
+    min-width: 980px;
 }
 
 .ledger-table th {
-    padding: 13px 15px;
+    padding: 12px 10px;
     background: #f8fafd;
     color: #778197;
     font-size: 0.7rem;
@@ -1619,8 +1620,8 @@ body {
 }
 
 .ledger-table td {
-    padding: 13px 15px;
-    font-size: 0.79rem;
+    padding: 12px 10px;
+    font-size: 0.78rem;
     vertical-align: middle;
     white-space: nowrap;
 }
@@ -1686,16 +1687,19 @@ body {
 .ledger-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-width: 250px;
 }
 
 .ledger-actions button {
-    min-height: 29px;
+    min-height: 28px;
     padding: 4px 8px;
     border-radius: 6px;
     font: inherit;
     font-size: 0.68rem;
     font-weight: 700;
+    white-space: nowrap;
     cursor: pointer;
 }
 
