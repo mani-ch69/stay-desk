@@ -251,11 +251,12 @@ export function createRatesAvailabilityController(ctx) {
             const isRec = stored.mode === 'recommended';
             const baseOcc = isRec ? 1 : Math.max(1, Math.min(maxOcc, Number(stored.baseOccupancy) || Number(room?.baseOccupancy) || 1));
             const tiers = {};
-            for (let g = 2; g <= maxOcc; g++) {
+            for (let g = 1; g <= maxOcc; g++) {
+                if (g === baseOcc) continue;
                 const t = stored.tiers?.[g];
-                const defaultVal = isRec ? g * 10 : Math.max(1, g - baseOcc) * 5;
+                const defaultVal = isRec ? (g > baseOcc ? g * 10 : 0) : Math.max(1, Math.abs(g - baseOcc)) * 10;
                 tiers[g] = {
-                    value: isRec ? g * 10 : (t && Number.isFinite(Number(t.value)) ? Number(t.value) : defaultVal),
+                    value: isRec ? (g > baseOcc ? g * 10 : 0) : (t && Number.isFinite(Number(t.value)) ? Number(t.value) : defaultVal),
                     unit: isRec ? '%' : (t?.unit === '₹' ? '₹' : '%'),
                     enabled: isRec ? true : (t ? t.enabled !== false : true)
                 };
@@ -274,15 +275,16 @@ export function createRatesAvailabilityController(ctx) {
 
         // Legacy fallback from flat twoGuestsPct/threeGuestsPct/fourGuestsPct
         const defaultPct = (g) => {
-            if (apkMode === 'recommended') return g * 10;
-            if (g === 2 && gp.twoGuestsPct !== undefined) return Number(gp.twoGuestsPct) || 5;
-            if (g === 3 && gp.threeGuestsPct !== undefined) return Number(gp.threeGuestsPct) || 10;
-            if (g === 4 && gp.fourGuestsPct !== undefined) return Number(gp.fourGuestsPct) || 15;
-            return Math.max(1, g - apkBaseOcc) * 5;
+            if (apkMode === 'recommended') return g > 1 ? g * 10 : 0;
+            if (g === 2 && gp.twoGuestsPct !== undefined) return Number(gp.twoGuestsPct) || 10;
+            if (g === 3 && gp.threeGuestsPct !== undefined) return Number(gp.threeGuestsPct) || 20;
+            if (g === 4 && gp.fourGuestsPct !== undefined) return Number(gp.fourGuestsPct) || 30;
+            return Math.max(1, Math.abs(g - apkBaseOcc)) * 10;
         };
 
         const tiers = {};
-        for (let g = 2; g <= maxOcc; g++) {
+        for (let g = 1; g <= maxOcc; g++) {
+            if (g === apkBaseOcc) continue;
             tiers[g] = { value: defaultPct(g), unit: '%', enabled: true };
         }
         return {
@@ -295,13 +297,16 @@ export function createRatesAvailabilityController(ctx) {
     };
 
     const computeGuestPrice = (basePrice, rule, guestCount) => {
-        if (guestCount <= rule.baseOccupancy) return basePrice;
+        const base = Number(basePrice) || 0;
+        const baseOcc = Number(rule.baseOccupancy) || 1;
+        if (guestCount === baseOcc) return base;
         const tier = rule.tiers?.[guestCount];
         if (!tier || !tier.enabled) return null;
-        if (tier.unit === '₹') {
-            return basePrice + (Number(tier.value) || 0);
+        const val = Number(tier.value) || 0;
+        if (guestCount > baseOcc) {
+            return tier.unit === '₹' ? base + val : base * (1 + val / 100);
         }
-        return basePrice * (1 + (Number(tier.value) || 0) / 100);
+        return Math.max(0, tier.unit === '₹' ? base - val : base * (1 - val / 100));
     };
 
     const getDayRoomPlanState = (room, plan, dateKey, calDates, bookings) => {
@@ -1533,9 +1538,10 @@ export function createRatesAvailabilityController(ctx) {
             return `<button type="button" class="ra-ppg-room-btn ${isActive ? 'active' : ''}" onclick="raSelectPpgRoom('${escapeHtml(rk)}')">${escapeHtml(rn)}</button>`;
         }).join('');
 
-        const activeRoom = rooms.find((r, i) => getRoomIdKey(r, i) === state.activePpgRoomKey) || rooms[0];
-        const activeRoomKey = getRoomIdKey(activeRoom);
-        const activeRoomName = getRoomDisplayName(activeRoom);
+        const activeRoomIdx = Math.max(0, rooms.findIndex((r, i) => getRoomIdKey(r, i) === state.activePpgRoomKey));
+        const activeRoom = rooms[activeRoomIdx] || rooms[0];
+        const activeRoomKey = getRoomIdKey(activeRoom, activeRoomIdx);
+        const activeRoomName = getRoomDisplayName(activeRoom, activeRoomIdx);
         const maxOcc = getRoomMaxOccupancy(activeRoom);
         const calDates = getCalendarDates();
         const bookings = getBookings();
@@ -1556,6 +1562,8 @@ export function createRatesAvailabilityController(ctx) {
             const isCollapsed = state.collapsedPpgCards.has(cardKey);
             const rule = getGuestPricingRule(activeRoom, plan);
             const isStdPlan = plan.id === 'standard';
+            const isRec = rule.mode === 'recommended';
+            const currentBase = isRec ? 1 : rule.baseOccupancy;
             const roomBaseDefault = getRoomBasePrice(activeRoom, ctx.getDefaultRoomBasePrice?.() || 1500);
             const planSampleBase = Number.isFinite(Number(rule.basePrice)) && Number(rule.basePrice) >= 0
                 ? Number(rule.basePrice)
@@ -1565,23 +1573,42 @@ export function createRatesAvailabilityController(ctx) {
                 : `Base: ₹${formatPriceNum(planSampleBase)} / night`;
 
             const occRows = [];
-            for (let g = maxOcc; g > rule.baseOccupancy; g--) {
-                const isRec = rule.mode === 'recommended';
+            for (let g = Math.max(1, maxOcc); g >= 1; g--) {
+                if (g === currentBase) {
+                    occRows.push(`
+                        <div class="ra-ppg-table-row is-base">
+                            <div class="ra-ppg-col-occ">${g} ${g === 1 ? 'guest' : 'guests'}</div>
+                            <div class="ra-ppg-col-price">Standard Price (Set above) <span class="ra-ppg-preview" data-ppg-preview-base="${escapeHtml(cardKey)}">(${escapeHtml(baseSourceNote)})</span></div>
+                            <div class="ra-ppg-col-toggle"></div>
+                        </div>`);
+                    continue;
+                }
+                const isAbove = g > currentBase;
+                const defaultStep = isRec ? (isAbove ? g * 10 : 0) : Math.max(1, Math.abs(g - currentBase)) * 10;
                 const tier = isRec
-                    ? { value: g * 10, unit: '%', enabled: true }
-                    : (rule.tiers?.[g] || { value: (g - rule.baseOccupancy) * 5, unit: '%', enabled: true });
-                const preview = computeGuestPrice(planSampleBase, { ...rule, tiers: { ...(rule.tiers || {}), [g]: tier } }, g);
+                    ? { value: isAbove ? g * 10 : 0, unit: '%', enabled: true }
+                    : (rule.tiers?.[g] || { value: defaultStep, unit: '%', enabled: true });
+                const preview = computeGuestPrice(
+                    planSampleBase,
+                    { ...rule, baseOccupancy: currentBase, tiers: { ...(rule.tiers || {}), [g]: tier } },
+                    g
+                );
+                const adjLabel = isRec
+                    ? (isAbove ? `Normal price increased (+ ${tier.value}%)` : `Normal price reduced (- ${tier.value}%)`)
+                    : (isAbove ? `Custom adjustment (+ for ${g} guests)` : `Custom discount (- for ${g} ${g === 1 ? 'guest' : 'guests'})`);
+
                 occRows.push(`
                     <div class="ra-ppg-table-row">
                         <div class="ra-ppg-col-occ">${g} ${g === 1 ? 'guest' : 'guests'}</div>
                         <div class="ra-ppg-col-price">
-                            <span class="ra-ppg-inc-label">Normal price increased by</span>
+                            <span class="ra-ppg-inc-label">${escapeHtml(adjLabel)}</span>
                             <div class="ra-ppg-input-combo">
-                                <input type="number" min="0" max="500" step="1" value="${escapeHtml(tier.value)}"
+                                <input type="number" min="0" max="${tier.unit === '%' ? 500 : 1000000}" step="1" value="${escapeHtml(tier.value)}"
                                     ${(!tier.enabled || isRec) ? 'disabled' : ''}
-                                    onchange="raUpdatePpgTier('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}', ${g}, 'value', this.value)">
+                                    oninput="raUpdatePpgTier('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}', ${g}, 'value', this.value, true)"
+                                    onchange="raUpdatePpgTier('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}', ${g}, 'value', this.value, false)">
                                 <select ${(!tier.enabled || isRec) ? 'disabled' : ''}
-                                    onchange="raUpdatePpgTier('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}', ${g}, 'unit', this.value)">
+                                    onchange="raUpdatePpgTier('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}', ${g}, 'unit', this.value, false)">
                                     <option value="%" ${tier.unit === '%' ? 'selected' : ''}>%</option>
                                     <option value="₹" ${tier.unit === '₹' ? 'selected' : ''}>₹</option>
                                 </select>
@@ -1592,7 +1619,7 @@ export function createRatesAvailabilityController(ctx) {
                             <label class="ra-switch">
                                 <input type="checkbox" ${tier.enabled ? 'checked' : ''}
                                     ${isRec ? 'disabled' : ''}
-                                    onchange="raUpdatePpgTier('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}', ${g}, 'enabled', this.checked)">
+                                    onchange="raUpdatePpgTier('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}', ${g}, 'enabled', this.checked, false)">
                                 <span class="ra-switch-slider"></span>
                             </label>
                             <span class="ra-switch-text">${tier.enabled ? 'On' : 'Off'}</span>
@@ -1600,16 +1627,9 @@ export function createRatesAvailabilityController(ctx) {
                     </div>`);
             }
 
-            occRows.push(`
-                <div class="ra-ppg-table-row is-base">
-                    <div class="ra-ppg-col-occ">${rule.baseOccupancy} ${rule.baseOccupancy === 1 ? 'guest' : 'guests'}</div>
-                    <div class="ra-ppg-col-price">Normal price <span class="ra-ppg-preview" data-ppg-preview-base="${escapeHtml(cardKey)}">(${escapeHtml(baseSourceNote)})</span></div>
-                    <div class="ra-ppg-col-toggle"></div>
-                </div>`);
-
             const baseOptions = [];
-            for (let b = 1; b <= maxOcc; b++) {
-                baseOptions.push(`<option value="${b}" ${b === rule.baseOccupancy ? 'selected' : ''}>${b} ${b === 1 ? 'guest' : 'guests'}</option>`);
+            for (let b = 1; b <= Math.max(1, maxOcc); b++) {
+                baseOptions.push(`<option value="${b}" ${b === currentBase ? 'selected' : ''}>${b} ${b === 1 ? 'guest' : 'guests'}</option>`);
             }
 
             return `
@@ -1618,9 +1638,10 @@ export function createRatesAvailabilityController(ctx) {
                         <div>
                             <h4>${escapeHtml(plan.name)}</h4>
                             <div class="ra-ppg-meta">
-                                <span>Base occupancy: ${rule.baseOccupancy} ${rule.baseOccupancy === 1 ? 'guest' : 'guests'}</span>
+                                <span>Base occupancy: ${currentBase} ${currentBase === 1 ? 'guest' : 'guests'}</span>
                                 <span>Rate: ₹${formatPriceNum(planSampleBase)} / night</span>
                                 <span>Max occupancy: ${maxOcc} guests</span>
+                                <span>Mode: ${isRec ? 'Recommended' : 'Custom'}</span>
                             </div>
                         </div>
                         <span class="ra-chevron ${isCollapsed ? 'is-collapsed' : ''}">^</span>
@@ -1633,7 +1654,7 @@ export function createRatesAvailabilityController(ctx) {
                             <div class="ra-ppg-base-row">
                                 <div class="ra-ppg-field">
                                     <label class="ra-ppg-field-label">Base occupancy</label>
-                                    <select class="ra-ppg-base-select" ${rule.mode === 'recommended' ? 'disabled' : ''} onchange="raUpdatePpgBase('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}', this.value)">
+                                    <select class="ra-ppg-base-select" ${isRec ? 'disabled' : ''} onchange="raUpdatePpgBase('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}', this.value)">
                                         ${baseOptions.join('')}
                                     </select>
                                 </div>
@@ -1655,17 +1676,22 @@ export function createRatesAvailabilityController(ctx) {
                             <p>Adjust your prices based on the number of guests in the group. You can manually set your prices for different occupancies, or automate the calculation with a percent increase per additional guest.</p>
                             <div class="ra-ppg-radios">
                                 <label>
-                                    <input type="radio" name="ppg-mode-${escapeHtml(cardKey)}" value="recommended" ${rule.mode === 'recommended' ? 'checked' : ''}
+                                    <input type="radio" name="ppg-mode-${escapeHtml(cardKey)}" value="recommended" ${isRec ? 'checked' : ''}
                                         onchange="raUpdatePpgMode('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}', 'recommended')">
                                     <span>Recommended</span>
                                 </label>
                                 <label>
-                                    <input type="radio" name="ppg-mode-${escapeHtml(cardKey)}" value="custom" ${rule.mode !== 'recommended' ? 'checked' : ''}
+                                    <input type="radio" name="ppg-mode-${escapeHtml(cardKey)}" value="custom" ${!isRec ? 'checked' : ''}
                                         onchange="raUpdatePpgMode('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}', 'custom')">
                                     <span>Custom (Set Manually)</span>
                                 </label>
                             </div>
-                            <small class="ra-ppg-rec-note">Recommended mode uses Base occupancy 1: 2 guests (+20%), 3 guests (+30%), 4+ guests (+10% increments).</small>
+                            ${!isRec ? `
+                            <div class="ra-ppg-custom-banner">
+                                <span>ℹ️</span>
+                                <span>Custom Mode: Enter custom rate/percentage for each guest count manually below.</span>
+                            </div>` : `
+                            <small class="ra-ppg-rec-note">Recommended mode uses Base occupancy 1: 2 guests (+20%), 3 guests (+30%), 4+ guests (+10% increments).</small>`}
                         </div>
 
                         <div class="ra-ppg-table">
@@ -2215,39 +2241,29 @@ export function createRatesAvailabilityController(ctx) {
             else state.collapsedPpgCards.add(cardKey);
             renderPricingPerGuest();
         };
-        window.raUpdatePpgBase = (roomKey, planId, baseVal) => {
-            const draft = ensurePpgDraft(roomKey, planId);
-            if (!draft) return;
-            draft.baseOccupancy = Math.max(1, Number(baseVal) || 1);
-            draft.dirty = true;
-            renderPricingPerGuest();
-        };
-        window.raUpdatePpgBasePrice = (roomKey, planId, priceVal) => {
-            const draft = ensurePpgDraft(roomKey, planId);
-            const room = getRooms().find((r, i) => getRoomIdKey(r, i) === roomKey);
-            if (!draft || !room) return;
-            const parsed = Math.max(0, Number(priceVal) || 0);
-            draft.basePrice = parsed;
-            draft.dirty = true;
-
+        const refreshPpgPreviewsLive = (roomKey, planId, draft, room) => {
             const cardKey = `${roomKey}::${planId}`;
             const saveBtn = document.querySelector(`[data-ppg-save-btn="${CSS.escape(cardKey)}"]`);
             if (saveBtn) {
                 saveBtn.classList.add('is-active');
                 saveBtn.removeAttribute('disabled');
             }
+            const parsed = Math.max(0, Number(draft.basePrice) || 0);
             const basePreview = document.querySelector(`[data-ppg-preview-base="${CSS.escape(cardKey)}"]`);
             if (basePreview) basePreview.textContent = `(Base: ₹${formatPriceNum(parsed)} / night)`;
 
-            const maxOcc = getRoomMaxOccupancy(room);
-            for (let g = draft.baseOccupancy + 1; g <= maxOcc; g++) {
+            const isRec = draft.mode === 'recommended';
+            const currentBase = isRec ? 1 : (Number(draft.baseOccupancy) || 1);
+            const maxOcc = Math.max(1, getRoomMaxOccupancy(room));
+            for (let g = 1; g <= maxOcc; g++) {
+                if (g === currentBase) continue;
                 const el = document.querySelector(`[data-ppg-preview-card="${CSS.escape(cardKey)}"][data-ppg-preview-guest="${g}"]`);
                 if (!el) continue;
-                const isRec = draft.mode === 'recommended';
+                const isAbove = g > currentBase;
                 const tier = isRec
-                    ? { value: g * 10, unit: '%', enabled: true }
-                    : (draft.tiers?.[g] || { value: (g - draft.baseOccupancy) * 5, unit: '%', enabled: true });
-                const preview = computeGuestPrice(parsed, { ...draft, tiers: { ...(draft.tiers || {}), [g]: tier } }, g);
+                    ? { value: isAbove ? g * 10 : 0, unit: '%', enabled: true }
+                    : (draft.tiers?.[g] || { value: Math.max(1, Math.abs(g - currentBase)) * 10, unit: '%', enabled: true });
+                const preview = computeGuestPrice(parsed, { ...draft, baseOccupancy: currentBase, tiers: { ...(draft.tiers || {}), [g]: tier } }, g);
                 if (preview !== null) {
                     el.classList.remove('is-off');
                     el.textContent = `₹${formatPriceNum(preview)} / night`;
@@ -2257,31 +2273,73 @@ export function createRatesAvailabilityController(ctx) {
                 }
             }
         };
-        window.raUpdatePpgMode = (roomKey, planId, mode) => {
+
+        window.raUpdatePpgBase = (roomKey, planId, baseVal) => {
             const draft = ensurePpgDraft(roomKey, planId);
             const room = getRooms().find((r, i) => getRoomIdKey(r, i) === roomKey);
             if (!draft || !room) return;
-            draft.mode = mode;
-            if (mode === 'recommended') {
-                draft.baseOccupancy = 1;
-                const maxOcc = getRoomMaxOccupancy(room);
-                for (let g = 2; g <= maxOcc; g++) {
-                    draft.tiers[g] = { value: g * 10, unit: '%', enabled: true };
+            const newBase = Math.max(1, Number(baseVal) || 1);
+            draft.baseOccupancy = newBase;
+            draft.mode = 'custom';
+            const maxOcc = Math.max(1, getRoomMaxOccupancy(room));
+            for (let g = 1; g <= maxOcc; g++) {
+                if (g === newBase) continue;
+                if (!draft.tiers[g]) {
+                    draft.tiers[g] = { value: Math.max(1, Math.abs(g - newBase)) * 10, unit: '%', enabled: true };
                 }
             }
             draft.dirty = true;
             renderPricingPerGuest();
         };
-        window.raUpdatePpgTier = (roomKey, planId, guestCount, field, val) => {
+        window.raUpdatePpgBasePrice = (roomKey, planId, priceVal) => {
             const draft = ensurePpgDraft(roomKey, planId);
-            if (!draft) return;
-            if (!draft.tiers[guestCount]) draft.tiers[guestCount] = { value: 5, unit: '%', enabled: true };
+            const room = getRooms().find((r, i) => getRoomIdKey(r, i) === roomKey);
+            if (!draft || !room) return;
+            draft.basePrice = Math.max(0, Number(priceVal) || 0);
+            draft.dirty = true;
+            refreshPpgPreviewsLive(roomKey, planId, draft, room);
+        };
+        window.raUpdatePpgMode = (roomKey, planId, mode) => {
+            const draft = ensurePpgDraft(roomKey, planId);
+            const room = getRooms().find((r, i) => getRoomIdKey(r, i) === roomKey);
+            if (!draft || !room) return;
+            const safeMode = mode === 'recommended' ? 'recommended' : 'custom';
+            draft.mode = safeMode;
+            const maxOcc = Math.max(1, getRoomMaxOccupancy(room));
+            if (safeMode === 'recommended') {
+                draft.baseOccupancy = 1;
+                for (let g = 1; g <= maxOcc; g++) {
+                    if (g === 1) continue;
+                    draft.tiers[g] = { value: g * 10, unit: '%', enabled: true };
+                }
+            } else {
+                for (let g = 1; g <= maxOcc; g++) {
+                    if (g === draft.baseOccupancy) continue;
+                    if (!draft.tiers[g]) {
+                        draft.tiers[g] = { value: Math.max(1, Math.abs(g - draft.baseOccupancy)) * 10, unit: '%', enabled: true };
+                    }
+                }
+            }
+            draft.dirty = true;
+            renderPricingPerGuest();
+        };
+        window.raUpdatePpgTier = (roomKey, planId, guestCount, field, val, liveOnly = false) => {
+            const draft = ensurePpgDraft(roomKey, planId);
+            const room = getRooms().find((r, i) => getRoomIdKey(r, i) === roomKey);
+            if (!draft || !room) return;
+            if (!draft.tiers[guestCount]) {
+                draft.tiers[guestCount] = { value: Math.max(1, Math.abs(guestCount - draft.baseOccupancy)) * 10, unit: '%', enabled: true };
+            }
             if (field === 'enabled') draft.tiers[guestCount].enabled = Boolean(val);
             else if (field === 'unit') draft.tiers[guestCount].unit = val === '₹' ? '₹' : '%';
             else draft.tiers[guestCount].value = Math.max(0, Number(val) || 0);
             draft.mode = 'custom';
             draft.dirty = true;
-            renderPricingPerGuest();
+            if (liveOnly) {
+                refreshPpgPreviewsLive(roomKey, planId, draft, room);
+            } else {
+                renderPricingPerGuest();
+            }
         };
         window.raSavePpgRule = savePpgRule;
         window.raFeedbackHelpful = (yes) => showToast(yes ? 'Thanks for your feedback!' : 'Thanks — we will keep improving this page.');
