@@ -16,11 +16,12 @@ import {
 import {
     renderDashboardStats,
     renderDashBookings,
+    renderUpcomingFirstBooking,
     renderReservationsTable,
     renderGuestLedger,
     renderRoomDetails,
     getNoShowEligibility
-} from './components/adminUI.js?v=home-clean-cards-87';
+} from './components/adminUI.js?v=home-upcoming-88';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,
@@ -1297,6 +1298,7 @@ function renderDashboardFeed() {
     });
 
     renderDashBookings(cardsEl, allBookings, allRooms, dashboardStayFilter, globalSearchQuery);
+    renderUpcomingFirstBooking(document.getElementById('dash-upcoming-first-card'), allBookings, globalSearchQuery);
 }
 
 function formatDateKeyLocal(dateObj) {

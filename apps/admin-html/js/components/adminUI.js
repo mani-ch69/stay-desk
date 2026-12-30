@@ -271,55 +271,93 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
         ? new Date(Number(ts)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
         : '—';
 
-    container.innerHTML = sorted.slice(0, 20).map(b => {
-        const id = escapeRoomField(b.id || '');
-        const status = String(b.status || 'BOOKED').toUpperCase();
-        const isCancelled = status === 'CANCELLED' || status === 'CANCELED';
-        const { canCheckIn, canCheckOut, isClosed } = getBookingActionFlags(b);
-        const roomLabel = escapeRoomField(
-            b.roomNumber
-                ? `Room ${b.roomNumber}${b.roomType ? ` · ${b.roomType}` : ''}`
-                : (b.roomType || b.roomCategoryId || 'Room')
-        );
-        const total = Number(b.totalAmount) || 0;
-        const paid = Number(b.advancePaid) || 0;
-        const balance = Math.max(0, total - paid);
-        const bkNum = escapeRoomField(b.bookingNumber || (b.id ? b.id.slice(-8) : 'BK1001'));
-        const bookedDate = formatShortDate(b.timestamp);
-        const noShow = getNoShowEligibility(b);
+    container.innerHTML = sorted.slice(0, 20).map(b => renderHomeBookingCard(b, formatShortDate)).join('');
+}
 
-        return `
-            <article class="apk-booking-card${isCancelled ? ' is-cancelled' : ''}">
-                <div class="apk-booking-card-top">
-                    <div class="apk-bk-meta">
-                        <span class="apk-bk-chip">BK# ${bkNum}</span>
-                        ${UI.sourceBadge(b)}
-                        <span class="apk-bk-date">Booked: ${bookedDate}</span>
-                    </div>
-                    <div class="apk-card-top-right">
-                        ${UI.badge(b)}
-                    </div>
+function renderHomeBookingCard(b, formatShortDate) {
+    const id = escapeRoomField(b.id || '');
+    const status = String(b.status || 'BOOKED').toUpperCase();
+    const isCancelled = status === 'CANCELLED' || status === 'CANCELED';
+    const roomLabel = escapeRoomField(
+        b.roomNumber
+            ? `Room ${b.roomNumber}${b.roomType ? ` · ${b.roomType}` : ''}`
+            : (b.roomType || b.roomCategoryId || 'Room')
+    );
+    const total = Number(b.totalAmount) || 0;
+    const paid = Number(b.advancePaid) || 0;
+    const balance = Math.max(0, total - paid);
+    const bkNum = escapeRoomField(b.bookingNumber || (b.id ? b.id.slice(-8) : 'BK1001'));
+    const bookedDate = formatShortDate(b.timestamp);
+
+    return `
+        <article class="apk-booking-card${isCancelled ? ' is-cancelled' : ''}">
+            <div class="apk-booking-card-top">
+                <div class="apk-bk-meta">
+                    <span class="apk-bk-chip">BK# ${bkNum}</span>
+                    ${UI.sourceBadge(b)}
+                    <span class="apk-bk-date">Booked: ${bookedDate}</span>
                 </div>
-                <div class="apk-booking-card-main">
-                    <div>
-                        <h3>${escapeRoomField(b.guestName || 'Guest')}</h3>
-                        <p>${escapeRoomField(b.guestPhone || b.guestEmail || 'No contact added')} · <strong>${roomLabel}</strong></p>
-                    </div>
-                    <div class="apk-booking-dates">
-                        <span>${formatShortDate(b.checkInDate)} → ${formatShortDate(b.checkOutDate)}</span>
-                        <small>${Math.max(1, Number(b.roomQuantity) || 1)} room(s)</small>
-                    </div>
+                <div class="apk-card-top-right">
+                    ${UI.badge(b)}
                 </div>
-                <div class="apk-booking-card-footer">
-                    <div class="apk-booking-amounts">
-                        <span>Total: <strong>₹${total.toLocaleString('en-IN')}</strong></span>
-                        <span>Paid: <strong class="is-paid">₹${paid.toLocaleString('en-IN')}</strong></span>
-                        <span>Due: <strong class="${balance > 0 ? 'is-due' : 'is-paid'}">₹${balance.toLocaleString('en-IN')}</strong></span>
-                    </div>
+            </div>
+            <div class="apk-booking-card-main">
+                <div>
+                    <h3>${escapeRoomField(b.guestName || 'Guest')}</h3>
+                    <p>${escapeRoomField(b.guestPhone || b.guestEmail || 'No contact added')} · <strong>${roomLabel}</strong></p>
                 </div>
-            </article>
-        `;
-    }).join('');
+                <div class="apk-booking-dates">
+                    <span>${formatShortDate(b.checkInDate)} → ${formatShortDate(b.checkOutDate)}</span>
+                    <small>${Math.max(1, Number(b.roomQuantity) || 1)} room(s)</small>
+                </div>
+            </div>
+            <div class="apk-booking-card-footer">
+                <div class="apk-booking-amounts">
+                    <span>Total: <strong>₹${total.toLocaleString('en-IN')}</strong></span>
+                    <span>Paid: <strong class="is-paid">₹${paid.toLocaleString('en-IN')}</strong></span>
+                    <span>Due: <strong class="${balance > 0 ? 'is-due' : 'is-paid'}">₹${balance.toLocaleString('en-IN')}</strong></span>
+                </div>
+            </div>
+        </article>
+    `;
+}
+
+export function renderUpcomingFirstBooking(container, bookings, searchQuery = '') {
+    if (!container) return;
+
+    const todayKey = istDateKey(Date.now());
+    const query = String(searchQuery || '').trim().toLowerCase();
+
+    const upcoming = (bookings || []).filter(b => {
+        if (!b || typeof b !== 'object') return false;
+        const { key } = getLedgerStatusInfo(b);
+        if (key === 'CANCELLED' || key === 'NO_SHOW') return false;
+        const { ciKey } = getBookingDateRange(b);
+        if (!ciKey || ciKey <= todayKey) return false;
+        if (!query) return true;
+        return (
+            String(b.guestName || '').toLowerCase().includes(query) ||
+            String(b.guestPhone || '').toLowerCase().includes(query) ||
+            String(b.bookingNumber || '').toLowerCase().includes(query) ||
+            String(b.roomNumber || '').toLowerCase().includes(query) ||
+            String(b.roomType || '').toLowerCase().includes(query)
+        );
+    }).sort((a, b) => {
+        const aCi = getBookingDateRange(a).ciKey || '';
+        const bCi = getBookingDateRange(b).ciKey || '';
+        if (aCi !== bCi) return aCi.localeCompare(bCi);
+        return (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0);
+    });
+
+    if (upcoming.length === 0) {
+        container.innerHTML = `<div class="apk-empty-glass">${query ? 'No upcoming booking matches your search' : 'No upcoming bookings'}</div>`;
+        return;
+    }
+
+    const formatShortDate = ts => ts
+        ? new Date(Number(ts)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+        : '—';
+    container.innerHTML = renderHomeBookingCard(upcoming[0], formatShortDate);
 }
 
 function getLedgerStatusInfo(booking) {
