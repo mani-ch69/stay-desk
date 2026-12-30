@@ -3245,6 +3245,22 @@ body.apk-shell-active .calendar-header-v2.apk-glass-card {
     margin-bottom: 4px;
 }
 
+.apk-date-pill-inline {
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    box-shadow: none;
+    background: rgba(15, 23, 42, 0.04);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    white-space: nowrap;
+}
+
+.apk-overview-title-left {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
 /* UNIFIED OVERVIEW GLASS CARD (ADMIN APK TODAY'S STAYS) */
 .apk-overview-glass-card {
     padding: 16px 18px;
@@ -3256,7 +3272,7 @@ body.apk-shell-active .calendar-header-v2.apk-glass-card {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     flex-wrap: wrap;
 }
 

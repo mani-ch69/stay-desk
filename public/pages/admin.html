@@ -13,7 +13,7 @@
     <title>StayDesk | Hotel Admin Portal</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles/portal_style.css?v=home-clean-78">
+    <link rel="stylesheet" href="../styles/portal_style.css?v=home-date-79">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -194,16 +194,15 @@
     <main class="container hidden">
         <!-- SECTION: HOME DASHBOARD (ADMIN APK GLASS DESIGN) -->
         <section id="tab-dashboard" class="tab-pane">
-            <div class="dashboard-date-bar">
-                <time id="dash-current-date" class="apk-date-pill" aria-label="Current date and time">Loading date and time…</time>
-            </div>
-
-            <!-- UNIFIED GLASS OVERVIEW CARD (ADMIN APK "TODAY'S STAYS" + LIVE METRICS) -->
+            <!-- UNIFIED GLASS OVERVIEW CARD (ADMIN APK "TODAY'S STAYS") -->
             <div class="apk-overview-glass-card">
                 <div class="apk-overview-section">
                     <div class="apk-overview-title-row">
-                        <span class="apk-section-label">Today's Stays</span>
-                        <span class="apk-section-hint">Tap Check-in, Stayover, or Check-out to filter bookings below</span>
+                        <div class="apk-overview-title-left">
+                            <span class="apk-section-label">Today's Stays</span>
+                            <span class="apk-section-hint">Tap Check-in, Stayover, or Check-out to filter bookings below</span>
+                        </div>
+                        <time id="dash-current-date" class="apk-date-pill apk-date-pill-inline" aria-label="Current date and time">Loading date and time…</time>
                     </div>
                     <div class="apk-stays-grid">
                         <button type="button" class="apk-metric-tile" data-stay-filter="CHECK_IN" onclick="toggleDashboardStayFilter('CHECK_IN')">
