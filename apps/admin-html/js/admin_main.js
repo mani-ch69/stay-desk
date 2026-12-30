@@ -28,7 +28,7 @@ import {
 } from './utils/taxUtils.js?v=rates-suite-35';
 import { ROOM_AMENITIES, normalizeRoomAmenities } from './utils/roomAmenities.js?v=room-amenities';
 import { bookingsFromValue, getRoomAvailableUnits, getBlockingBookingsForRoom, isBookingInactive } from './utils/availabilityUtils.js?v=rates-suite-43';
-import { createRatesAvailabilityController } from './components/ratesAvailability.js?v=cal-ppg-63';
+import { createRatesAvailabilityController } from './components/ratesAvailability.js?v=cal-ppg-ts-64';
 
 let allRooms = [];
 let allBookings = [];
@@ -3433,7 +3433,9 @@ function getEffectiveRoomCalendarRate(room, stayRange = null, adults = 1) {
     }
 
     // Read Pricing per Guest rule for Standard rate of this room
-    const gpRule = propertyConfigData?.guestPricing?.byRoomRate?.[roomKey]?.['standard'];
+    const gpConfig = propertyConfigData?.guestPricing || {};
+    const gpRule = gpConfig?.byRoomRate?.[roomKey]?.['standard'];
+    const gpUpdatedAt = Number(gpRule?.updatedAt || gpConfig?.updatedAt || 0);
     const gpMode = gpRule?.mode === 'recommended' || String(room?.pricingMode || '').toLowerCase() === 'recommended'
         ? 'recommended'
         : 'custom';
@@ -3480,10 +3482,14 @@ function getEffectiveRoomCalendarRate(room, stayRange = null, adults = 1) {
             cfg.basePrice
         ];
         const foundCalPrice = calPriceCandidates.find(v => v !== undefined && v !== null && v !== '' && Number(v) > 0);
+        const calUpdatedAt = Number(cfg.ratePlanPriceUpdatedAt?.[roomKey]?.['standard'] || cfg.priceUpdatedAt || 0);
         const hasPpgBase = Number.isFinite(ppgBasePrice) && ppgBasePrice > 0;
-        const nightlyBase = foundCalPrice !== undefined
-            ? Number(foundCalPrice)
-            : (hasPpgBase ? ppgBasePrice : (hasFallback ? fallbackNum : NaN));
+        const calIsNewer = calUpdatedAt > 0 && calUpdatedAt >= gpUpdatedAt;
+        const nightlyBase = (hasPpgBase && !calIsNewer)
+            ? ppgBasePrice
+            : (foundCalPrice !== undefined
+                ? Number(foundCalPrice)
+                : (hasPpgBase ? ppgBasePrice : (hasFallback ? fallbackNum : NaN)));
         if (Number.isFinite(nightlyBase) && nightlyBase >= 0) {
             sumPrice += applyGuestPricing(nightlyBase);
             validNights++;

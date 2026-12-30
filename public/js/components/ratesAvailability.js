@@ -343,34 +343,41 @@ export function createRatesAvailabilityController(ctx) {
             statusLabel = 'No inventory';
         }
 
+        const gpConfig = getPropertyConfig()?.guestPricing || {};
         const stdPlanRef = { id: 'standard', isDefault: true, discountPct: 0 };
         const stdPpgRule = getGuestPricingRule(room, stdPlanRef);
+        const stdPpgEntry = gpConfig?.byRoomRate?.[roomKey]?.['standard'];
+        const stdPpgUpdatedAt = Number(stdPpgEntry?.updatedAt || gpConfig?.updatedAt || 0);
+        const stdCalUpdatedAt = Number(cfg.ratePlanPriceUpdatedAt?.[roomKey]?.['standard'] || cfg.priceUpdatedAt || 0);
         const explicitStdPrice = Number(cfg.ratePlanPricesByRoom?.[roomKey]?.['standard'])
             || Number(cfg.ratePlanPrices?.['Standard Rate'])
             || Number(cfg.ratePlanPrices?.['Standard rate'])
             || Number(cfg.basePrice);
-        const stdBasePrice = (Number.isFinite(explicitStdPrice) && explicitStdPrice > 0)
-            ? explicitStdPrice
-            : ((Number.isFinite(Number(stdPpgRule?.basePrice)) && Number(stdPpgRule.basePrice) > 0)
-                ? Number(stdPpgRule.basePrice)
-                : roomBaseDefault);
+        const hasPpgStdBase = Number.isFinite(Number(stdPpgRule?.basePrice)) && Number(stdPpgRule.basePrice) > 0;
+        const calStdIsNewer = stdCalUpdatedAt > 0 && stdCalUpdatedAt >= stdPpgUpdatedAt;
+        const stdBasePrice = (hasPpgStdBase && !calStdIsNewer)
+            ? Number(stdPpgRule.basePrice)
+            : ((Number.isFinite(explicitStdPrice) && explicitStdPrice > 0)
+                ? explicitStdPrice
+                : (hasPpgStdBase ? Number(stdPpgRule.basePrice) : roomBaseDefault));
 
         let planPrice = stdBasePrice;
         if (plan && !plan.isDefault) {
             const explicitByRoom = Number(cfg.ratePlanPricesByRoom?.[roomKey]?.[plan.id]);
             const explicitLegacy = Number(cfg.ratePlanPrices?.[plan.name]);
-            const planPpgRule = getGuestPricingRule(room, plan);
-            const storedPlanPpgBase = Number(getPropertyConfig()?.guestPricing?.byRoomRate?.[roomKey]?.[plan.id]?.basePrice);
-            if (Number.isFinite(explicitByRoom) && explicitByRoom > 0) {
+            const planPpgEntry = gpConfig?.byRoomRate?.[roomKey]?.[plan.id];
+            const planPpgUpdatedAt = Number(planPpgEntry?.updatedAt || gpConfig?.updatedAt || 0);
+            const planCalUpdatedAt = Number(cfg.ratePlanPriceUpdatedAt?.[roomKey]?.[plan.id] || 0);
+            const storedPlanPpgBase = Number(planPpgEntry?.basePrice);
+            const planCalIsNewer = planCalUpdatedAt > 0 && planCalUpdatedAt >= planPpgUpdatedAt;
+            if (Number.isFinite(storedPlanPpgBase) && storedPlanPpgBase > 0 && !planCalIsNewer) {
+                planPrice = storedPlanPpgBase;
+            } else if (Number.isFinite(explicitByRoom) && explicitByRoom > 0) {
                 planPrice = explicitByRoom;
             } else if (Number.isFinite(explicitLegacy) && explicitLegacy > 0 && plan.priceMode !== 'derived') {
                 planPrice = explicitLegacy;
-            } else if (Number.isFinite(storedPlanPpgBase) && storedPlanPpgBase > 0) {
-                planPrice = storedPlanPpgBase;
             } else if (plan.discountPct > 0) {
                 planPrice = Math.round(stdBasePrice * (1 - plan.discountPct / 100) * 100) / 100;
-            } else if (Number.isFinite(Number(planPpgRule?.basePrice)) && Number(planPpgRule.basePrice) > 0) {
-                planPrice = Number(planPpgRule.basePrice);
             }
         }
 
@@ -794,11 +801,15 @@ export function createRatesAvailabilityController(ctx) {
                     legacyPrices['Standard Rate'] = val;
                     legacyPrices['Standard rate'] = val;
                 }
+                const updatedAtByRoom = { ...(existing.ratePlanPriceUpdatedAt || {}) };
+                updatedAtByRoom[roomKey] = { ...(updatedAtByRoom[roomKey] || {}), [planId]: Date.now() };
                 return {
                     ...existing,
                     basePrice: plan?.isDefault ? val : (existing.basePrice || val),
+                    priceUpdatedAt: plan?.isDefault ? Date.now() : (existing.priceUpdatedAt || 0),
                     ratePlanPrices: legacyPrices,
-                    ratePlanPricesByRoom: byRoom
+                    ratePlanPricesByRoom: byRoom,
+                    ratePlanPriceUpdatedAt: updatedAtByRoom
                 };
             }, `Updated price to ₹${formatPriceNum(val)} on ${dateKey}`);
             renderListView();
@@ -1757,13 +1768,15 @@ export function createRatesAvailabilityController(ctx) {
         const existingGp = getPropertyConfig()?.guestPricing || {};
         const byRoomRate = { ...(existingGp.byRoomRate || {}) };
         const cleanBasePrice = Math.max(0, Math.round(Number(draft.basePrice) || 0));
+        const nowTs = Date.now();
         byRoomRate[roomKey] = {
             ...(byRoomRate[roomKey] || {}),
             [planId]: {
                 baseOccupancy: draft.baseOccupancy,
                 basePrice: cleanBasePrice,
                 mode: draft.mode,
-                tiers: draft.tiers
+                tiers: draft.tiers,
+                updatedAt: nowTs
             }
         };
 
@@ -1771,7 +1784,7 @@ export function createRatesAvailabilityController(ctx) {
         const patchPayload = {
             ...existingGp,
             byRoomRate,
-            updatedAt: Date.now()
+            updatedAt: nowTs
         };
         if (planId === 'standard') {
             patchPayload.twoGuestsPct = Number(draft.tiers?.[2]?.value ?? existingGp.twoGuestsPct ?? 20);
@@ -2007,10 +2020,14 @@ export function createRatesAvailabilityController(ctx) {
                     if (v === 0) next.closedRooms[roomKey] = true;
                     else delete next.closedRooms[roomKey];
                 } else if (section === 'prices' && pricePlan && priceVal > 0) {
+                    const nowTs = Date.now();
                     next.ratePlanPricesByRoom[roomKey] = { ...(next.ratePlanPricesByRoom[roomKey] || {}), [pricePlan.id]: priceVal };
+                    next.ratePlanPriceUpdatedAt = { ...(next.ratePlanPriceUpdatedAt || {}) };
+                    next.ratePlanPriceUpdatedAt[roomKey] = { ...(next.ratePlanPriceUpdatedAt[roomKey] || {}), [pricePlan.id]: nowTs };
                     next.ratePlanPrices[pricePlan.name] = priceVal;
                     if (pricePlan.isDefault) {
                         next.basePrice = priceVal;
+                        next.priceUpdatedAt = nowTs;
                         next.ratePlanPrices['Standard Rate'] = priceVal;
                         next.ratePlanPrices['Standard rate'] = priceVal;
                     }
