@@ -3980,6 +3980,7 @@ body.apk-shell-active .calendar-header-v2.apk-glass-card {
 .pnl-sign.is-plus { background: #dbeafe; color: #1d4ed8; }
 .pnl-sign.is-minus { background: #fee2e2; color: #b91c1c; }
 .pnl-sign.is-eq { background: #dcfce7; color: #15803d; }
+.finance-pnl-row.is-total.is-loss .pnl-sign.is-eq { background: #fee2e2; color: #b91c1c; }
 
 .pnl-label-wrap {
     display: flex;

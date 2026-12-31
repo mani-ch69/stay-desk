@@ -1257,31 +1257,44 @@ function renderFinanceTab() {
         totalCommission += row.commAmt;
     });
 
-    const filteredExpenses = (allExpenses || []).filter(exp => {
-        const key = String(exp.dateKey || '').trim() || (exp.timestamp ? toIstKey(exp.timestamp) : '');
-        if (!key) return false;
-        if (financeRange === 'Day') return key === todayKey;
-        if (financeRange === 'Month') return key.startsWith(monthPrefix);
-        if (financeRange === 'This Financial Year') return key >= fyStartKey && key <= fyEndKey;
+    const getExpMonthKey = exp => {
+        const raw = String(exp.monthKey || exp.dateKey || '').trim();
+        const m = /^(\d{4}-\d{2})/.exec(raw);
+        if (m) return m[1];
+        return exp.timestamp ? toIstKey(exp.timestamp).slice(0, 7) : '';
+    };
+    const fyStartMonth = fyStartKey.slice(0, 7);
+    const fyEndMonth = fyEndKey.slice(0, 7);
+    const allRangeExpenses = (allExpenses || []).filter(exp => {
+        const mk = getExpMonthKey(exp);
+        if (!mk) return false;
+        if (financeRange === 'Month' || financeRange === 'Day') return mk === monthPrefix;
+        if (financeRange === 'This Financial Year') return mk >= fyStartMonth && mk <= fyEndMonth;
         return true;
     }).sort((a, b) => {
-        const dk = String(b.dateKey || '').localeCompare(String(a.dateKey || ''));
-        return dk !== 0 ? dk : (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0);
+        const mkCmp = getExpMonthKey(b).localeCompare(getExpMonthKey(a));
+        return mkCmp !== 0 ? mkCmp : (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0);
     });
-    const totalExpenses = filteredExpenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
+    const isDayView = financeRange === 'Day';
+    const pnlExpenses = isDayView ? [] : allRangeExpenses;
+    const totalExpenses = pnlExpenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
 
-    const totalDeductions = totalGst + totalCommission + totalExpenses;
+    const roundedGst = Math.round(totalGst);
+    const cgstExact = Math.round((totalGst / 2) * 100) / 100;
+    const sgstExact = Math.round((totalGst / 2) * 100) / 100;
+    const fmt = v => `₹ ${Math.round(v).toLocaleString('en-IN')}`;
+    const fmtTaxSummary = v => `₹ ${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+    const totalDeductions = roundedGst + totalCommission + totalExpenses;
     const netProfit = totalRevenue - totalDeductions;
     const profitMargin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
     const isLoss = netProfit < 0;
-    const fmt = v => `₹ ${Math.round(v).toLocaleString('en-IN')}`;
     const fmtSigned = v => `${v < 0 ? '− ' : ''}₹ ${Math.round(Math.abs(v)).toLocaleString('en-IN')}`;
     const setText = (id, text) => {
         const el = document.getElementById(id);
         if (el) el.textContent = text;
     };
     const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    const periodText = financeRange === 'Day'
+    const periodText = isDayView
         ? new Date(`${todayKey}T12:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
         : financeRange === 'Month'
             ? `${monthNames[(curMonth || 1) - 1]} ${curYear}`
@@ -1292,12 +1305,21 @@ function renderFinanceTab() {
         revMeta.innerHTML = `${filtered.length} booking${filtered.length === 1 ? '' : 's'} · Collected <b id="finance-total-collected">${fmt(totalCollected)}</b> · Due <b id="finance-total-pending">${fmt(totalPending)}</b>`;
     }
     setText('finance-total-revenue', fmt(totalRevenue));
-    setText('finance-total-gst', `− ${fmt(totalGst)}`);
-    setText('finance-cgst-total', fmt(totalGst / 2));
-    setText('finance-sgst-total', fmt(totalGst / 2));
+    setText('finance-total-gst', `− ${fmt(roundedGst)}`);
+    setText('finance-cgst-total', fmtTaxSummary(cgstExact));
+    setText('finance-sgst-total', fmtTaxSummary(sgstExact));
     setText('finance-total-commission', `− ${fmt(totalCommission)}`);
-    setText('finance-total-expenses', `− ${fmt(totalExpenses)}`);
-    setText('finance-expenses-count', String(filteredExpenses.length));
+    setText('finance-total-expenses', isDayView ? '₹ 0' : `− ${fmt(totalExpenses)}`);
+    const expMetaEl = document.getElementById('finance-expenses-meta');
+    if (expMetaEl) {
+        if (isDayView) {
+            expMetaEl.innerHTML = 'Monthly expenses — shown in <b>Month</b> / <b>This Financial Year</b> view';
+        } else {
+            const cnt = pnlExpenses.length;
+            expMetaEl.innerHTML = `<span id="finance-expenses-count">${cnt}</span> expense ${cnt === 1 ? 'entry' : 'entries'} in selected period`;
+        }
+    }
+    setText('finance-net-profit-row-label', isLoss ? 'Net Loss' : 'Net Profit');
     setText('finance-net-profit-line', fmtSigned(netProfit));
     setText('finance-net-profit', fmtSigned(netProfit));
     setText('finance-profit-status-label', isLoss ? 'NET LOSS' : 'NET PROFIT');
@@ -1311,17 +1333,22 @@ function renderFinanceTab() {
     const expBody = document.getElementById('finance-expenses-body');
     const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     if (expBody) {
-        if (filteredExpenses.length === 0) {
-            expBody.innerHTML = `<tr><td colspan="6" class="ledger-empty-state">No hotel expenses logged for ${financeRange}.</td></tr>`;
+        const expRangeLabel = isDayView ? 'This Month' : financeRange;
+        if (allRangeExpenses.length === 0) {
+            expBody.innerHTML = `<tr><td colspan="6" class="ledger-empty-state">No hotel expenses logged for ${expRangeLabel}.</td></tr>`;
         } else {
-            expBody.innerHTML = filteredExpenses.map(exp => {
+            expBody.innerHTML = allRangeExpenses.map(exp => {
                 const eid = esc(exp.id || '');
-                const dateLabel = exp.dateKey
-                    ? new Date(`${exp.dateKey}T12:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+                const mk = getExpMonthKey(exp);
+                const monthLabel = mk
+                    ? (() => {
+                        const [y, m] = mk.split('-').map(Number);
+                        return `${monthNames[(m || 1) - 1]} ${y}`;
+                    })()
                     : '—';
                 return `
                     <tr>
-                        <td>${dateLabel}</td>
+                        <td><strong>${monthLabel}</strong></td>
                         <td><strong>${esc(exp.title || 'Expense')}</strong>${exp.notes ? `<br><small class="ledger-muted">${esc(exp.notes)}</small>` : ''}</td>
                         <td>${esc(exp.category || 'Other')}</td>
                         <td>${esc(exp.mode || 'Cash')}</td>
@@ -4486,7 +4513,7 @@ function bindGlobalFunctions() {
         const modal = document.getElementById('expense-modal');
         if (!modal) return;
         const dateEl = document.getElementById('exp-date');
-        if (dateEl) dateEl.value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        if (dateEl) dateEl.value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 7);
         const titleEl = document.getElementById('exp-title');
         if (titleEl) titleEl.value = '';
         const amtEl = document.getElementById('exp-amount');
@@ -4508,7 +4535,8 @@ function bindGlobalFunctions() {
             alert('Please sign in first.');
             return;
         }
-        const dateKey = document.getElementById('exp-date')?.value || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        const monthKey = (document.getElementById('exp-date')?.value || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })).slice(0, 7);
+        const dateKey = `${monthKey}-01`;
         const title = document.getElementById('exp-title')?.value.trim() || '';
         const amount = Number(document.getElementById('exp-amount')?.value) || 0;
         const category = document.getElementById('exp-category')?.value || 'Other';
@@ -4524,6 +4552,7 @@ function bindGlobalFunctions() {
             const id = `exp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
             await db.ref(`hotels/${hotelId}/expenses/${id}`).set({
                 id,
+                monthKey,
                 dateKey,
                 title,
                 category,

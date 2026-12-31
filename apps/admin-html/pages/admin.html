@@ -13,7 +13,7 @@
     <title>StayDesk | Hotel Admin Portal</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles/portal_style.css?v=finance-pnl-104">
+    <link rel="stylesheet" href="../styles/portal_style.css?v=finance-monthly-exp-107">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1761,7 +1761,7 @@
                                 <span class="pnl-sign is-minus">−</span>
                                 <div class="pnl-label-wrap">
                                     <strong>Less: Hotel Expenses</strong>
-                                    <small><span id="finance-expenses-count">0</span> expense entries in selected period</small>
+                                    <small id="finance-expenses-meta"><span id="finance-expenses-count">0</span> expense entries in selected period</small>
                                 </div>
                                 <strong id="finance-total-expenses" class="pnl-amount is-deduct">− ₹ 0</strong>
                             </div>
@@ -1769,7 +1769,7 @@
                             <div class="finance-pnl-row is-total" id="finance-net-profit-row">
                                 <span class="pnl-sign is-eq">=</span>
                                 <div class="pnl-label-wrap">
-                                    <strong>Net Profit</strong>
+                                    <strong id="finance-net-profit-row-label">Net Profit</strong>
                                     <small>Revenue − GST − Agent Commission − Hotel Expenses</small>
                                 </div>
                                 <strong id="finance-net-profit-line" class="pnl-amount">₹ 0</strong>
@@ -1832,11 +1832,10 @@
                     <div class="ledger-toolbar" style="flex-wrap:wrap; gap:12px;">
                         <div>
                             <h2>Hotel Expenses</h2>
-                            <p>Track daily operational expenses synced in real time.</p>
+                            <p>Monthly hotel operational expenses synced in real time.</p>
                         </div>
                         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                             <div class="finance-range-chips" role="group" aria-label="Expense date range">
-                                <button type="button" class="btn btn-outline btn-sm finance-range-btn" data-range="Day" onclick="setFinanceRange('Day')">Day</button>
                                 <button type="button" class="btn btn-outline btn-sm finance-range-btn" data-range="Month" onclick="setFinanceRange('Month')">Month</button>
                                 <button type="button" class="btn btn-primary btn-sm finance-range-btn is-active" data-range="This Financial Year" onclick="setFinanceRange('This Financial Year')">This Financial Year</button>
                             </div>
@@ -1847,7 +1846,7 @@
                         <table class="table-reservations ledger-table">
                             <thead>
                                 <tr>
-                                    <th>Date</th>
+                                    <th>Month</th>
                                     <th>Expense</th>
                                     <th>Category</th>
                                     <th>Mode</th>
@@ -2486,8 +2485,8 @@
                 <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                         <div class="form-group">
-                            <label for="exp-date">Date *</label>
-                            <input id="exp-date" type="date" class="form-input-text" required>
+                            <label for="exp-date">Month *</label>
+                            <input id="exp-date" type="month" class="form-input-text" required>
                         </div>
                         <div class="form-group">
                             <label for="exp-amount">Amount (₹) *</label>
@@ -2535,7 +2534,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=finance-exp-tab-106"></script>
+    <script type="module" src="../js/admin_main.js?v=finance-monthly-exp-107"></script>
 </body>
 
 </html>
