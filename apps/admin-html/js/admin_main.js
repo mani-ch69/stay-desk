@@ -1213,8 +1213,14 @@ function renderFinanceTab() {
             : 1;
         const rent = Number(b.roomRent) || 0;
         const qty = Math.max(1, Number(b.roomQuantity) || 1);
+        const serviceCharge = Number(b.otherChargeAmount ?? b.serviceCharge ?? b.extraCharges ?? 0) || 0;
+        const discountAmt = Math.max(0, Number(b.discountAmount ?? b.discount ?? 0) || 0);
         const subtotal = rent * nights * qty;
-        const total = Number(b.totalAmount) > 0 ? Number(b.totalAmount) : Math.max(0, subtotal - (Number(b.discount) || 0));
+        const total = Number(b.totalAmount) > 0 ? Number(b.totalAmount) : Math.max(0, subtotal - discountAmt);
+        const rawRoomPrice = Number(b.roomPrice ?? b.pricePerNight ?? b.basePrice ?? b.roomRent ?? b.rent);
+        const roomPrice = Number.isFinite(rawRoomPrice) && rawRoomPrice > 0
+            ? rawRoomPrice
+            : Math.round(Math.max(0, total - serviceCharge + discountAmt) / Math.max(1, nights * qty));
         // Effective 22 Sep 2025: per room, per night slab (<=7500 -> 5%, >7500 -> 18%), inclusive in total
         const perNightRent = rent > 0 ? rent : (total / Math.max(1, nights * qty));
         const gstRatePct = perNightRent <= 7500 ? 5 : 18;
@@ -1233,7 +1239,7 @@ function renderFinanceTab() {
             }
         }
         const paid = Number(b.advancePaid) || 0;
-        return { total, gstVal, commAmt: Math.max(0, commAmt), commStr, paid, due: Math.max(0, total - paid) };
+        return { qty, roomPrice, discountAmt, total, gstVal, commAmt: Math.max(0, commAmt), commStr, paid, due: Math.max(0, total - paid) };
     };
 
     let totalRevenue = 0;
@@ -1310,11 +1316,11 @@ function renderFinanceTab() {
 
     if (!tbody) return;
     if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="ledger-empty-state">No transactions found for ${financeRange}.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="ledger-empty-state">No transactions found for ${financeRange}.</td></tr>`;
         return;
     }
     tbody.innerHTML = filtered.map(b => {
-        const { total, gstVal, commAmt, commStr, paid, due } = computeFinanceRow(b);
+        const { qty, roomPrice, discountAmt, total, gstVal, commAmt, commStr, paid, due } = computeFinanceRow(b);
         const dateStr = b.checkInDate ? new Date(Number(b.checkInDate)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
         const bid = esc(b.id || '');
         const bkNo = esc(b.bookingNumber || (b.id ? b.id.slice(-8) : '—'));
@@ -1328,6 +1334,9 @@ function renderFinanceTab() {
                     <small class="ledger-booking-ref ledger-booking-ref-row"><b>#${bkNo}</b></small>
                     <small class="ledger-muted">${roomLabel} · Check-in: ${esc(dateStr)}</small>
                 </td>
+                <td><strong>${qty}</strong></td>
+                <td>₹${Math.round(roomPrice).toLocaleString('en-IN')}</td>
+                <td>₹${Math.round(discountAmt).toLocaleString('en-IN')}</td>
                 <td><strong>₹${Math.round(total).toLocaleString('en-IN')}</strong></td>
                 <td>₹${Math.round(gstVal).toLocaleString('en-IN')}</td>
                 <td><strong>₹${Math.round(commAmt).toLocaleString('en-IN')}</strong>${commMeta ? `<br><small class="ledger-muted">${esc(commMeta)}</small>` : ''}</td>
