@@ -1262,7 +1262,7 @@ function renderFinanceTab() {
             }
         }
         const paid = Number(b.advancePaid) || 0;
-        return { qty, nights, roomPrice, discountAmt, total, gstVal, commAmt: Math.max(0, commAmt), commStr, paid, due: Math.max(0, total - paid) };
+        return { qty, nights, roomPrice, serviceCharge, discountAmt, total, gstVal, commAmt: Math.max(0, commAmt), commStr, paid, due: Math.max(0, total - paid) };
     };
 
     let totalRevenue = 0;
@@ -1400,7 +1400,7 @@ function renderFinanceTab() {
 
     if (!tbody) return;
     if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="13" class="ledger-empty-state">No transactions found for ${financeRange}.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="14" class="ledger-empty-state">No transactions found for ${financeRange}.</td></tr>`;
         return;
     }
     const fmtTax = v => {
@@ -1408,7 +1408,7 @@ function renderFinanceTab() {
         return `₹${rounded.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
     };
     tbody.innerHTML = filtered.map(b => {
-        const { qty, nights, roomPrice, discountAmt, total, gstVal, commAmt, commStr, paid, due } = computeFinanceRow(b);
+        const { qty, nights, roomPrice, serviceCharge, discountAmt, total, gstVal, commAmt, commStr, paid, due } = computeFinanceRow(b);
         const cgstVal = gstVal / 2;
         const sgstVal = gstVal / 2;
         const dateStr = b.checkInDate ? new Date(Number(b.checkInDate)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
@@ -1429,6 +1429,7 @@ function renderFinanceTab() {
                 <td><strong>${nights}</strong></td>
                 <td>₹${Math.round(discountAmt).toLocaleString('en-IN')}</td>
                 <td><strong>₹${Math.round(total).toLocaleString('en-IN')}</strong></td>
+                <td>₹${Math.round(serviceCharge).toLocaleString('en-IN')}</td>
                 <td>₹${Math.round(gstVal).toLocaleString('en-IN')}</td>
                 <td><strong>₹${Math.round(commAmt).toLocaleString('en-IN')}</strong>${commRate ? `<br><small class="ledger-muted">${esc(commRate)}</small>` : ''}</td>
                 <td class="ledger-paid">₹${Math.round(paid).toLocaleString('en-IN')}</td>
