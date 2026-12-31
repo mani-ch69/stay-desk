@@ -22,7 +22,7 @@ import {
     renderRoomDetails,
     getNoShowEligibility,
     getDashboardStayBuckets
-} from './components/adminUI.js?v=ledger-ba-menu-116';
+} from './components/adminUI.js?v=home-monthly-rev-118';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,

@@ -150,6 +150,11 @@ export function renderDashboardStats(bookings, rooms) {
     let pendingPayments = 0;
     let activeBookingCount = 0;
 
+    const monthPrefix = todayKey.slice(0, 7);
+    const [mYear, mMonth] = monthPrefix.split('-').map(Number);
+    const monthShortNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const currentMonthLabel = `${monthShortNames[(mMonth || 1) - 1]} ${mYear}`;
+
     (bookings || []).forEach(b => {
         const status = String(b.status || 'BOOKED').trim().toUpperCase();
         const isCancelled = Boolean(
@@ -164,12 +169,16 @@ export function renderDashboardStats(bookings, rooms) {
             if (isNightOccupied(todayKey, b)) {
                 occupiedRooms += Math.max(1, Number(b.roomQuantity) || 1);
             }
-            const amount = Number(b.totalAmount) || 0;
-            const paid = Number(b.advancePaid) || 0;
-            totalRevenue += amount;
-            totalCollected += paid;
-            const pending = amount - paid;
-            if (pending > 0) pendingPayments += pending;
+            const refTs = Number(b.checkInDate) || Number(b.timestamp) || 0;
+            const refKey = refTs ? istDateKey(refTs) : '';
+            if (refKey.startsWith(monthPrefix)) {
+                const amount = Number(b.totalAmount) || 0;
+                const paid = Number(b.advancePaid) || 0;
+                totalRevenue += amount;
+                totalCollected += paid;
+                const pending = amount - paid;
+                if (pending > 0) pendingPayments += pending;
+            }
         }
     });
 
@@ -182,6 +191,7 @@ export function renderDashboardStats(bookings, rooms) {
         if (el) el.textContent = text;
     };
 
+    setText('dash-revenue-month-pill', currentMonthLabel);
     setText('apk-metric-ok', String(okBookings.length));
     setText('apk-metric-checkin', String(checkInBookings.length));
     setText('apk-metric-stayover', String(stayoverBookings.length));
