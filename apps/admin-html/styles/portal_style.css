@@ -3893,6 +3893,233 @@ body.apk-shell-active .calendar-header-v2.apk-glass-card {
     text-align: center;
     vertical-align: middle;
 }
+
+/* FINANCE P&L OVERVIEW CARD */
+.finance-pnl-card {
+    padding: 18px 20px;
+    margin-bottom: 18px;
+}
+
+.finance-pnl-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.finance-pnl-head h2 {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.finance-pnl-head p {
+    margin: 2px 0 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #64748b;
+}
+
+.finance-pnl-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
+    gap: 16px;
+    align-items: stretch;
+}
+
+.finance-pnl-breakdown {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #ffffff;
+}
+
+.finance-pnl-row {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.finance-pnl-row:last-child {
+    border-bottom: none;
+}
+
+.finance-pnl-row.is-revenue {
+    background: #f8fafc;
+}
+
+.finance-pnl-row.is-total {
+    background: #f0fdf4;
+    border-top: 1.5px solid #bbf7d0;
+}
+
+.finance-pnl-row.is-total.is-loss {
+    background: #fef2f2;
+    border-top-color: #fecaca;
+}
+
+.pnl-sign {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    font-weight: 800;
+}
+
+.pnl-sign.is-plus { background: #dbeafe; color: #1d4ed8; }
+.pnl-sign.is-minus { background: #fee2e2; color: #b91c1c; }
+.pnl-sign.is-eq { background: #dcfce7; color: #15803d; }
+
+.pnl-label-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.pnl-label-wrap strong {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.pnl-label-wrap small {
+    font-size: 0.72rem;
+    color: #64748b;
+}
+
+.pnl-amount {
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+}
+
+.pnl-amount.is-deduct {
+    color: #b91c1c;
+}
+
+.finance-pnl-row.is-total .pnl-amount {
+    font-size: 1.12rem;
+    color: #15803d;
+}
+
+.finance-pnl-row.is-total.is-loss .pnl-amount {
+    color: #b91c1c;
+}
+
+.finance-profit-hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #f0fdf4 0%, #dcfce7 100%);
+    border: 1px solid #bbf7d0;
+}
+
+.finance-profit-hero.is-loss {
+    background: linear-gradient(145deg, #fef2f2 0%, #fee2e2 100%);
+    border-color: #fecaca;
+}
+
+.profit-hero-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: #166534;
+}
+
+.finance-profit-hero.is-loss .profit-hero-eyebrow {
+    color: #991b1b;
+}
+
+.profit-hero-amount {
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: #14532d;
+}
+
+.finance-profit-hero.is-loss .profit-hero-amount {
+    color: #7f1d1d;
+}
+
+.profit-hero-sub {
+    margin: 0;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #166534;
+}
+
+.finance-profit-hero.is-loss .profit-hero-sub {
+    color: #991b1b;
+}
+
+.profit-hero-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.profit-hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(22, 101, 52, 0.16);
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #14532d;
+}
+
+.finance-profit-hero.is-loss .profit-hero-pill {
+    color: #7f1d1d;
+    border-color: rgba(153, 27, 27, 0.16);
+}
+
+.profit-hero-cash {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(22, 101, 52, 0.25);
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #166534;
+}
+
+.finance-profit-hero.is-loss .profit-hero-cash {
+    color: #991b1b;
+    border-top-color: rgba(153, 27, 27, 0.25);
+}
+
+@media (max-width: 860px) {
+    .finance-pnl-grid {
+        grid-template-columns: 1fr;
+    }
+    .profit-hero-amount {
+        font-size: 1.65rem;
+    }
+}
     display: flex;
     align-items: center;
     gap: 8px;

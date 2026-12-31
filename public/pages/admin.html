@@ -13,7 +13,7 @@
     <title>StayDesk | Hotel Admin Portal</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles/portal_style.css?v=finance-center-102">
+    <link rel="stylesheet" href="../styles/portal_style.css?v=finance-pnl-104">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1768,73 +1768,79 @@
 
             <!-- SUB: FINANCE OVERVIEW & TRANSACTIONS -->
             <div id="sub-finance-overview" class="finance-sub-pane">
-                <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
-                    <div class="finance-range-chips" role="group" aria-label="Finance date range">
-                        <button type="button" class="btn btn-outline btn-sm finance-range-btn" data-range="Day" onclick="setFinanceRange('Day')">Day</button>
-                        <button type="button" class="btn btn-outline btn-sm finance-range-btn" data-range="Month" onclick="setFinanceRange('Month')">Month</button>
-                        <button type="button" class="btn btn-primary btn-sm finance-range-btn is-active" data-range="This Financial Year" onclick="setFinanceRange('This Financial Year')">This Financial Year</button>
+                <div class="card-ui finance-pnl-card">
+                    <div class="finance-pnl-head">
+                        <div>
+                            <h2>Financial Overview (Profit &amp; Loss)</h2>
+                            <p id="finance-period-label">FY 2026–27 (01 Apr 2026 – 31 Mar 2027)</p>
+                        </div>
+                        <div class="finance-range-chips" role="group" aria-label="Finance date range">
+                            <button type="button" class="btn btn-outline btn-sm finance-range-btn" data-range="Day" onclick="setFinanceRange('Day')">Day</button>
+                            <button type="button" class="btn btn-outline btn-sm finance-range-btn" data-range="Month" onclick="setFinanceRange('Month')">Month</button>
+                            <button type="button" class="btn btn-primary btn-sm finance-range-btn is-active" data-range="This Financial Year" onclick="setFinanceRange('This Financial Year')">This Financial Year</button>
+                        </div>
                     </div>
-                </div>
 
-                <div class="finance-compact-stats">
-                    <div class="finance-stat-mini">
-                        <div class="finance-mini-icon icon-blue" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+                    <div class="finance-pnl-grid">
+                        <div class="finance-pnl-breakdown">
+                            <div class="finance-pnl-row is-revenue">
+                                <span class="pnl-sign is-plus">+</span>
+                                <div class="pnl-label-wrap">
+                                    <strong>Total Hotel Revenue</strong>
+                                    <small id="finance-revenue-meta">0 bookings · Collected <b id="finance-total-collected">₹ 0</b> · Due <b id="finance-total-pending">₹ 0</b></small>
+                                </div>
+                                <strong id="finance-total-revenue" class="pnl-amount">₹ 0</strong>
+                            </div>
+
+                            <div class="finance-pnl-row">
+                                <span class="pnl-sign is-minus">−</span>
+                                <div class="pnl-label-wrap">
+                                    <strong>Less: GST (Tax)</strong>
+                                    <small>CGST <b id="finance-cgst-total">₹ 0</b> + SGST <b id="finance-sgst-total">₹ 0</b></small>
+                                </div>
+                                <strong id="finance-total-gst" class="pnl-amount is-deduct">− ₹ 0</strong>
+                            </div>
+
+                            <div class="finance-pnl-row">
+                                <span class="pnl-sign is-minus">−</span>
+                                <div class="pnl-label-wrap">
+                                    <strong>Less: Agent Commission</strong>
+                                    <small>Calculated on taxable room amount (excl. GST)</small>
+                                </div>
+                                <strong id="finance-total-commission" class="pnl-amount is-deduct">− ₹ 0</strong>
+                            </div>
+
+                            <div class="finance-pnl-row">
+                                <span class="pnl-sign is-minus">−</span>
+                                <div class="pnl-label-wrap">
+                                    <strong>Less: Hotel Expenses</strong>
+                                    <small><span id="finance-expenses-count">0</span> expense entries in selected period</small>
+                                </div>
+                                <strong id="finance-total-expenses" class="pnl-amount is-deduct">− ₹ 0</strong>
+                            </div>
+
+                            <div class="finance-pnl-row is-total" id="finance-net-profit-row">
+                                <span class="pnl-sign is-eq">=</span>
+                                <div class="pnl-label-wrap">
+                                    <strong>Net Profit</strong>
+                                    <small>Revenue − GST − Agent Commission − Hotel Expenses</small>
+                                </div>
+                                <strong id="finance-net-profit-line" class="pnl-amount">₹ 0</strong>
+                            </div>
                         </div>
-                        <div class="stat-content">
-                            <label>Total Revenue</label>
-                            <h3 id="finance-total-revenue">₹ 0</h3>
-                            <span>Gross bookings</span>
-                        </div>
-                    </div>
-                    <div class="finance-stat-mini">
-                        <div class="finance-mini-icon icon-green" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
-                        </div>
-                        <div class="stat-content">
-                            <label>Collected</label>
-                            <h3 id="finance-total-collected">₹ 0</h3>
-                            <span class="is-up">Payments received</span>
-                        </div>
-                    </div>
-                    <div class="finance-stat-mini">
-                        <div class="finance-mini-icon icon-red" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
-                        </div>
-                        <div class="stat-content">
-                            <label>Outstanding</label>
-                            <h3 id="finance-total-pending">₹ 0</h3>
-                            <span class="is-down">Balance due</span>
-                        </div>
-                    </div>
-                    <div class="finance-stat-mini">
-                        <div class="finance-mini-icon icon-indigo" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
-                        </div>
-                        <div class="stat-content">
-                            <label>Estimated GST</label>
-                            <h3 id="finance-total-gst">₹ 0</h3>
-                            <span>Tax component</span>
-                        </div>
-                    </div>
-                    <div class="finance-stat-mini">
-                        <div class="finance-mini-icon icon-amber" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-                        </div>
-                        <div class="stat-content">
-                            <label>All Agent Commission</label>
-                            <h3 id="finance-total-commission">₹ 0</h3>
-                            <span>Excl. GST basis</span>
-                        </div>
-                    </div>
-                    <div class="finance-stat-mini">
-                        <div class="finance-mini-icon icon-rose" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                        </div>
-                        <div class="stat-content">
-                            <label>Hotel Expenses</label>
-                            <h3 id="finance-total-expenses">₹ 0</h3>
-                            <span class="is-down">Logged costs</span>
+
+                        <div class="finance-profit-hero" id="finance-profit-box">
+                            <span class="profit-hero-eyebrow" id="finance-profit-status-label">NET PROFIT</span>
+                            <div class="profit-hero-amount" id="finance-net-profit">₹ 0</div>
+                            <p class="profit-hero-sub">After GST, Agent Commission &amp; Hotel Expenses</p>
+                            <div class="profit-hero-pills">
+                                <span class="profit-hero-pill">Margin: <b id="finance-profit-margin">0%</b></span>
+                                <span class="profit-hero-pill">Total Deductions: <b id="finance-total-deductions">₹ 0</b></span>
+                            </div>
+                            <div class="profit-hero-cash">
+                                <span>Cash Collected: <b id="finance-hero-collected">₹ 0</b></span>
+                                <span>Balance Due: <b id="finance-hero-due">₹ 0</b></span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -2520,7 +2526,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=finance-cgst-sgst-103"></script>
+    <script type="module" src="../js/admin_main.js?v=finance-pnl-104"></script>
 </body>
 
 </html>

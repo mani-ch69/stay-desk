@@ -1270,17 +1270,43 @@ function renderFinanceTab() {
     });
     const totalExpenses = filteredExpenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
 
+    const totalDeductions = totalGst + totalCommission + totalExpenses;
+    const netProfit = totalRevenue - totalDeductions;
+    const profitMargin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
+    const isLoss = netProfit < 0;
     const fmt = v => `₹ ${Math.round(v).toLocaleString('en-IN')}`;
+    const fmtSigned = v => `${v < 0 ? '− ' : ''}₹ ${Math.round(Math.abs(v)).toLocaleString('en-IN')}`;
     const setText = (id, text) => {
         const el = document.getElementById(id);
         if (el) el.textContent = text;
     };
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const periodText = financeRange === 'Day'
+        ? new Date(`${todayKey}T12:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+        : financeRange === 'Month'
+            ? `${monthNames[(curMonth || 1) - 1]} ${curYear}`
+            : `FY ${fyStartYear}–${String(fyStartYear + 1).slice(-2)} (01 Apr ${fyStartYear} – 31 Mar ${fyStartYear + 1})`;
+    setText('finance-period-label', periodText);
+    const revMeta = document.getElementById('finance-revenue-meta');
+    if (revMeta) {
+        revMeta.innerHTML = `${filtered.length} booking${filtered.length === 1 ? '' : 's'} · Collected <b id="finance-total-collected">${fmt(totalCollected)}</b> · Due <b id="finance-total-pending">${fmt(totalPending)}</b>`;
+    }
     setText('finance-total-revenue', fmt(totalRevenue));
-    setText('finance-total-collected', fmt(totalCollected));
-    setText('finance-total-pending', fmt(totalPending));
-    setText('finance-total-gst', fmt(totalGst));
-    setText('finance-total-commission', fmt(totalCommission));
-    setText('finance-total-expenses', fmt(totalExpenses));
+    setText('finance-total-gst', `− ${fmt(totalGst)}`);
+    setText('finance-cgst-total', fmt(totalGst / 2));
+    setText('finance-sgst-total', fmt(totalGst / 2));
+    setText('finance-total-commission', `− ${fmt(totalCommission)}`);
+    setText('finance-total-expenses', `− ${fmt(totalExpenses)}`);
+    setText('finance-expenses-count', String(filteredExpenses.length));
+    setText('finance-net-profit-line', fmtSigned(netProfit));
+    setText('finance-net-profit', fmtSigned(netProfit));
+    setText('finance-profit-status-label', isLoss ? 'NET LOSS' : 'NET PROFIT');
+    setText('finance-profit-margin', `${profitMargin.toFixed(1)}%`);
+    setText('finance-total-deductions', fmt(totalDeductions));
+    setText('finance-hero-collected', fmt(totalCollected));
+    setText('finance-hero-due', fmt(totalPending));
+    document.getElementById('finance-net-profit-row')?.classList.toggle('is-loss', isLoss);
+    document.getElementById('finance-profit-box')?.classList.toggle('is-loss', isLoss);
 
     const expBody = document.getElementById('finance-expenses-body');
     const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
