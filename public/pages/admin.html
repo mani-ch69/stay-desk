@@ -366,47 +366,6 @@
                     </div>
                 </div>
             </div>
-
-            <div class="card-ui ledger-card cm-ical-export-card" style="margin-bottom: 20px;">
-                <div class="ledger-toolbar" style="flex-wrap:wrap; gap:10px;">
-                    <div>
-                        <h2>Google Calendar Export</h2>
-                        <p>Export your StayDesk bookings &amp; closed dates as an <code>.ics</code> link for Google Calendar.</p>
-                    </div>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button type="button" class="btn btn-outline btn-sm" onclick="regenerateIcalExportToken()">Regenerate Link</button>
-                        <button type="button" class="btn btn-primary btn-sm" onclick="downloadIcalExport('')">Download All (.ics)</button>
-                    </div>
-                </div>
-                <div style="padding: 14px 18px 18px;">
-                    <label for="cm-ical-export-all" class="cm-ical-label">Google Calendar Export Link (.ics)</label>
-                    <div class="cm-ical-link-row">
-                        <input id="cm-ical-export-all" type="text" class="form-input-text cm-ical-url-input" readonly value="Generating link...">
-                        <button type="button" class="btn btn-primary btn-sm" onclick="copyIcalExportUrl('')">Copy Link</button>
-                    </div>
-                    <small id="cm-ical-export-status" class="cm-ical-status" role="status" aria-live="polite"></small>
-
-                    <div class="ledger-table-wrap" style="margin-top: 14px;">
-                        <table class="table-reservations ledger-table">
-                            <thead>
-                                <tr>
-                                    <th>Room Category</th>
-                                    <th>Active / Blocked</th>
-                                    <th>Google Calendar Link (.ics)</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="cm-ical-export-rooms-body">
-                                <tr><td colspan="4" class="ledger-empty-state">Add rooms to generate per-room Google Calendar export links.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <p class="cm-ical-note">
-                        <strong>How to add in Google Calendar:</strong> Click <strong>Copy Link</strong> → open <em>Google Calendar</em> → <em>Other calendars (+)</em> → <em>From URL</em> → paste the link → <strong>Add calendar</strong>. Active Direct bookings and closed dates are exported automatically (guest phone/email/price stay private). For offline backup, click <strong>Download All (.ics)</strong>.
-                    </p>
-                </div>
-            </div>
             </div>
 
             <!-- SUB: AGENTS -->
