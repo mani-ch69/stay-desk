@@ -1708,6 +1708,7 @@
                 <div class="sub-tabs finance-sub-tabs" style="margin-top:14px;">
                     <button type="button" class="sub-tab active" data-finance-subtab="overview" onclick="switchFinanceSubTab('overview')">Overview &amp; Transactions</button>
                     <button type="button" class="sub-tab" data-finance-subtab="tax" onclick="switchFinanceSubTab('tax')">Tax</button>
+                    <button type="button" class="sub-tab" data-finance-subtab="expenses" onclick="switchFinanceSubTab('expenses')">Hotel Expenses</button>
                     <button type="button" class="sub-tab" data-finance-subtab="settings" onclick="switchFinanceSubTab('settings')">Finance Settings</button>
                 </div>
             </div>
@@ -1823,14 +1824,24 @@
                         </table>
                     </div>
                 </div>
+            </div>
 
+            <!-- SUB: HOTEL EXPENSES -->
+            <div id="sub-finance-expenses" class="finance-sub-pane hidden">
                 <div class="card-ui ledger-card">
-                    <div class="ledger-toolbar">
+                    <div class="ledger-toolbar" style="flex-wrap:wrap; gap:12px;">
                         <div>
                             <h2>Hotel Expenses</h2>
                             <p>Track daily operational expenses synced in real time.</p>
                         </div>
-                        <button type="button" class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add Expense</button>
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <div class="finance-range-chips" role="group" aria-label="Expense date range">
+                                <button type="button" class="btn btn-outline btn-sm finance-range-btn" data-range="Day" onclick="setFinanceRange('Day')">Day</button>
+                                <button type="button" class="btn btn-outline btn-sm finance-range-btn" data-range="Month" onclick="setFinanceRange('Month')">Month</button>
+                                <button type="button" class="btn btn-primary btn-sm finance-range-btn is-active" data-range="This Financial Year" onclick="setFinanceRange('This Financial Year')">This Financial Year</button>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add Expense</button>
+                        </div>
                     </div>
                     <div class="ledger-table-wrap">
                         <table class="table-reservations ledger-table">
@@ -2524,7 +2535,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=finance-tax-105"></script>
+    <script type="module" src="../js/admin_main.js?v=finance-exp-tab-106"></script>
 </body>
 
 </html>

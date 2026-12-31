@@ -4141,7 +4141,7 @@ function bindGlobalFunctions() {
             window.switchTab?.('guest-ledger');
             return;
         }
-        const safeSub = (subTabId === 'settings' || subTabId === 'tax') ? subTabId : 'overview';
+        const safeSub = (subTabId === 'settings' || subTabId === 'tax' || subTabId === 'expenses') ? subTabId : 'overview';
         document.querySelectorAll('.finance-sub-pane').forEach(p => p.classList.add('hidden'));
         document.getElementById(`sub-finance-${safeSub}`)?.classList.remove('hidden');
         document.querySelectorAll('.finance-sub-tabs .sub-tab').forEach(btn => {
@@ -4149,7 +4149,7 @@ function bindGlobalFunctions() {
         });
         if (safeSub === 'settings') {
             renderFinanceSettingsSection();
-        } else if (safeSub === 'overview') {
+        } else if (safeSub === 'overview' || safeSub === 'expenses') {
             renderFinanceTab();
         }
     };
