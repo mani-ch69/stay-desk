@@ -1,5 +1,20 @@
 {
   "projects": {
     "default": "stay-desk-pms-app"
+  },
+  "targets": {
+    "stay-desk-pms-app": {
+      "hosting": {
+        "crs": [
+          "sd-crs"
+        ],
+        "admin": [
+          "staydesk-admin"
+        ],
+        "user": [
+          "staydesk-user"
+        ]
+      }
+    }
   }
 }
