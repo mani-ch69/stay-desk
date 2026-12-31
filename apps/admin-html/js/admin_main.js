@@ -22,7 +22,7 @@ import {
     renderRoomDetails,
     getNoShowEligibility,
     getDashboardStayBuckets
-} from './components/adminUI.js?v=home-today-service-109';
+} from './components/adminUI.js?v=ledger-print-icon-113';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,

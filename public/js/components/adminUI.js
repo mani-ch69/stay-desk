@@ -23,6 +23,7 @@ function getBookingActionFlags(booking) {
 
 const EDIT_PENCIL_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path></svg>`;
 const COPY_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
+const PRINT_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>`;
 
 const escapeRoomField = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;',
@@ -625,9 +626,8 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
                 <td>
                     <div class="ledger-actions">
                         <button type="button" class="booking-edit-icon-btn" title="Edit booking" aria-label="Edit booking" data-ledger-action="edit" data-booking-id="${bookingId}">${EDIT_PENCIL_SVG}</button>
-                        <button type="button" class="ledger-action-primary" style="background:#1E3A8A; color:#ffffff; border-color:#1E3A8A; border-radius:8px; font-weight:700;" data-ledger-action="add-service" data-booking-id="${bookingId}">+ Service</button>
                         <button type="button" class="ledger-action-primary" style="background:#1E3A8A; color:#ffffff; border-color:#1E3A8A; border-radius:8px; font-weight:700;" data-ledger-action="pay" data-booking-id="${bookingId}">Pay</button>
-                        <button type="button" class="ledger-action-primary" style="background:#1E3A8A; color:#ffffff; border-color:#1E3A8A; border-radius:8px; font-weight:700;" data-ledger-action="print-bill" data-booking-id="${bookingId}">Print Bill</button>
+                        <button type="button" class="booking-edit-icon-btn" title="Print Bill" aria-label="Print Bill" data-ledger-action="print-bill" data-booking-id="${bookingId}">${PRINT_ICON_SVG}</button>
                         <button type="button" class="btn btn-outline btn-sm" ${isClosed ? 'disabled' : ''} data-ledger-action="actions" data-booking-id="${bookingId}">Booking actions</button>
                     </div>
                 </td>
