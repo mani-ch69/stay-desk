@@ -22,7 +22,7 @@ import {
     renderRoomDetails,
     getNoShowEligibility,
     getDashboardStayBuckets
-} from './components/adminUI.js?v=ledger-print-icon-113';
+} from './components/adminUI.js?v=ledger-ba-menu-116';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,
@@ -6030,6 +6030,19 @@ function bindGlobalFunctions() {
     window.closeBookingActionsModal = () => {
         activeBookingActionId = null;
         document.getElementById('booking-actions-modal')?.classList.add('hidden');
+    };
+
+    window.editBookingFromActions = () => {
+        const bid = activeBookingActionId;
+        if (!bid) return;
+        window.closeBookingActionsModal();
+        window.openEditBooking?.(bid);
+    };
+
+    window.printBillFromActions = () => {
+        const bid = activeBookingActionId;
+        if (!bid) return;
+        window.printBookingBill?.(bid);
     };
 
     window.toggleBookingDateChangeForm = (forceOpen) => {

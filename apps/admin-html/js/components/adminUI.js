@@ -625,10 +625,8 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
                 <td><span class="ledger-status ledger-status-${statusClass}">${escapeHtml(statusLabel)}</span></td>
                 <td>
                     <div class="ledger-actions">
-                        <button type="button" class="booking-edit-icon-btn" title="Edit booking" aria-label="Edit booking" data-ledger-action="edit" data-booking-id="${bookingId}">${EDIT_PENCIL_SVG}</button>
                         <button type="button" class="ledger-action-primary" style="background:#1E3A8A; color:#ffffff; border-color:#1E3A8A; border-radius:8px; font-weight:700;" data-ledger-action="pay" data-booking-id="${bookingId}">Pay</button>
-                        <button type="button" class="booking-edit-icon-btn" title="Print Bill" aria-label="Print Bill" data-ledger-action="print-bill" data-booking-id="${bookingId}">${PRINT_ICON_SVG}</button>
-                        <button type="button" class="btn btn-outline btn-sm" ${isClosed ? 'disabled' : ''} data-ledger-action="actions" data-booking-id="${bookingId}">Booking actions</button>
+                        <button type="button" class="btn btn-outline btn-sm" data-ledger-action="actions" data-booking-id="${bookingId}">Booking actions</button>
                     </div>
                 </td>
             </tr>
