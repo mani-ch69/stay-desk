@@ -47,6 +47,28 @@ let calSelectedEnd = '';
 let activeRatesTool = 'open-close';
 let ratesAvailabilityController = null;
 let mbRentManuallyEdited = false;
+
+function showToast(message, isError = false) {
+    try {
+        let el = document.getElementById('sd-global-toast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'sd-global-toast';
+            el.setAttribute('role', 'status');
+            el.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:99999;padding:10px 18px;border-radius:10px;font-size:0.86rem;font-weight:700;color:#fff;box-shadow:0 10px 28px rgba(15,23,42,0.22);transition:opacity 0.2s ease;pointer-events:none;';
+            document.body.appendChild(el);
+        }
+        el.textContent = String(message || '');
+        el.style.background = isError ? '#b91c1c' : '#0f172a';
+        el.style.opacity = '1';
+        el.style.display = 'block';
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => {
+            el.style.opacity = '0';
+            setTimeout(() => { el.style.display = 'none'; }, 220);
+        }, 2600);
+    } catch (_) { /* ignore */ }
+}
 let mbDateRangePicker = null;
 let editingBookingId = null;
 let editingBookingReturnTab = 'reservations';
@@ -4942,9 +4964,7 @@ function bindGlobalFunctions() {
 
             if (statusEl) statusEl.textContent = 'Charge added successfully!';
             showToast(`₹${amount} ${category} charge added.`);
-            setTimeout(() => {
-                window.closeAddFoodServiceModal();
-            }, 600);
+            window.closeAddFoodServiceModal();
         } catch (err) {
             console.error('Error adding food/service charge:', err);
             if (statusEl) {
@@ -5022,9 +5042,7 @@ function bindGlobalFunctions() {
 
             if (statusEl) statusEl.textContent = 'Payment recorded successfully!';
             showToast(`₹${amount} (${mode}) payment recorded.`);
-            setTimeout(() => {
-                window.closeCollectFolioPaymentModal();
-            }, 600);
+            window.closeCollectFolioPaymentModal();
         } catch (err) {
             console.error('Error recording folio payment:', err);
             if (statusEl) {
