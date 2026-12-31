@@ -598,7 +598,7 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
     }
 
     container.innerHTML = filtered.map(booking => {
-        const { label: statusLabel, cssClass: statusClass } = getLedgerStatusInfo(booking);
+        const { key: statusKey, label: statusLabel, cssClass: statusClass } = getLedgerStatusInfo(booking);
 
         const total = Number(booking.totalAmount) || 0;
         const serviceCharge = Number(booking.otherChargeAmount ?? booking.serviceCharge ?? booking.extraCharges ?? 0) || 0;
@@ -613,8 +613,24 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
             ? rawRoomPrice
             : Math.round(Math.max(0, total - serviceCharge) / ((nights || 1) * roomQty));
         const bookingId = escapeHtml(booking.id || '');
-        const rawStatus = String(booking.status || 'BOOKED').toUpperCase();
-        const isClosed = ['CANCELLED', 'CANCELED', 'COMPLETED', 'CHECKED_OUT', 'NO_SHOW'].includes(rawStatus);
+        const isCancelled = statusKey === 'CANCELLED';
+        const restoreReq = booking.restoreRequest || null;
+        const restoreReqStatus = restoreReq ? String(restoreReq.status || '').toUpperCase() : '';
+        const isRestorePending = restoreReqStatus === 'PENDING';
+        const isRestoreRejected = restoreReqStatus === 'REJECTED';
+        const pendingTitle = isRestorePending
+            ? `Waiting for approval in Admin App Inbox${restoreReq.reason ? `: ${escapeHtml(restoreReq.reason)}` : ''}`
+            : '';
+        const requestBtnTitle = isRestoreRejected
+            ? 'Previous restore request was rejected. Click to submit a new request.'
+            : 'Send a restore request to this hotel Admin App Inbox';
+
+        const actionsHtml = isCancelled
+            ? (isRestorePending
+                ? `<button type="button" class="btn btn-outline btn-sm" disabled style="opacity:0.8; cursor:not-allowed; border-color:#d97706; color:#b45309; background:#fffbeb; font-weight:700;" title="${pendingTitle}">Restore Pending</button>`
+                : `<button type="button" class="btn btn-outline btn-sm" style="border-color:#d97706; color:#b45309; background:#fffbeb; font-weight:700;" title="${requestBtnTitle}" data-ledger-action="request-restore" data-booking-id="${bookingId}">Request Restore</button>`)
+            : `<button type="button" class="ledger-action-primary" style="background:#1E3A8A; color:#ffffff; border-color:#1E3A8A; border-radius:8px; font-weight:700;" data-ledger-action="pay" data-booking-id="${bookingId}">Pay</button>
+                        <button type="button" class="btn btn-outline btn-sm" data-ledger-action="actions" data-booking-id="${bookingId}">Booking actions</button>`;
 
         return `
             <tr>
@@ -635,8 +651,7 @@ export function renderGuestLedger(bookings, searchFilter = '', statusFilter = 'A
                 <td><span class="ledger-status ledger-status-${statusClass}">${escapeHtml(statusLabel)}</span></td>
                 <td>
                     <div class="ledger-actions">
-                        <button type="button" class="ledger-action-primary" style="background:#1E3A8A; color:#ffffff; border-color:#1E3A8A; border-radius:8px; font-weight:700;" data-ledger-action="pay" data-booking-id="${bookingId}">Pay</button>
-                        <button type="button" class="btn btn-outline btn-sm" data-ledger-action="actions" data-booking-id="${bookingId}">Booking actions</button>
+                        ${actionsHtml}
                     </div>
                 </td>
             </tr>

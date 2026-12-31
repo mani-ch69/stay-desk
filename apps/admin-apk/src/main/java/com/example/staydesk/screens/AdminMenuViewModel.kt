@@ -21,9 +21,12 @@ data class DashboardStats(
 
 class AdminMenuViewModel : ViewModel() {
     val notifications: StateFlow<List<Notification>> = NotificationRepository.notifications
-    
-    val unreadNotificationsCount: StateFlow<Int> = notifications.map { list -> list.count { !it.isRead } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val restoreRequests: StateFlow<List<RestoreRequest>> = RestoreRequestRepository.requests
+
+    val unreadNotificationsCount: StateFlow<Int> = combine(notifications, restoreRequests) { notifs, reqs ->
+        notifs.count { !it.isRead } + reqs.count { it.isPending }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     val bookings: StateFlow<List<Booking>> = BookingRepository.bookings
     

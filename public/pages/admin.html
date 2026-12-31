@@ -2589,7 +2589,35 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=bookings-month-default-119"></script>
+    <!-- MODAL: REQUEST RESTORE (ADMIN APP INBOX APPROVAL) -->
+    <div id="request-restore-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="request-restore-modal-title">
+        <div class="modal-content" style="max-width:480px;">
+            <div class="modal-header">
+                <h3 id="request-restore-modal-title">Request Booking Restore</h3>
+                <button type="button" class="close-btn" onclick="closeRequestRestoreModal()" aria-label="Close">×</button>
+            </div>
+            <form id="request-restore-form" onsubmit="submitRestoreRequest(event)">
+                <input type="hidden" id="rr-booking-id">
+                <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+                    <div id="rr-summary" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; font-size:0.86rem; color:#334155; line-height:1.5;"></div>
+                    <div class="form-group">
+                        <label for="rr-reason">Reason for Restore *</label>
+                        <textarea id="rr-reason" class="form-input-text" rows="3" placeholder="Explain why this cancelled booking should be restored..." required></textarea>
+                    </div>
+                    <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:10px 12px; font-size:0.82rem; color:#92400e; line-height:1.45;">
+                        This request will be sent to this hotel's <strong>Admin App Inbox</strong> for approval. The booking will remain <strong>Cancelled</strong> until it is approved in the Inbox.
+                    </div>
+                    <div id="rr-save-status" style="font-size:0.82rem; color:#dc2626; min-height:1em;"></div>
+                </div>
+                <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:10px; padding:14px 20px;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="closeRequestRestoreModal()">Cancel</button>
+                    <button type="submit" id="rr-submit-btn" class="btn btn-primary btn-sm" style="background:#b45309; border-color:#b45309;">Submit Restore Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="../js/admin_main.js?v=ledger-restore-req-120"></script>
 </body>
 
 </html>

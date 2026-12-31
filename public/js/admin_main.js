@@ -22,7 +22,7 @@ import {
     renderRoomDetails,
     getNoShowEligibility,
     getDashboardStayBuckets
-} from './components/adminUI.js?v=home-monthly-rev-118';
+} from './components/adminUI.js?v=ledger-restore-req-120';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,
@@ -5296,10 +5296,129 @@ function bindGlobalFunctions() {
             window.printBookingBill(bookingId);
         } else if (button.dataset.ledgerAction === 'actions') {
             window.openBookingActionsModal(bookingId);
+        } else if (button.dataset.ledgerAction === 'request-restore') {
+            window.openRequestRestoreModal(bookingId);
         } else if (button.dataset.ledgerAction === 'cancel') {
             window.deleteBooking(bookingId);
         }
     });
+
+    window.openRequestRestoreModal = (bookingId) => {
+        const modal = document.getElementById('request-restore-modal');
+        if (!modal) return;
+        const booking = (allBookings || []).find(b => b.id === bookingId);
+        if (!booking) {
+            showToast('Booking not found.', true);
+            return;
+        }
+        const idInput = document.getElementById('rr-booking-id');
+        const summaryEl = document.getElementById('rr-summary');
+        const reasonEl = document.getElementById('rr-reason');
+        const statusEl = document.getElementById('rr-save-status');
+        if (idInput) idInput.value = booking.id || '';
+        if (reasonEl) reasonEl.value = '';
+        if (statusEl) statusEl.textContent = '';
+
+        if (summaryEl) {
+            summaryEl.textContent = '';
+            const fmtDate = ts => ts
+                ? new Date(Number(ts)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+                : '—';
+            const title = document.createElement('div');
+            title.style.fontWeight = '700';
+            title.style.color = '#0f172a';
+            title.textContent = `${booking.guestName || 'Guest'} · BK# ${booking.bookingNumber || booking.id || '—'}`;
+            const meta = document.createElement('div');
+            meta.style.color = '#64748b';
+            meta.textContent = `${booking.roomType || 'Room'} · ${fmtDate(booking.checkInDate)} – ${fmtDate(booking.checkOutDate)}`;
+            summaryEl.appendChild(title);
+            summaryEl.appendChild(meta);
+        }
+
+        modal.classList.remove('hidden');
+        setTimeout(() => reasonEl?.focus(), 60);
+    };
+
+    window.closeRequestRestoreModal = () => {
+        document.getElementById('request-restore-modal')?.classList.add('hidden');
+    };
+
+    window.submitRestoreRequest = async (event) => {
+        event.preventDefault();
+        const hotelId = getHotelId();
+        const statusEl = document.getElementById('rr-save-status');
+        if (!hotelId) {
+            showToast('Please sign in first.', true);
+            return;
+        }
+        const bookingId = document.getElementById('rr-booking-id')?.value || '';
+        const reason = (document.getElementById('rr-reason')?.value || '').trim();
+        if (!bookingId) {
+            if (statusEl) statusEl.textContent = 'Invalid booking.';
+            return;
+        }
+        if (!reason) {
+            if (statusEl) statusEl.textContent = 'Please enter a reason for restoring this booking.';
+            return;
+        }
+        const booking = (allBookings || []).find(b => b.id === bookingId);
+        if (!booking) {
+            if (statusEl) statusEl.textContent = 'Booking not found.';
+            return;
+        }
+
+        const submitBtn = document.getElementById('rr-submit-btn');
+        if (submitBtn) submitBtn.disabled = true;
+        if (statusEl) statusEl.textContent = '';
+
+        try {
+            const requestId = `rr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            const requestedAt = Date.now();
+            const user = auth?.currentUser || null;
+            const requestedBy = user?.displayName || user?.email || 'Admin';
+            const requestedByUid = user?.uid || '';
+
+            const requestPayload = {
+                id: requestId,
+                hotelId,
+                bookingId: booking.id,
+                bookingNumber: booking.bookingNumber || booking.id || '',
+                guestName: booking.guestName || 'Guest',
+                guestPhone: booking.guestPhone || '',
+                roomType: booking.roomType || '',
+                checkInDate: Number(booking.checkInDate) || 0,
+                checkOutDate: Number(booking.checkOutDate) || 0,
+                reason,
+                status: 'PENDING',
+                requestedBy,
+                requestedByUid,
+                requestedAt
+            };
+            const bookingSummary = {
+                id: requestId,
+                status: 'PENDING',
+                reason,
+                requestedBy,
+                requestedAt
+            };
+
+            await db.ref(`hotels/${hotelId}`).update({
+                [`restore_requests/${requestId}`]: requestPayload,
+                [`bookings/${booking.id}/restoreRequest`]: bookingSummary
+            });
+
+            booking.restoreRequest = bookingSummary;
+            filterGuestLedger();
+            showToast('Restore request sent to Admin App Inbox for approval.');
+            window.closeRequestRestoreModal();
+        } catch (err) {
+            console.error('Error submitting restore request:', err);
+            if (statusEl) statusEl.textContent = `Could not submit request: ${err.message}`;
+            showToast(`Could not submit restore request: ${err.message}`, true);
+        } finally {
+            if (submitBtn) submitBtn.disabled = false;
+        }
+    };
 
     // Room Service Tab Controller (function hoisted to module scope)
     window.filterRoomService = () => {
