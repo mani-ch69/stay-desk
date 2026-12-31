@@ -120,6 +120,10 @@
                     <svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
                     <span>Guest Ledger</span>
                 </div>
+                <div class="nav-item" data-nav="room-service" onclick="switchTab('room-service')">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M3 18h18"></path><path d="M5 18a7 7 0 0 1 14 0"></path><path d="M12 11V8"></path><path d="M10 8h4"></path></svg>
+                    <span>Room Service</span>
+                </div>
                 <div class="nav-item" data-nav="pms-grid" onclick="switchTab('pms-grid')">
                     <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                     <span>Rates &amp; Availability</span>
@@ -1699,6 +1703,62 @@
 
         </section>
 
+        <!-- SECTION: ROOM SERVICE -->
+        <section id="tab-room-service" class="tab-pane hidden">
+            <div class="page-header apk-glass-card ledger-header-with-stats">
+                <div class="ledger-header-title-col">
+                    <span class="ledger-eyebrow">FOOD &amp; EXTRA CHARGES</span>
+                    <h1>Room Service</h1>
+                    <p>Track all food orders, laundry, and extra service charges synced to guest folios.</p>
+                </div>
+                <div class="ledger-inline-stats">
+                    <div class="ledger-inline-stat">
+                        <span class="ledger-summary-icon ledger-icon-blue">S</span>
+                        <div><label>Total Orders</label><strong id="rs-total-orders">0</strong></div>
+                    </div>
+                    <div class="ledger-inline-stat">
+                        <span class="ledger-summary-icon ledger-icon-green">₹</span>
+                        <div><label>Today's Service</label><strong id="rs-today-total">₹0</strong></div>
+                    </div>
+                    <div class="ledger-inline-stat">
+                        <span class="ledger-summary-icon ledger-icon-amber">₹</span>
+                        <div><label>Total Revenue</label><strong id="rs-grand-total">₹0</strong></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-ui ledger-card">
+                <div class="ledger-toolbar" style="flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <h2>Service Orders</h2>
+                        <p>All charges added via + Service across bookings.</p>
+                    </div>
+                    <div class="ledger-filters" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <label class="sr-only" for="room-service-search">Search room service orders</label>
+                        <input id="room-service-search" type="search" placeholder="Search guest, BK#, item or category" oninput="filterRoomService()">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openAddFoodServiceModal('')">+ Add Service</button>
+                    </div>
+                </div>
+                <div class="ledger-table-wrap">
+                    <table class="table-reservations ledger-table">
+                        <thead>
+                            <tr>
+                                <th>Date &amp; Time</th>
+                                <th>Guest / Booking</th>
+                                <th>Category</th>
+                                <th>Item / Note</th>
+                                <th>Amount</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="room-service-table-body">
+                            <tr><td colspan="6" class="ledger-empty-state">No room service orders yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
         <!-- SECTION: FINANCE -->
         <section id="tab-finance" class="tab-pane hidden">
             <div class="page-header apk-glass-card">
@@ -2073,6 +2133,11 @@
             </div>
             <div class="modal-content" style="padding: 20px;">
                 <input type="hidden" id="afs-booking-id" value="">
+
+                <div id="afs-booking-picker-group" class="form-group hidden" style="margin-bottom: 14px;">
+                    <label for="afs-booking-select" style="font-weight:600; font-size:0.88rem; display:block; margin-bottom:6px;">Select Guest / Booking *</label>
+                    <select id="afs-booking-select" class="form-select" style="width:100%; padding:10px; border-radius:8px; border:1.5px solid #CBD5E1; font-size:0.95rem;"></select>
+                </div>
 
                 <div class="form-group" style="margin-bottom: 14px;">
                     <label for="afs-category" style="font-weight:600; font-size:0.88rem; display:block; margin-bottom:6px;">Food and Service Category *</label>
@@ -2527,7 +2592,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=service-modal-fix-110"></script>
+    <script type="module" src="../js/admin_main.js?v=room-service-tab-111"></script>
 </body>
 
 </html>
