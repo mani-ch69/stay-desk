@@ -1174,10 +1174,9 @@
             <div class="page-header apk-glass-card">
                 <span class="ledger-eyebrow">PROPERTY MANAGEMENT</span>
                 <h1 id="property-detail-header">Property Detail</h1>
-                <p>Manage your property profile, status, tax settings, room amenities, and rooms.</p>
+                <p>Manage your property profile, status, room amenities, and rooms.</p>
                 <div class="sub-tabs property-sub-tabs">
                     <button type="button" class="sub-tab active" data-subtab="general-info" onclick="switchSubTab('general-info')">General Info</button>
-                    <button type="button" class="sub-tab" data-subtab="vat-tax" onclick="switchSubTab('vat-tax')">Tax</button>
                     <button type="button" class="sub-tab" data-subtab="photos" onclick="switchSubTab('photos')">Photos</button>
                     <button type="button" class="sub-tab" data-subtab="property-policy" onclick="switchSubTab('property-policy')">Property Policy</button>
                     <button type="button" class="sub-tab" data-subtab="reservation-policy" onclick="switchSubTab('reservation-policy')">Reservation Policy</button>
@@ -1283,60 +1282,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- SUB: TAX -->
-            <div id="sub-vat-tax" class="sub-pane hidden">
-                <div class="card-ui">
-                    <div class="card-head">Tax</div>
-                    <div class="card-body">
-                        <p style="color:var(--text-muted); margin-bottom: 10px;">
-                            Hotel room GST is determined <strong>per room, per night</strong> (India rules effective 22 Sep 2025). Tax is <strong>included in the total bill amount</strong> and will not be added separately on printed bills.
-                        </p>
-                        <div class="tax-slab-table" role="table" aria-label="GST rates based on room rent per room per night">
-                            <div class="tax-slab-row tax-slab-header" role="row">
-                                <span role="columnheader">Room rent (per room, per night)</span>
-                                <span role="columnheader">GST rate</span>
-                                <span role="columnheader">ITC</span>
-                            </div>
-                            <div class="tax-slab-row" role="row">
-                                <span role="cell">Up to ₹7,500</span>
-                                <span role="cell">5% (CGST 2.5% + SGST 2.5%)</span>
-                                <span role="cell">Not available</span>
-                            </div>
-                            <div class="tax-slab-row" role="row">
-                                <span role="cell">Above ₹7,500</span>
-                                <span role="cell">18% (CGST 9% + SGST 9%)</span>
-                                <span role="cell">Available</span>
-                            </div>
-                        </div>
-                        <form id="tax-settings-form" class="tax-settings-form" onsubmit="saveTaxSettings(event)">
-                            <div class="tax-settings-grid">
-                                <div class="form-group">
-                                    <label for="tax-gstin">GSTIN (optional)</label>
-                                    <input id="tax-gstin" type="text" maxlength="15" autocomplete="off" placeholder="15-character GSTIN">
-                                </div>
-                                <div class="form-group">
-                                    <label for="tax-other-charge-percent">Service Charge (%)</label>
-                                    <input id="tax-other-charge-percent" type="number" min="0" max="100" step="0.01" value="0">
-                                    <small>Included within the booking total calculation.</small>
-                                </div>
-                                <div class="form-group">
-                                    <label for="tax-price-inclusion">Bill tax mode</label>
-                                    <select id="tax-price-inclusion" disabled>
-                                        <option value="included" selected>Tax included in total amount (not added separately)</option>
-                                    </select>
-                                    <small>On printed bills, GST (CGST + SGST) is shown inside the total amount.</small>
-                                </div>
-                            </div>
-                            <p id="tax-settings-error" class="tax-settings-error" role="alert" aria-live="assertive"></p>
-                            <p id="tax-settings-status" class="tax-settings-status" role="status" aria-live="polite"></p>
-                            <button id="save-tax-settings" class="btn btn-primary" type="submit">Save tax settings</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-
-
 
             <!-- SUB: AMENITIES -->
             <div id="sub-amenities" class="sub-pane hidden">
@@ -1670,7 +1615,7 @@
                         </div>
 
                         <div class="ps-quick-links">
-                            <button type="button" class="ps-quick-link-btn" onclick="switchTab('property-detail'); switchSubTab('vat-tax');">
+                            <button type="button" class="ps-quick-link-btn" onclick="switchTab('finance'); switchFinanceSubTab('tax');">
                                 <strong>Tax &amp; GST Settings</strong>
                                 <small>Update GSTIN, service charge &amp; slab info</small>
                             </button>
@@ -1762,6 +1707,7 @@
                 <p>Revenue summary, advance collections, pending balances, and GST overview.</p>
                 <div class="sub-tabs finance-sub-tabs" style="margin-top:14px;">
                     <button type="button" class="sub-tab active" data-finance-subtab="overview" onclick="switchFinanceSubTab('overview')">Overview &amp; Transactions</button>
+                    <button type="button" class="sub-tab" data-finance-subtab="tax" onclick="switchFinanceSubTab('tax')">Tax</button>
                     <button type="button" class="sub-tab" data-finance-subtab="settings" onclick="switchFinanceSubTab('settings')">Finance Settings</button>
                 </div>
             </div>
@@ -1995,6 +1941,58 @@
                                 <p class="fs-qr-hint">Enter your UPI ID on the left to auto-generate a scannable QR code, or upload your own PhonePe / GPay / Paytm QR image.</p>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB: TAX (MOVED FROM PROPERTY DETAIL) -->
+            <div id="sub-finance-tax" class="finance-sub-pane hidden">
+                <div class="card-ui">
+                    <div class="card-head">Tax</div>
+                    <div class="card-body">
+                        <p style="color:var(--text-muted); margin-bottom: 10px;">
+                            Hotel room GST is determined <strong>per room, per night</strong> (India rules effective 22 Sep 2025). Tax is <strong>included in the total bill amount</strong> and will not be added separately on printed bills.
+                        </p>
+                        <div class="tax-slab-table" role="table" aria-label="GST rates based on room rent per room per night">
+                            <div class="tax-slab-row tax-slab-header" role="row">
+                                <span role="columnheader">Room rent (per room, per night)</span>
+                                <span role="columnheader">GST rate</span>
+                                <span role="columnheader">ITC</span>
+                            </div>
+                            <div class="tax-slab-row" role="row">
+                                <span role="cell">Up to ₹7,500</span>
+                                <span role="cell">5% (CGST 2.5% + SGST 2.5%)</span>
+                                <span role="cell">Not available</span>
+                            </div>
+                            <div class="tax-slab-row" role="row">
+                                <span role="cell">Above ₹7,500</span>
+                                <span role="cell">18% (CGST 9% + SGST 9%)</span>
+                                <span role="cell">Available</span>
+                            </div>
+                        </div>
+                        <form id="tax-settings-form" class="tax-settings-form" onsubmit="saveTaxSettings(event)">
+                            <div class="tax-settings-grid">
+                                <div class="form-group">
+                                    <label for="tax-gstin">GSTIN (optional)</label>
+                                    <input id="tax-gstin" type="text" maxlength="15" autocomplete="off" placeholder="15-character GSTIN">
+                                </div>
+                                <div class="form-group">
+                                    <label for="tax-other-charge-percent">Service Charge (%)</label>
+                                    <input id="tax-other-charge-percent" type="number" min="0" max="100" step="0.01" value="0">
+                                    <small>Included within the booking total calculation.</small>
+                                </div>
+                                <div class="form-group">
+                                    <label for="tax-price-inclusion">Bill tax mode</label>
+                                    <select id="tax-price-inclusion" disabled>
+                                        <option value="included" selected>Tax included in total amount (not added separately)</option>
+                                    </select>
+                                    <small>On printed bills, GST (CGST + SGST) is shown inside the total amount.</small>
+                                </div>
+                            </div>
+                            <p id="tax-settings-error" class="tax-settings-error" role="alert" aria-live="assertive"></p>
+                            <p id="tax-settings-status" class="tax-settings-status" role="status" aria-live="polite"></p>
+                            <button id="save-tax-settings" class="btn btn-primary" type="submit">Save tax settings</button>
+                        </form>
                     </div>
                 </div>
             </div>
@@ -2526,7 +2524,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=finance-pnl-104"></script>
+    <script type="module" src="../js/admin_main.js?v=finance-tax-105"></script>
 </body>
 
 </html>

@@ -4141,7 +4141,7 @@ function bindGlobalFunctions() {
             window.switchTab?.('guest-ledger');
             return;
         }
-        const safeSub = subTabId === 'settings' ? 'settings' : 'overview';
+        const safeSub = (subTabId === 'settings' || subTabId === 'tax') ? subTabId : 'overview';
         document.querySelectorAll('.finance-sub-pane').forEach(p => p.classList.add('hidden'));
         document.getElementById(`sub-finance-${safeSub}`)?.classList.remove('hidden');
         document.querySelectorAll('.finance-sub-tabs .sub-tab').forEach(btn => {
@@ -4149,7 +4149,7 @@ function bindGlobalFunctions() {
         });
         if (safeSub === 'settings') {
             renderFinanceSettingsSection();
-        } else {
+        } else if (safeSub === 'overview') {
             renderFinanceTab();
         }
     };
@@ -5147,6 +5147,11 @@ function bindGlobalFunctions() {
     };
 
     window.switchSubTab = (subId) => {
+        if (subId === 'vat-tax') {
+            window.switchTab?.('finance');
+            window.switchFinanceSubTab?.('tax');
+            return;
+        }
         document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
         const parentTab = document.getElementById('tab-property-detail');
         if (parentTab) parentTab.classList.remove('hidden');
