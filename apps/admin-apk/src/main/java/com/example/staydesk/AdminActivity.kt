@@ -52,10 +52,39 @@ class AdminActivity : FragmentActivity() {
         setContent {
             StayDeskTheme(darkTheme = com.example.staydesk.ui.theme.StayDeskThemeController.isDarkTheme) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    val crsPlatform by com.example.staydesk.data.CrsConfigRepository.platformConfig.collectAsState()
+                    LaunchedEffect(Unit) {
+                        com.example.staydesk.data.CrsConfigRepository.startPlatformListener()
+                    }
                     AdminNavigation(
                         pendingOpenTab = pendingOpenTab,
                         onOpenTabConsumed = { _pendingOpenTab.value = null }
                     )
+                    if (crsPlatform.maintenanceMode) {
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = {},
+                            title = { androidx.compose.material3.Text("App Under Maintenance") },
+                            text = {
+                                androidx.compose.material3.Text(
+                                    crsPlatform.bannerText.ifBlank {
+                                        "StayDesk HQ is performing scheduled maintenance. Please check back shortly."
+                                    }
+                                )
+                            },
+                            confirmButton = {}
+                        )
+                    } else if (crsPlatform.forceUpdate && BuildConfig.VERSION_CODE < crsPlatform.minVersionCode) {
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = {},
+                            title = { androidx.compose.material3.Text("Update Required") },
+                            text = {
+                                androidx.compose.material3.Text(
+                                    "A newer version of StayDesk Admin (code ${crsPlatform.minVersionCode}+) is required by StayDesk HQ to continue."
+                                )
+                            },
+                            confirmButton = {}
+                        )
+                    }
                 }
             }
         }

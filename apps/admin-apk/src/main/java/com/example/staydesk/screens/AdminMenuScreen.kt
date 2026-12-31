@@ -78,12 +78,11 @@ fun AdminMenuScreen(
     BackHandler {
         if (selectedBottomTab == "settings" && moreTabSubScreen != "main") {
             moreTabSubScreen = when(moreTabSubScreen) {
-                "inbox" -> "settings_details"
-                "general_settings", "security_settings", "backup_reset" -> "main"
+                "inbox", "general_settings", "security_settings", "backup_reset" -> "main"
                 "business_details" -> "hotel_prop_general_info"
                 "app_lock" -> "security_settings"
                 "pricing_guest", "open_close_rooms", "rate_plans", "dynamic_restrictions", "value_adds" -> "hotel_rates_menu"
-                "finance", "booking_channels", "hotel_rates_menu", "promotions", "agents", "hotel_prop_messaging", "policies", "hotel_rooms_list", "hotel_property_detail" -> "main"
+                "finance", "booking_channels", "hotel_rates_menu", "promotions", "agents", "hotel_prop_messaging", "policies", "hotel_rooms_list", "hotel_property_detail", "crs_settlements", "crs_support" -> "main"
                 else -> "main"
             }
         } else if (selectedBottomTab == "calendar") {
@@ -246,6 +245,8 @@ fun AdminMenuScreen(
                                 "policies" -> "Policies"
                                 "inbox" -> "Inbox"
                                 "login_pc" -> "PC & Web Login"
+                                "crs_settlements" -> "CRS Settlements"
+                                "crs_support" -> "StayDesk HQ Support"
                                 "hotel_rooms_list", "hotel_prop_room_details" -> "Room Details"
                                 else -> "More"
                             }
@@ -262,12 +263,11 @@ fun AdminMenuScreen(
                     if (selectedBottomTab == "settings" && moreTabSubScreen != "main") {
                         IconButton(onClick = {
                             moreTabSubScreen = when(moreTabSubScreen) {
-                                "inbox" -> "settings_details"
-                                "general_settings", "security_settings", "backup_reset" -> "main"
+                                "inbox", "general_settings", "security_settings", "backup_reset" -> "main"
                                 "business_details" -> "hotel_prop_general_info"
                                 "app_lock" -> "security_settings"
                                 "pricing_guest", "open_close_rooms", "rate_plans", "dynamic_restrictions", "value_adds" -> "hotel_rates_menu"
-                                "finance", "booking_channels", "hotel_rates_menu", "promotions", "agents", "hotel_prop_messaging", "policies", "hotel_rooms_list", "hotel_property_detail" -> "main"
+                                "finance", "booking_channels", "hotel_rates_menu", "promotions", "agents", "hotel_prop_messaging", "policies", "hotel_rooms_list", "hotel_property_detail", "crs_settlements", "crs_support" -> "main"
                                 else -> "main"
                             }
                         }) {
@@ -447,7 +447,7 @@ fun AdminMenuScreen(
                             onRatesAvailabilityClick = { moreTabSubScreen = "hotel_rates_menu" },
                             onBookingsClick = { moreTabSubScreen = "hotel_bookings" },
                             onPropertyClick = { moreTabSubScreen = "hotel_property_detail" },
-                            onInboxClick = { moreTabSubScreen = "notifications" },
+                            onInboxClick = { moreTabSubScreen = "inbox" },
                             onPaymentsClick = { moreTabSubScreen = "finance" },
                             onFinanceClick = { moreTabSubScreen = "finance" },
                             onBookingChannelsClick = { moreTabSubScreen = "booking_channels" },
@@ -456,15 +456,20 @@ fun AdminMenuScreen(
                             onBackupResetClick = { moreTabSubScreen = "backup_reset" },
                             onDeviceLinkClick = { moreTabSubScreen = "login_pc" },
                             onGuestQrPortalClick = { moreTabSubScreen = "guest_web_preview" },
+                            onCrsSettlementsClick = { moreTabSubScreen = "crs_settlements" },
+                            onCrsSupportClick = { moreTabSubScreen = "crs_support" },
                             onLogoutClick = onLogoutClick
                         )
                         "login_pc" -> com.example.staydesk.screens.LoginPcScreen(onBack = { moreTabSubScreen = "main" })
+                        "crs_settlements" -> com.example.staydesk.screens.CrsSettlementsScreen()
+                        "crs_support" -> com.example.staydesk.screens.CrsSupportTicketScreen()
                         "notifications", "inbox" -> com.example.staydesk.screens.NotificationsScreen(
                             notifications = notifications,
                             unreadCount = unreadCount,
                             onMarkAsRead = { viewModel.markNotificationAsRead(it) },
                             onMarkAllAsRead = { viewModel.markAllNotificationsAsRead() },
-                            showHeaderTitle = false
+                            showHeaderTitle = false,
+                            isInboxMode = moreTabSubScreen == "inbox"
                         )
                         "guest_web_preview" -> com.example.staydesk.ui.guest.GuestWebAppPreviewScreen()
                         "finance", "payments_screen", "finance_reports" -> com.example.staydesk.screens.FinanceScreen(
@@ -665,6 +670,8 @@ fun AdminMoreContent(
     onBackupResetClick: () -> Unit = {},
     onDeviceLinkClick: () -> Unit = {},
     onGuestQrPortalClick: () -> Unit = {},
+    onCrsSettlementsClick: () -> Unit = {},
+    onCrsSupportClick: () -> Unit = {},
     onLogoutClick: () -> Unit
 ) {
 
@@ -833,6 +840,37 @@ fun AdminMoreContent(
                     Icons.Default.Computer, 
                     onDeviceLinkClick, 
                     subtitle = "Scan Web QR code to log in on PC / Laptop browser"
+                )
+            }
+        }
+
+        // 4. STAYDESK CRS & HQ
+        Text(
+            text = "StayDesk CRS & HQ",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = com.example.staydesk.ui.theme.StayDeskGlass.TextPrimary,
+            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = com.example.staydesk.ui.theme.StayDeskGlass.cardColors(),
+            border = com.example.staydesk.ui.theme.StayDeskGlass.cardBorder(),
+            elevation = com.example.staydesk.ui.theme.StayDeskGlass.cardElevation()
+        ) {
+            Column {
+                MoreMenuItem(
+                    "CRS Settlements & Payouts",
+                    Icons.Default.AccountBalanceWallet,
+                    onCrsSettlementsClick,
+                    subtitle = "Commission, subscription & UTR payout statements"
+                )
+                MoreMenuItem(
+                    "HQ Support Tickets",
+                    Icons.Default.SupportAgent,
+                    onCrsSupportClick,
+                    subtitle = "Raise ticket to Call Center, Finance, IT or Onboarding"
                 )
             }
         }
@@ -1101,10 +1139,6 @@ fun PropertyDetailMenu(onItemClick: (String) -> Unit) {
                     MoreMenuItem("Facilities & services", Icons.Default.RoomService, { onItemClick("hotel_prop_facilities") }, subtitle = "Wi-Fi, parking, pool & amenities")
                     MoreMenuItem("Room details", Icons.Default.Bed, { onItemClick("hotel_rooms_list") }, subtitle = "Manage room numbers, capacity & beds")
                     MoreMenuItem("Room Amenities", Icons.Default.Checklist, { onItemClick("hotel_prop_amenities") }, subtitle = "In-room amenities, AC, TV & bath")
-                    MoreMenuItem("Your Profile", Icons.Default.AccountCircle, { onItemClick("hotel_prop_profile") }, subtitle = "Admin account, email & security")
-                    MoreMenuItem("View Your Descriptions", Icons.Default.Description, { onItemClick("hotel_prop_descriptions") }, subtitle = "Property overview & guest text")
-                    MoreMenuItem("Messaging Preferences", Icons.Default.Message, { onItemClick("hotel_prop_messaging") }, subtitle = "WhatsApp & SMS notifications")
-                    MoreMenuItem("Sustainability", Icons.Default.Eco, { onItemClick("hotel_prop_sustainability") }, subtitle = "Eco-friendly practices & green status")
                 }
             }
         }

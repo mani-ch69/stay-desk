@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StayDesk | Verified Hotels &amp; Stays Marketplace</title>
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles/user.css">
+    <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-functions-compat.js"></script>
+</head>
+<body>
+    <div id="crs-banner" class="crs-banner hidden"></div>
+
+    <div id="maint-overlay" class="modal-overlay hidden" style="z-index:200;">
+        <div class="modal-card" style="max-width:440px; text-align:center; padding:32px;">
+            <h2 style="font-size:20px; font-weight:800; margin-bottom:8px;">Scheduled Maintenance</h2>
+            <p style="color:#64748B; font-size:14px;">StayDesk Marketplace is briefly offline for upgrades. Please check back soon or call support.</p>
+        </div>
+    </div>
+
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="index.html">
+                <img src="assets/favicon.svg" alt="" width="34" height="34">
+                <span>StayDesk</span>
+                <span class="brand-badge">Marketplace</span>
+            </a>
+            <div class="header-actions">
+                <button id="btn-callback" type="button" class="btn btn-outline btn-sm">24×7 Support / Callback</button>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="hero-inner">
+            <div class="hero-eyebrow">Verified Multi-Hotel Marketplace · Instant Confirmation</div>
+            <h1>Find Comfortable, Verified Stays Managed by StayDesk CRS</h1>
+            <p>Book directly with transparent pricing, secure central Razorpay payments, Pay-at-Hotel options, and 24×7 Call Center assistance.</p>
+        </div>
+    </section>
+
+    <div class="search-shell">
+        <div class="search-card">
+            <div class="field">
+                <label for="srch-query">City or Hotel</label>
+                <input id="srch-query" class="input" type="search" placeholder="Search Varanasi, Ayodhya, hotel name…">
+            </div>
+            <div class="field">
+                <label for="srch-checkin">Check-in</label>
+                <input id="srch-checkin" class="input" type="date">
+            </div>
+            <div class="field">
+                <label for="srch-checkout">Check-out</label>
+                <input id="srch-checkout" class="input" type="date">
+            </div>
+            <div class="field">
+                <label for="srch-guests">Guests</label>
+                <select id="srch-guests" class="select">
+                    <option value="1">1 Guest</option>
+                    <option value="2" selected>2 Guests</option>
+                    <option value="3">3 Guests</option>
+                    <option value="4">4 Guests</option>
+                </select>
+            </div>
+            <button id="btn-search" type="button" class="btn btn-primary btn-search">Search Stays</button>
+        </div>
+    </div>
+
+    <main class="main-wrap">
+        <div id="coupons-row" class="coupons-row hidden"></div>
+        <div class="section-head">
+            <div>
+                <h2 class="section-title">Explore Verified Properties</h2>
+                <p id="status-note" class="section-sub">Backed by StayDesk Central Reservation System</p>
+            </div>
+            <span id="results-count" class="section-sub" style="font-weight:700;"></span>
+        </div>
+        <section id="hotels-grid" class="hotels-grid"></section>
+    </main>
+
+    <footer class="site-footer">
+        <strong>StayDesk Hotels Marketplace</strong> · Central Reservation System · Secure Booking &amp; 24×7 Support
+    </footer>
+
+    <div id="booking-modal" class="modal-overlay hidden"></div>
+
+    <script type="module" src="js/user_main.js"></script>
+</body>
+</html>

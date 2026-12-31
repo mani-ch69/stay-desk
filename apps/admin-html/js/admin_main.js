@@ -13,6 +13,7 @@ import {
     sendPasswordReset,
     signOut
 } from './services/firebaseService.js?v=auth-qr-fix-55';
+import { initCrsBridge, stopCrsBridge } from './services/crsBridge.js?v=crs-1';
 import {
     renderDashboardStats,
     renderDashBookings,
@@ -2425,6 +2426,11 @@ function startRealtimeSync() {
     const hotelId = getHotelId();
     console.log("Starting Realtime Sync for Hotel:", hotelId);
     void seedDefaultHotelDataIfEmpty(hotelId);
+    try {
+        initCrsBridge({ db, user: auth.currentUser, hotelId });
+    } catch (e) {
+        console.warn('CRS Bridge init warning:', e);
+    }
 
     // Business Details
     watchRealtime(db.ref(`hotels/${hotelId}/business_details`), snap => {
@@ -4395,7 +4401,8 @@ function bindGlobalFunctions() {
         try {
             stopQrLoginListener();
             setStoredQrSession(null);
-            setActiveHotelId(null, true);
+            stopCrsBridge();
+    setActiveHotelId(null, true);
             try {
                 const url = new URL(window.location.href);
                 if (url.searchParams.has('hotel')) {

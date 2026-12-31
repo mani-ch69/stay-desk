@@ -18,6 +18,10 @@ const {
     extractVeventsFromParsedIcal,
     normalizeChannelKey
 } = require('./icalSync');
+const { createAuthClaimsCallables } = require('./crs/authClaims');
+const { createTasksCallables } = require('./crs/tasksAndTickets');
+const { createPlatformControlCallables } = require('./crs/platformControl');
+const { createSettlementCallables, recordPaymentEntry } = require('./crs/settlementEngine');
 
 initializeApp({
     databaseURL: 'https://stay-desk-pms-app-default-rtdb.asia-southeast1.firebasedatabase.app'
@@ -295,12 +299,6 @@ function validateGuestDetails(data) {
     return { guestName, guestPhone };
 }
 
-exports.getGuestSiteData = onCall({ region: REGION }, async request => {
-    requireAuthenticated(request);
-    const hotelId = getHotelId(request.data?.hotelId);
-    const [detailsSnapshot, roomsSnapshot, photosSnapshot, amenitiesSnapshot] = await getHotelData(hotelId);
-    const details = detailsSnapshot.val() || {};
-    const isPropertyOpen = details.isPropertyOpen !== false && details.propertyOpen !== false;
 function normalizeHotelSummary(hotelId, rawHotel) {
     const details = (rawHotel && rawHotel.business_details && typeof rawHotel.business_details === 'object')
         ? rawHotel.business_details
@@ -778,6 +776,26 @@ exports.createGuestBooking = onCall({ region: REGION }, async request => {
         );
     }
 
+    // Record booking payment into CRS central ledger (CRS-first collection or Pay-at-Hotel commission due)
+    try {
+        const isRazorpayVerified = Boolean(razorpayOrderId && paymentReference && razorpaySignature && keySecret);
+        const collectedBy = isRazorpayVerified ? 'CRS' : 'HOTEL';
+        await recordPaymentEntry(database, {
+            hotelId,
+            bookingId,
+            bookingNumber,
+            source: 'USER_WEB',
+            collectedBy,
+            razorpayOrderId,
+            razorpayPaymentId: paymentReference,
+            grossAmount: isRazorpayVerified ? (advancePaid > 0 ? advancePaid : amounts.totalAmount) : amounts.totalAmount,
+            guestName,
+            status: isRazorpayVerified ? 'CAPTURED' : 'PAY_AT_HOTEL_DUE'
+        });
+    } catch (ledgerErr) {
+        console.error('CRS payment ledger write failed (booking preserved):', ledgerErr);
+    }
+
     return {
         bookingNumber,
         totalAmount: amounts.totalAmount,
@@ -966,3 +984,14 @@ exports.syncIcalCron = onSchedule({ region: REGION, schedule: 'every 30 minutes'
         }
     }
 });
+
+// =========================================================================
+// StayDesk Central Reservation System (CRS) Callables
+// =========================================================================
+Object.assign(
+    exports,
+    createAuthClaimsCallables(database),
+    createTasksCallables(database),
+    createPlatformControlCallables(database),
+    createSettlementCallables(database)
+);
