@@ -2009,7 +2009,114 @@ function buildIcalString(roomFilterId = '') {
     return lines.join('\r\n');
 }
 
+let cachedGcalAccessToken = '';
+let gcalSyncInProgress = false;
+
+function getGoogleCalendarConfig() {
+    const gc = channelManagerConfig?.googleCalendar;
+    return {
+        connected: gc?.connected === true,
+        accountEmail: String(gc?.accountEmail || '').trim(),
+        accountUid: String(gc?.accountUid || '').trim(),
+        calendarId: String(gc?.calendarId || 'primary').trim() || 'primary',
+        lastSyncedAt: Number(gc?.lastSyncedAt) || 0
+    };
+}
+
+function getCurrentGoogleAccountEmail() {
+    const user = auth.currentUser;
+    if (user && user.email && !isQrBridgeEmail(user.email)) return String(user.email).trim();
+    if (currentAdminProfile?.email && !isQrBridgeEmail(currentAdminProfile.email)) return String(currentAdminProfile.email).trim();
+    return '';
+}
+
+function renderGoogleCalendarCard() {
+    const cfg = getGoogleCalendarConfig();
+    const detectedEmail = getCurrentGoogleAccountEmail();
+    const badgeEl = document.getElementById('cm-gcal-badge');
+    const emailEl = document.getElementById('cm-gcal-email');
+    const lastSyncEl = document.getElementById('cm-gcal-last-sync');
+    const connectBtn = document.getElementById('cm-gcal-connect-btn');
+    const syncBtn = document.getElementById('cm-gcal-sync-btn');
+
+    if (badgeEl) {
+        badgeEl.textContent = cfg.connected ? 'Connected' : 'Disconnected';
+        badgeEl.classList.toggle('is-connected', cfg.connected);
+        badgeEl.classList.toggle('is-disconnected', !cfg.connected);
+    }
+    if (emailEl) {
+        emailEl.textContent = (cfg.connected && cfg.accountEmail)
+            ? cfg.accountEmail
+            : (detectedEmail || 'No Google account detected');
+    }
+    if (lastSyncEl) {
+        if (cfg.lastSyncedAt > 0) {
+            const formatted = new Date(cfg.lastSyncedAt).toLocaleString('en-IN', {
+                day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true
+            });
+            lastSyncEl.textContent = `Last synced: ${formatted}`;
+            lastSyncEl.classList.remove('hidden');
+        } else {
+            lastSyncEl.textContent = '';
+            lastSyncEl.classList.add('hidden');
+        }
+    }
+    if (connectBtn) {
+        connectBtn.textContent = cfg.connected ? 'Disconnect' : 'Connect';
+        connectBtn.classList.toggle('is-disconnect', cfg.connected);
+    }
+    if (syncBtn) {
+        syncBtn.disabled = gcalSyncInProgress;
+        syncBtn.textContent = gcalSyncInProgress ? 'Syncing...' : 'Sync Now';
+    }
+}
+
+function buildGoogleCalendarDesiredEvents() {
+    const desired = [];
+    const toIstKeyLocal = ts => {
+        const d = new Date(Number(ts));
+        if (Number.isNaN(d.getTime())) return '';
+        return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    };
+    (allBookings || []).forEach(b => {
+        if (!b || !b.id) return;
+        const st = String(b.status || 'BOOKED').toUpperCase();
+        if (st === 'CANCELLED' || st === 'CANCELED' || st === 'NO_SHOW' || st === 'NOSHOW' || b.isCancelled) return;
+        const ciKey = b.checkInDate ? toIstKeyLocal(b.checkInDate) : '';
+        if (!ciKey) return;
+        const coRaw = b.checkOutDate ? toIstKeyLocal(b.checkOutDate) : '';
+        const coKey = (coRaw && coRaw > ciKey) ? coRaw : addDaysToDateKey(ciKey, 1);
+        if (st === 'BLOCKED') {
+            desired.push({ syncKey: `blocked:${b.id}`, title: 'StayDesk Not Available', startDate: ciKey, endDate: coKey });
+            return;
+        }
+        const adults = Math.max(0, Number(b.numberOfAdults) || 0);
+        const children = Math.max(0, Number(b.numberOfChildren) || 0);
+        const totalPeople = (adults + children > 0) ? (adults + children) : Math.max(1, Number(b.numberOfGuests) || 1);
+        const label = totalPeople === 1 ? 'Guest' : 'Guests';
+        const name = String(b.guestName || '').trim();
+        const agent = String(b.bookingAgent || b.bookingSource || '').trim();
+        let title = name ? `StayDesk Booked - ${name} (${totalPeople} ${label})` : `StayDesk Booked - ${totalPeople} ${label}`;
+        if (agent) title += ` • ${agent}`;
+        desired.push({ syncKey: `booking:${b.id}`, title, startDate: ciKey, endDate: coKey });
+    });
+
+    Object.entries(calendarDatesConfig || {}).forEach(([dateKey, cfg]) => {
+        if (!cfg || typeof cfg !== 'object') return;
+        const isClosed = cfg.isOpen === false || (cfg.roomsToSell !== undefined && cfg.roomsToSell !== null && Number(cfg.roomsToSell) <= 0);
+        if (!isClosed || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
+        desired.push({
+            syncKey: `closed:${dateKey}`,
+            title: 'StayDesk Not Available',
+            startDate: dateKey,
+            endDate: addDaysToDateKey(dateKey, 1)
+        });
+    });
+    return desired;
+}
+
 function renderIcalExportSection() {
+    renderGoogleCalendarCard();
     const allInput = document.getElementById('cm-ical-export-all');
     const tbody = document.getElementById('cm-ical-export-rooms-body');
     const hotelId = getHotelId();
@@ -4877,6 +4984,173 @@ function bindGlobalFunctions() {
             renderIcalExportSection();
         } catch (err) {
             alert(`Could not delete iCal URL: ${err.message}`);
+        }
+    };
+
+    async function acquireGoogleCalendarToken() {
+        if (cachedGcalAccessToken) return cachedGcalAccessToken;
+        if (!window.firebase?.auth?.GoogleAuthProvider) {
+            throw new Error('Google Sign-In provider is not available.');
+        }
+        const provider = new window.firebase.auth.GoogleAuthProvider();
+        provider.addScope('https://www.googleapis.com/auth/calendar.events');
+        provider.setCustomParameters({ prompt: 'consent' });
+        const result = await auth.signInWithPopup(provider);
+        const token = result?.credential?.accessToken || '';
+        if (!token) throw new Error('Could not obtain Google Calendar access token.');
+        cachedGcalAccessToken = token;
+        return token;
+    }
+
+    window.toggleGoogleCalendarConnection = async () => {
+        const hotelId = getHotelId();
+        const statusEl = document.getElementById('cm-gcal-status');
+        if (!hotelId) {
+            showToast('Please sign in first.', true);
+            return;
+        }
+        const cfg = getGoogleCalendarConfig();
+        const gRef = db.ref(`hotels/${hotelId}/channel_manager/googleCalendar`);
+        try {
+            if (cfg.connected) {
+                cachedGcalAccessToken = '';
+                await gRef.set({
+                    connected: false,
+                    accountEmail: cfg.accountEmail,
+                    accountUid: cfg.accountUid,
+                    calendarId: 'primary',
+                    connectedAt: 0,
+                    lastSyncedAt: cfg.lastSyncedAt || 0
+                });
+                channelManagerConfig = {
+                    ...(channelManagerConfig || {}),
+                    googleCalendar: { ...(channelManagerConfig?.googleCalendar || {}), connected: false }
+                };
+                renderGoogleCalendarCard();
+                if (statusEl) { statusEl.textContent = 'Google Calendar disconnected.'; statusEl.classList.remove('is-error'); }
+                showToast('Google Calendar disconnected.');
+            } else {
+                let email = getCurrentGoogleAccountEmail();
+                let uid = auth.currentUser?.uid || '';
+                if (!email) {
+                    const provider = new window.firebase.auth.GoogleAuthProvider();
+                    provider.addScope('https://www.googleapis.com/auth/calendar.events');
+                    const res = await auth.signInWithPopup(provider);
+                    email = String(res?.user?.email || '').trim();
+                    uid = res?.user?.uid || uid;
+                    if (res?.credential?.accessToken) cachedGcalAccessToken = res.credential.accessToken;
+                }
+                if (!email) {
+                    showToast('Please sign in with a Google account first.', true);
+                    return;
+                }
+                const payload = {
+                    connected: true,
+                    accountEmail: email,
+                    accountUid: uid,
+                    calendarId: 'primary',
+                    connectedAt: Date.now(),
+                    lastSyncedAt: cfg.lastSyncedAt || 0
+                };
+                await gRef.set(payload);
+                channelManagerConfig = { ...(channelManagerConfig || {}), googleCalendar: payload };
+                renderGoogleCalendarCard();
+                if (statusEl) { statusEl.textContent = `Connected (${email}). Click Sync Now to push events.`; statusEl.classList.remove('is-error'); }
+                showToast(`Google Calendar connected (${email}).`);
+            }
+        } catch (err) {
+            if (statusEl) { statusEl.textContent = `Connection failed: ${err.message}`; statusEl.classList.add('is-error'); }
+            showToast(`Google Calendar error: ${err.message}`, true);
+        }
+    };
+
+    window.syncGoogleCalendarWeb = async () => {
+        if (gcalSyncInProgress) return;
+        const hotelId = getHotelId();
+        const statusEl = document.getElementById('cm-gcal-status');
+        if (!hotelId) {
+            showToast('Please sign in first.', true);
+            return;
+        }
+        gcalSyncInProgress = true;
+        renderGoogleCalendarCard();
+        if (statusEl) { statusEl.textContent = 'Syncing with Google Calendar…'; statusEl.classList.remove('is-error'); }
+        try {
+            const token = await acquireGoogleCalendarToken();
+            const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+            const desired = buildGoogleCalendarDesiredEvents();
+            const desiredMap = new Map(desired.map(e => [e.syncKey, e]));
+
+            // Fetch existing StayDesk-managed events
+            const listRes = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?privateExtendedProperty=staydeskManaged%3Dtrue&maxResults=2500&singleEvents=false', { headers });
+            if (!listRes.ok) {
+                const errBody = await listRes.json().catch(() => ({}));
+                throw new Error(errBody?.error?.message || `Google Calendar API error (${listRes.status})`);
+            }
+            const listData = await listRes.json();
+            const existingByKey = new Map();
+            (listData.items || []).forEach(ev => {
+                const sk = ev?.extendedProperties?.private?.staydeskSyncKey;
+                if (sk && ev.status !== 'cancelled') existingByKey.set(sk, ev);
+            });
+
+            let added = 0, updated = 0, deleted = 0;
+            for (const ev of desired) {
+                const body = {
+                    summary: ev.title,
+                    start: { date: ev.startDate },
+                    end: { date: ev.endDate },
+                    extendedProperties: { private: { staydeskManaged: 'true', staydeskSyncKey: ev.syncKey } }
+                };
+                const existing = existingByKey.get(ev.syncKey);
+                if (!existing) {
+                    const r = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+                        method: 'POST', headers, body: JSON.stringify(body)
+                    });
+                    if (r.ok) added++;
+                } else {
+                    const same = existing.summary === ev.title && existing.start?.date === ev.startDate && existing.end?.date === ev.endDate;
+                    if (!same) {
+                        const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(existing.id)}`, {
+                            method: 'PATCH', headers, body: JSON.stringify(body)
+                        });
+                        if (r.ok) updated++;
+                    }
+                }
+            }
+            for (const [sk, existing] of existingByKey.entries()) {
+                if (!desiredMap.has(sk)) {
+                    const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(existing.id)}`, {
+                        method: 'DELETE', headers
+                    });
+                    if (r.ok || r.status === 404 || r.status === 410) deleted++;
+                }
+            }
+
+            const now = Date.now();
+            await db.ref(`hotels/${hotelId}/channel_manager/googleCalendar`).update({
+                connected: true,
+                accountEmail: getGoogleCalendarConfig().accountEmail || getCurrentGoogleAccountEmail(),
+                lastSyncedAt: now
+            });
+            channelManagerConfig = {
+                ...(channelManagerConfig || {}),
+                googleCalendar: { ...(channelManagerConfig?.googleCalendar || {}), connected: true, lastSyncedAt: now }
+            };
+            const msg = `Synced: +${added} added, ${updated} updated, ${deleted} removed.`;
+            if (statusEl) { statusEl.textContent = msg; statusEl.classList.remove('is-error'); }
+            showToast(msg);
+        } catch (err) {
+            if (err?.code === 'auth/popup-closed-by-user') {
+                if (statusEl) { statusEl.textContent = 'Google sign-in popup closed.'; statusEl.classList.add('is-error'); }
+            } else {
+                const msg = err?.message || 'Sync failed';
+                if (statusEl) { statusEl.textContent = `Sync failed: ${msg}`; statusEl.classList.add('is-error'); }
+                showToast(`Google Calendar sync failed: ${msg}`, true);
+            }
+        } finally {
+            gcalSyncInProgress = false;
+            renderGoogleCalendarCard();
         }
     };
 

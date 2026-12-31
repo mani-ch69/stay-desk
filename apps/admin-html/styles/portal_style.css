@@ -4240,6 +4240,132 @@ body.apk-shell-active .calendar-header-v2.apk-glass-card {
     line-height: 1.45;
 }
 
+/* GOOGLE CALENDAR CONNECT / DISCONNECT / SYNC CARD (MATCHES ADMIN APK) */
+.cm-gcal-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cm-gcal-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.cm-gcal-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #1a73e8;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cm-gcal-meta {
+    min-width: 0;
+    flex: 1;
+}
+
+.cm-gcal-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.cm-gcal-title-row h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.cm-gcal-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+.cm-gcal-badge.is-connected {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.cm-gcal-badge.is-disconnected {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.cm-gcal-email {
+    font-size: 0.82rem;
+    color: #475569;
+    margin-top: 2px;
+    font-weight: 600;
+    word-break: break-all;
+}
+
+.cm-gcal-desc {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: #475569;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+
+.cm-gcal-last-sync {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #15803d;
+}
+
+.cm-gcal-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.cm-gcal-btn-connect {
+    background: #0f9d58;
+    color: #ffffff;
+    border: 1px solid #0f9d58;
+    font-weight: 700;
+    padding: 9px 18px;
+    border-radius: 10px;
+}
+
+.cm-gcal-btn-connect:hover {
+    background: #0b8043;
+    border-color: #0b8043;
+}
+
+.cm-gcal-btn-connect.is-disconnect {
+    background: #dc2626;
+    border-color: #dc2626;
+}
+
+.cm-gcal-btn-connect.is-disconnect:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
+.cm-gcal-btn-sync {
+    font-weight: 700;
+    padding: 9px 18px;
+    border-radius: 10px;
+}
+
 @media (max-width: 640px) {
     .cm-ical-link-row {
         flex-direction: column;

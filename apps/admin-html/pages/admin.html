@@ -13,7 +13,7 @@
     <title>StayDesk | Hotel Admin Portal</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles/portal_style.css?v=finance-monthly-exp-107">
+    <link rel="stylesheet" href="../styles/portal_style.css?v=gcal-sync-117">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -334,6 +334,39 @@
 
             <!-- SUB: GOOGLE CALENDAR EXPORT -->
             <div id="cm-sub-calendar-export" class="cm-sub-pane">
+            <!-- GOOGLE CALENDAR CONNECT / DISCONNECT / SYNC (MATCHES ADMIN APK) -->
+            <div class="card-ui ledger-card cm-gcal-card" style="margin-bottom: 18px;">
+                <div class="cm-gcal-body">
+                    <div class="cm-gcal-head">
+                        <div class="cm-gcal-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                        </div>
+                        <div class="cm-gcal-meta">
+                            <div class="cm-gcal-title-row">
+                                <h2>Google Calendar</h2>
+                                <span id="cm-gcal-badge" class="cm-gcal-badge is-disconnected">Disconnected</span>
+                            </div>
+                            <div id="cm-gcal-email" class="cm-gcal-email">No Google account detected</div>
+                        </div>
+                    </div>
+
+                    <p id="cm-gcal-desc" class="cm-gcal-desc">
+                        Connect directly with your Google account to sync bookings &amp; closed dates to Google Calendar.<br>
+                        • Room closed / blocked → <strong>StayDesk Not Available</strong><br>
+                        • Active bookings → <strong>StayDesk Booked - Guest (Guests) • Agent</strong><br>
+                        • Cancelled bookings &amp; reopened dates are automatically removed on sync.
+                    </p>
+
+                    <div id="cm-gcal-last-sync" class="cm-gcal-last-sync hidden"></div>
+                    <small id="cm-gcal-status" class="cm-ical-status" role="status" aria-live="polite"></small>
+
+                    <div class="cm-gcal-actions">
+                        <button type="button" id="cm-gcal-connect-btn" class="btn cm-gcal-btn-connect" onclick="toggleGoogleCalendarConnection()">Connect</button>
+                        <button type="button" id="cm-gcal-sync-btn" class="btn btn-outline cm-gcal-btn-sync" onclick="syncGoogleCalendarWeb()">Sync Now</button>
+                    </div>
+                </div>
+            </div>
+
             <div class="card-ui ledger-card cm-ical-export-card" style="margin-bottom: 20px;">
                 <div class="ledger-toolbar" style="flex-wrap:wrap; gap:10px;">
                     <div>
@@ -2597,7 +2630,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=ledger-ba-menu-116"></script>
+    <script type="module" src="../js/admin_main.js?v=gcal-sync-117"></script>
 </body>
 
 </html>
