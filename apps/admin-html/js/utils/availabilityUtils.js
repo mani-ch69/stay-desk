@@ -72,9 +72,23 @@ export function bookingsFromValue(value) {
     }));
 }
 
+export function hasActiveCancelFlag(booking) {
+    if (!booking || typeof booking !== 'object') return false;
+    const rawStatus = String(booking.status || '').trim().toUpperCase();
+    const cancelledAtMs = Math.max(Number(booking.cancelledAt) || 0, Number(booking.canceledAt) || 0);
+    const restoredAtMs = Number(booking.restoredAt) || 0;
+    const rrStatus = String(booking.restoreRequest?.status || '').toUpperCase();
+    if (!['CANCELLED', 'CANCELED', 'CANCEL'].includes(rawStatus)) {
+        if ((restoredAtMs > 0 && restoredAtMs >= cancelledAtMs) || rrStatus === 'APPROVED') {
+            return false;
+        }
+    }
+    return Boolean(booking.isCancelled === true || booking.isCanceled === true || cancelledAtMs > 0);
+}
+
 export function getEffectiveBookingStatus(booking, nowMs = Date.now()) {
     const rawStatus = String(booking?.status || 'BOOKED').trim().toUpperCase();
-    if (['CANCELLED', 'CANCELED', 'CANCEL', 'NO_SHOW', 'NOSHOW', 'DELETED', 'REMOVED'].includes(rawStatus) || booking?.isCancelled || booking?.isCanceled || Number(booking?.cancelledAt) > 0) {
+    if (['CANCELLED', 'CANCELED', 'CANCEL', 'NO_SHOW', 'NOSHOW', 'DELETED', 'REMOVED'].includes(rawStatus) || hasActiveCancelFlag(booking)) {
         if (rawStatus === 'NO_SHOW' || rawStatus === 'NOSHOW') return 'No Show';
         return 'Cancelled';
     }
@@ -99,8 +113,7 @@ export function getEffectiveBookingStatus(booking, nowMs = Date.now()) {
 
 export function isBookingInactive(booking) {
     if (!booking || typeof booking !== 'object') return true;
-    if (booking.isCancelled === true || booking.isCanceled === true) return true;
-    if (Number(booking.cancelledAt) > 0 || Number(booking.canceledAt) > 0) return true;
+    if (hasActiveCancelFlag(booking)) return true;
     const status = String(booking.status ?? 'BOOKED').trim().toUpperCase();
     return [
         'CANCELLED', 'CANCELED', 'CANCEL',

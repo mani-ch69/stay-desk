@@ -22,14 +22,14 @@ import {
     renderRoomDetails,
     getNoShowEligibility,
     getDashboardStayBuckets
-} from './components/adminUI.js?v=ledger-restore-req-120';
+} from './components/adminUI.js?v=restore-fix-121';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,
     normalizeTaxSettings
 } from './utils/taxUtils.js?v=rates-suite-35';
 import { ROOM_AMENITIES, normalizeRoomAmenities } from './utils/roomAmenities.js?v=room-amenities';
-import { bookingsFromValue, getRoomAvailableUnits, getBlockingBookingsForRoom, isBookingInactive, getEffectiveBookingStatus } from './utils/availabilityUtils.js?v=status-global-81';
+import { bookingsFromValue, getRoomAvailableUnits, getBlockingBookingsForRoom, isBookingInactive, getEffectiveBookingStatus, hasActiveCancelFlag } from './utils/availabilityUtils.js?v=restore-fix-121';
 import { createRatesAvailabilityController } from './components/ratesAvailability.js?v=cal-ppg-ts-64';
 
 let allRooms = [];
@@ -1720,7 +1720,7 @@ function renderMonthlyCalendar() {
     const endKey = calSelectedStart <= calSelectedEnd ? calSelectedEnd : calSelectedStart;
 
     const activeBookings = (allBookings || []).filter(b => {
-        if (b?.isCancelled === true || b?.isCanceled === true || Number(b?.cancelledAt) > 0) return false;
+        if (hasActiveCancelFlag(b)) return false;
         const st = String(b.status ?? 'BOOKED').trim().toUpperCase();
         return !['CANCELLED', 'CANCELED', 'CANCEL', 'NO_SHOW', 'NOSHOW', 'DELETED', 'REMOVED', 'COMPLETED', 'CHECKED_OUT'].includes(st);
     }).map(b => {
@@ -1952,7 +1952,7 @@ function getIcalEventsForRoom(roomFilterId = '') {
     let closedCount = 0;
 
     (allBookings || []).forEach(b => {
-        if (b?.isCancelled === true || b?.isCanceled === true || Number(b?.cancelledAt) > 0) return;
+        if (hasActiveCancelFlag(b)) return;
         // Loop prevention: do not export bookings imported from external iCal channels
         if (b?.isExternalSync === true) return;
         const st = String(b?.status || 'BOOKED').trim().toUpperCase();
@@ -6532,16 +6532,19 @@ function bindGlobalFunctions() {
 
         if (statusEl) statusEl.textContent = 'Cancelling reservation…';
         try {
+            const cancelledNow = Date.now();
             await db.ref(`hotels/${getHotelId()}/bookings/${booking.id}`).update({
                 status: 'CANCELLED',
                 cancellationReason: document.getElementById('ba-cancel-reason')?.value.trim() || '',
-                cancelledAt: Date.now()
+                cancelledAt: cancelledNow,
+                restoreRequest: null
             });
             // Update local cache immediately so room frees up & status badge updates without waiting for round-trip
             const localMatch = (allBookings || []).find(b => b.id === booking.id);
             if (localMatch) {
                 localMatch.status = 'CANCELLED';
-                localMatch.cancelledAt = Date.now();
+                localMatch.cancelledAt = cancelledNow;
+                localMatch.restoreRequest = null;
             }
             populateRoomSelectModal(mbRentManuallyEdited);
             calculateBookingTotal();

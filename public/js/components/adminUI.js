@@ -1,6 +1,6 @@
 import { db, getHotelId } from '../services/firebaseService.js?v=rates-suite-39';
 import { ROOM_AMENITIES, normalizeRoomAmenities } from '../utils/roomAmenities.js?v=room-amenities';
-import { getEffectiveBookingStatus, istDateKey, getBookingDateRange, getNightCount, isNightOccupied } from '../utils/availabilityUtils.js?v=status-global-81';
+import { getEffectiveBookingStatus, hasActiveCancelFlag, istDateKey, getBookingDateRange, getNightCount, isNightOccupied } from '../utils/availabilityUtils.js?v=restore-fix-121';
 
 function getNormalizedEffStatus(booking) {
     return String(getEffectiveBookingStatus(booking) || '').trim().toUpperCase().replace(/\s+/g, '_');
@@ -10,9 +10,7 @@ function getBookingActionFlags(booking) {
     const rawStatus = String(booking?.status || 'BOOKED').trim().toUpperCase();
     const effNorm = getNormalizedEffStatus(booking);
     const isClosed = Boolean(
-        booking?.isCancelled === true ||
-        booking?.isCanceled === true ||
-        Number(booking?.cancelledAt) > 0 ||
+        hasActiveCancelFlag(booking) ||
         ['CANCELLED', 'CANCELED', 'CANCEL', 'NO_SHOW', 'NOSHOW', 'DELETED', 'REMOVED', 'COMPLETED', 'CHECKED_OUT'].includes(rawStatus) ||
         ['CANCELLED', 'NO-SHOW', 'NO_SHOW', 'COMPLETED'].includes(effNorm)
     );
@@ -158,9 +156,7 @@ export function renderDashboardStats(bookings, rooms) {
     (bookings || []).forEach(b => {
         const status = String(b.status || 'BOOKED').trim().toUpperCase();
         const isCancelled = Boolean(
-            b.isCancelled === true ||
-            b.isCanceled === true ||
-            Number(b.cancelledAt) > 0 ||
+            hasActiveCancelFlag(b) ||
             ['CANCELLED', 'CANCELED', 'CANCEL', 'NO_SHOW', 'NOSHOW', 'DELETED', 'REMOVED'].includes(status)
         );
 
