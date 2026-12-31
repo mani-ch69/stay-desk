@@ -272,13 +272,13 @@ export function renderDashBookings(container, bookings, rooms = [], activeFilter
         ? new Date(Number(ts)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
         : '—';
 
-    container.innerHTML = sorted.slice(0, 20).map(b => renderHomeBookingCard(b, formatShortDate)).join('');
+    container.innerHTML = sorted.slice(0, 20).map(b => renderHomeBookingCard(b, formatShortDate, true)).join('');
 }
 
-function renderHomeBookingCard(b, formatShortDate) {
-    const id = escapeRoomField(b.id || '');
+function renderHomeBookingCard(b, formatShortDate, showAddService = false) {
     const status = String(b.status || 'BOOKED').toUpperCase();
     const isCancelled = status === 'CANCELLED' || status === 'CANCELED';
+    const { key: statusKey, label: statusLabel, cssClass: statusClass } = getLedgerStatusInfo(b);
     const roomLabel = escapeRoomField(
         b.roomNumber
             ? `Room ${b.roomNumber}${b.roomType ? ` · ${b.roomType}` : ''}`
@@ -289,8 +289,12 @@ function renderHomeBookingCard(b, formatShortDate) {
     const balance = Math.max(0, total - paid);
     const bkNum = escapeRoomField(b.bookingNumber || (b.id ? b.id.slice(-8) : 'BK1001'));
     const bookedDate = formatShortDate(b.timestamp);
+    const rawId = String(b.id || '');
+    const canAddService = showAddService && rawId && statusKey !== 'CANCELLED' && statusKey !== 'NO_SHOW';
+    const serviceBtnHtml = canAddService
+        ? `<div class="apk-booking-actions"><button type="button" class="btn btn-sm" style="background:#1E3A8A; color:#ffffff; border:1px solid #1E3A8A; border-radius:8px; font-weight:700; padding:6px 12px; font-size:0.78rem; white-space:nowrap;" onclick='window.openAddFoodServiceModal(${escapeRoomField(JSON.stringify(rawId))})'>+ Service</button></div>`
+        : '';
 
-    const { label: statusLabel, cssClass: statusClass } = getLedgerStatusInfo(b);
     return `
         <article class="apk-booking-card${isCancelled ? ' is-cancelled' : ''}">
             <div class="apk-booking-card-top">
@@ -319,6 +323,7 @@ function renderHomeBookingCard(b, formatShortDate) {
                     <span>Paid: <strong class="is-paid">₹${paid.toLocaleString('en-IN')}</strong></span>
                     <span>Due: <strong class="${balance > 0 ? 'is-due' : 'is-paid'}">₹${balance.toLocaleString('en-IN')}</strong></span>
                 </div>
+                ${serviceBtnHtml}
             </div>
         </article>
     `;
