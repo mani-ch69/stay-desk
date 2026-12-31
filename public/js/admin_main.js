@@ -1325,10 +1325,7 @@ function renderFinanceTab() {
             <tr>
                 <td>
                     <div class="ledger-guest-name">${esc(b.guestName || 'Guest')}${b.guestPhone ? ` <small class="ledger-muted" style="display:inline; font-weight:500;">· ${esc(b.guestPhone)}</small>` : ''}</div>
-                    <small class="ledger-booking-ref ledger-booking-ref-row">
-                        <b>#${bkNo}</b>
-                        <button type="button" class="booking-edit-icon-btn" title="Edit booking" aria-label="Edit booking" onclick="window.openEditBooking('${bid}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path></svg></button>
-                    </small>
+                    <small class="ledger-booking-ref ledger-booking-ref-row"><b>#${bkNo}</b></small>
                     <small class="ledger-muted">${roomLabel} · Check-in: ${esc(dateStr)}</small>
                 </td>
                 <td><strong>₹${Math.round(total).toLocaleString('en-IN')}</strong></td>
