@@ -20,7 +20,8 @@ import {
     renderReservationsTable,
     renderGuestLedger,
     renderRoomDetails,
-    getNoShowEligibility
+    getNoShowEligibility,
+    getDashboardStayBuckets
 } from './components/adminUI.js?v=home-today-service-109';
 import {
     DEFAULT_TAX_SETTINGS,
@@ -1433,6 +1434,95 @@ function renderFinanceTab() {
                 <td class="ledger-paid">₹${Math.round(paid).toLocaleString('en-IN')}</td>
                 <td class="${due > 0 ? 'ledger-due' : 'ledger-paid'}">₹${Math.round(due).toLocaleString('en-IN')}</td>
                 <td><span class="ledger-status ${due <= 0 ? 'ledger-status-confirmed' : 'ledger-status-pending'}">${due <= 0 ? 'Settled' : 'Pending'}</span></td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function renderRoomServiceTab(searchFilter = '') {
+    const tbody = document.getElementById('room-service-table-body');
+    const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const entries = [];
+    (allBookings || []).forEach(b => {
+        const list = Array.isArray(b.extraServices) ? b.extraServices : [];
+        const listSum = list.reduce((s, item) => s + (Number(item?.amount) || 0), 0);
+        list.forEach((item, idx) => {
+            if (!item || typeof item !== 'object') return;
+            entries.push({
+                bookingId: b.id || '',
+                serviceId: item.id || `idx_${idx}`,
+                guestName: b.guestName || 'Guest',
+                bookingNumber: b.bookingNumber || (b.id ? String(b.id).slice(-8) : '—'),
+                roomLabel: b.roomType || b.roomCategoryId || 'Room',
+                category: item.category || 'Room Service',
+                title: item.title || item.category || 'Service',
+                amount: Number(item.amount) || 0,
+                timestamp: Number(item.timestamp) || Number(b.timestamp) || 0,
+                removable: Boolean(item.id)
+            });
+        });
+        const legacyOther = Number(b.otherChargeAmount) || 0;
+        if (legacyOther > listSum + 0.5) {
+            entries.push({
+                bookingId: b.id || '',
+                serviceId: '',
+                guestName: b.guestName || 'Guest',
+                bookingNumber: b.bookingNumber || (b.id ? String(b.id).slice(-8) : '—'),
+                roomLabel: b.roomType || b.roomCategoryId || 'Room',
+                category: 'Service Charge',
+                title: 'Other / Legacy Service Charge',
+                amount: Math.round((legacyOther - listSum) * 100) / 100,
+                timestamp: Number(b.timestamp) || 0,
+                removable: false
+            });
+        }
+    });
+
+    const totalOrders = entries.length;
+    const grandTotal = entries.reduce((s, e) => s + e.amount, 0);
+    const todayTotal = entries.reduce((s, e) => {
+        const k = e.timestamp ? new Date(e.timestamp).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : '';
+        return k === todayKey ? s + e.amount : s;
+    }, 0);
+
+    const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    setText('rs-total-orders', String(totalOrders));
+    setText('rs-today-total', `₹${Math.round(todayTotal).toLocaleString('en-IN')}`);
+    setText('rs-grand-total', `₹${Math.round(grandTotal).toLocaleString('en-IN')}`);
+
+    if (!tbody) return;
+    const query = String(searchFilter || '').trim().toLowerCase();
+    const filtered = entries.filter(e => {
+        if (!query) return true;
+        return [e.guestName, e.bookingNumber, e.roomLabel, e.category, e.title].filter(Boolean).join(' ').toLowerCase().includes(query);
+    }).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="ledger-empty-state">${query ? 'No room service orders match your search.' : 'No room service orders yet.'}</td></tr>`;
+        return;
+    }
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    tbody.innerHTML = filtered.map(e => {
+        const dt = e.timestamp ? new Date(e.timestamp) : null;
+        const dateStr = dt && !Number.isNaN(dt.getTime())
+            ? dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+            : '—';
+        const timeStr = dt && !Number.isNaN(dt.getTime())
+            ? dt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })
+            : '';
+        const bidArg = esc(JSON.stringify(String(e.bookingId)));
+        const sidArg = esc(JSON.stringify(String(e.serviceId)));
+        return `
+            <tr>
+                <td>${dateStr}${timeStr ? `<br><small class="ledger-muted">${timeStr}</small>` : ''}</td>
+                <td><strong>${esc(e.guestName)}</strong><br><small class="ledger-booking-ref">BK# ${esc(e.bookingNumber)} · ${esc(e.roomLabel)}</small></td>
+                <td><span class="ledger-status ledger-status-active">${esc(e.category)}</span></td>
+                <td>${esc(e.title)}</td>
+                <td style="font-weight:800; color:#0f172a;">₹${Math.round(e.amount).toLocaleString('en-IN')}</td>
+                <td>${e.removable
+                    ? `<button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fca5a5; padding:3px 10px; font-size:0.74rem;" onclick='deleteRoomServiceItem(${bidArg}, ${sidArg})'>Delete</button>`
+                    : '<small class="ledger-muted">—</small>'
+                }</td>
             </tr>
         `;
     }).join('');
@@ -4906,96 +4996,7 @@ function bindGlobalFunctions() {
         }
     });
 
-    // Room Service Tab Controller
-    function renderRoomServiceTab(searchFilter = '') {
-        const tbody = document.getElementById('room-service-table-body');
-        const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-        const entries = [];
-        (allBookings || []).forEach(b => {
-            const list = Array.isArray(b.extraServices) ? b.extraServices : [];
-            const listSum = list.reduce((s, item) => s + (Number(item?.amount) || 0), 0);
-            list.forEach((item, idx) => {
-                if (!item || typeof item !== 'object') return;
-                entries.push({
-                    bookingId: b.id || '',
-                    serviceId: item.id || `idx_${idx}`,
-                    guestName: b.guestName || 'Guest',
-                    bookingNumber: b.bookingNumber || (b.id ? String(b.id).slice(-8) : '—'),
-                    roomLabel: b.roomType || b.roomCategoryId || 'Room',
-                    category: item.category || 'Room Service',
-                    title: item.title || item.category || 'Service',
-                    amount: Number(item.amount) || 0,
-                    timestamp: Number(item.timestamp) || Number(b.timestamp) || 0,
-                    removable: Boolean(item.id)
-                });
-            });
-            const legacyOther = Number(b.otherChargeAmount) || 0;
-            if (legacyOther > listSum + 0.5) {
-                entries.push({
-                    bookingId: b.id || '',
-                    serviceId: '',
-                    guestName: b.guestName || 'Guest',
-                    bookingNumber: b.bookingNumber || (b.id ? String(b.id).slice(-8) : '—'),
-                    roomLabel: b.roomType || b.roomCategoryId || 'Room',
-                    category: 'Service Charge',
-                    title: 'Other / Legacy Service Charge',
-                    amount: Math.round((legacyOther - listSum) * 100) / 100,
-                    timestamp: Number(b.timestamp) || 0,
-                    removable: false
-                });
-            }
-        });
-
-        const totalOrders = entries.length;
-        const grandTotal = entries.reduce((s, e) => s + e.amount, 0);
-        const todayTotal = entries.reduce((s, e) => {
-            const k = e.timestamp ? new Date(e.timestamp).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : '';
-            return k === todayKey ? s + e.amount : s;
-        }, 0);
-
-        const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
-        setText('rs-total-orders', String(totalOrders));
-        setText('rs-today-total', `₹${Math.round(todayTotal).toLocaleString('en-IN')}`);
-        setText('rs-grand-total', `₹${Math.round(grandTotal).toLocaleString('en-IN')}`);
-
-        if (!tbody) return;
-        const query = String(searchFilter || '').trim().toLowerCase();
-        const filtered = entries.filter(e => {
-            if (!query) return true;
-            return [e.guestName, e.bookingNumber, e.roomLabel, e.category, e.title].filter(Boolean).join(' ').toLowerCase().includes(query);
-        }).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-
-        if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" class="ledger-empty-state">${query ? 'No room service orders match your search.' : 'No room service orders yet.'}</td></tr>`;
-            return;
-        }
-        const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-        tbody.innerHTML = filtered.map(e => {
-            const dt = e.timestamp ? new Date(e.timestamp) : null;
-            const dateStr = dt && !Number.isNaN(dt.getTime())
-                ? dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-                : '—';
-            const timeStr = dt && !Number.isNaN(dt.getTime())
-                ? dt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })
-                : '';
-            const bidArg = esc(JSON.stringify(String(e.bookingId)));
-            const sidArg = esc(JSON.stringify(String(e.serviceId)));
-            return `
-                <tr>
-                    <td>${dateStr}${timeStr ? `<br><small class="ledger-muted">${timeStr}</small>` : ''}</td>
-                    <td><strong>${esc(e.guestName)}</strong><br><small class="ledger-booking-ref">BK# ${esc(e.bookingNumber)} · ${esc(e.roomLabel)}</small></td>
-                    <td><span class="ledger-status ledger-status-active">${esc(e.category)}</span></td>
-                    <td>${esc(e.title)}</td>
-                    <td style="font-weight:800; color:#0f172a;">₹${Math.round(e.amount).toLocaleString('en-IN')}</td>
-                    <td>${e.removable
-                        ? `<button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fca5a5; padding:3px 10px; font-size:0.74rem;" onclick='deleteRoomServiceItem(${bidArg}, ${sidArg})'>Delete</button>`
-                        : '<small class="ledger-muted">—</small>'
-                    }</td>
-                </tr>
-            `;
-        }).join('');
-    }
-
+    // Room Service Tab Controller (function hoisted to module scope)
     window.filterRoomService = () => {
         const q = document.getElementById('room-service-search')?.value || '';
         renderRoomServiceTab(q);
@@ -5026,11 +5027,28 @@ function bindGlobalFunctions() {
         }
     };
 
+    function populateAddServiceBookingPicker() {
+        const pickerSelect = document.getElementById('afs-booking-select');
+        if (!pickerSelect) return;
+        const { todayBookings } = getDashboardStayBuckets(allBookings || []);
+        const eligible = todayBookings.filter(b => {
+            const st = String(b.status || 'BOOKED').toUpperCase();
+            return st !== 'CANCELLED' && st !== 'CANCELED' && st !== 'NO_SHOW' && st !== 'NOSHOW';
+        }).sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+        const escOpt = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        pickerSelect.innerHTML = eligible.length
+            ? eligible.map(b => {
+                const room = b.roomType || b.roomCategoryId || 'Room';
+                const bk = b.bookingNumber || (b.id || '').slice(-8);
+                return `<option value="${escOpt(b.id || '')}">${escOpt(b.guestName || 'Guest')} · ${escOpt(room)} · BK# ${escOpt(bk)}</option>`;
+            }).join('')
+            : '<option value="">No today bookings available</option>';
+    }
+
     // Add Food / Service Charge Modal Controller
     window.openAddFoodServiceModal = (bookingId = '') => {
         const idInput = document.getElementById('afs-booking-id');
         const pickerGroup = document.getElementById('afs-booking-picker-group');
-        const pickerSelect = document.getElementById('afs-booking-select');
         const catSelect = document.getElementById('afs-category');
         const descInput = document.getElementById('afs-description');
         const amtInput = document.getElementById('afs-amount');
@@ -5041,15 +5059,7 @@ function bindGlobalFunctions() {
             if (pickerGroup) pickerGroup.classList.add('hidden');
         } else {
             if (idInput) idInput.value = '';
-            if (pickerSelect) {
-                const active = (allBookings || []).filter(b => {
-                    const st = String(b.status || 'BOOKED').toUpperCase();
-                    return st !== 'CANCELLED' && st !== 'CANCELED' && st !== 'NO_SHOW';
-                }).sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
-                pickerSelect.innerHTML = active.length
-                    ? active.map(b => `<option value="${String(b.id || '').replace(/"/g, '&quot;')}">${String(b.guestName || 'Guest').replace(/</g, '&lt;')} · BK# ${String(b.bookingNumber || (b.id || '').slice(-8)).replace(/</g, '&lt;')}</option>`).join('')
-                    : '<option value="">No active bookings</option>';
-            }
+            populateAddServiceBookingPicker();
             if (pickerGroup) pickerGroup.classList.remove('hidden');
         }
         if (catSelect) catSelect.value = 'Breakfast';
