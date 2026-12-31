@@ -3887,6 +3887,12 @@ body.apk-shell-active .calendar-header-v2.apk-glass-card {
 
 .finance-stat-mini span.is-up { color: #16a34a; }
 .finance-stat-mini span.is-down { color: #dc2626; }
+
+.finance-tx-table th:not(:first-child),
+.finance-tx-table td:not(:first-child) {
+    text-align: center;
+    vertical-align: middle;
+}
     display: flex;
     align-items: center;
     gap: 8px;
