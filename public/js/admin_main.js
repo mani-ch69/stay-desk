@@ -1316,17 +1316,21 @@ function renderFinanceTab() {
 
     if (!tbody) return;
     if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" class="ledger-empty-state">No transactions found for ${financeRange}.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" class="ledger-empty-state">No transactions found for ${financeRange}.</td></tr>`;
         return;
     }
+    const fmtTax = v => {
+        const rounded = Math.round((Number(v) || 0) * 100) / 100;
+        return `₹${rounded.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+    };
     tbody.innerHTML = filtered.map(b => {
         const { qty, nights, roomPrice, discountAmt, total, gstVal, commAmt, commStr, paid, due } = computeFinanceRow(b);
+        const cgstVal = gstVal / 2;
+        const sgstVal = gstVal / 2;
         const dateStr = b.checkInDate ? new Date(Number(b.checkInDate)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
-        const bid = esc(b.id || '');
         const bkNo = esc(b.bookingNumber || (b.id ? b.id.slice(-8) : '—'));
         const roomLabel = esc(b.roomType || b.roomCategoryId || 'Room');
-        const agentSource = String(b.bookingSource || b.bookingAgent || '').trim();
-        const commMeta = [agentSource, (commStr && commStr !== '0' && commStr !== '0%') ? commStr : ''].filter(Boolean).join(' · ');
+        const commRate = (commStr && commStr !== '0' && commStr !== '0%') ? commStr : '';
         return `
             <tr>
                 <td>
@@ -1336,11 +1340,13 @@ function renderFinanceTab() {
                 </td>
                 <td><strong>${qty}</strong></td>
                 <td>₹${Math.round(roomPrice).toLocaleString('en-IN')}</td>
+                <td>${fmtTax(cgstVal)}</td>
+                <td>${fmtTax(sgstVal)}</td>
                 <td><strong>${nights}</strong></td>
                 <td>₹${Math.round(discountAmt).toLocaleString('en-IN')}</td>
                 <td><strong>₹${Math.round(total).toLocaleString('en-IN')}</strong></td>
                 <td>₹${Math.round(gstVal).toLocaleString('en-IN')}</td>
-                <td><strong>₹${Math.round(commAmt).toLocaleString('en-IN')}</strong>${commMeta ? `<br><small class="ledger-muted">${esc(commMeta)}</small>` : ''}</td>
+                <td><strong>₹${Math.round(commAmt).toLocaleString('en-IN')}</strong>${commRate ? `<br><small class="ledger-muted">${esc(commRate)}</small>` : ''}</td>
                 <td class="ledger-paid">₹${Math.round(paid).toLocaleString('en-IN')}</td>
                 <td class="${due > 0 ? 'ledger-due' : 'ledger-paid'}">₹${Math.round(due).toLocaleString('en-IN')}</td>
                 <td><span class="ledger-status ${due <= 0 ? 'ledger-status-confirmed' : 'ledger-status-pending'}">${due <= 0 ? 'Settled' : 'Pending'}</span></td>
