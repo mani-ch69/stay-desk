@@ -1520,7 +1520,10 @@ function renderRoomServiceTab(searchFilter = '') {
                 <td>${esc(e.title)}</td>
                 <td style="font-weight:800; color:#0f172a;">₹${Math.round(e.amount).toLocaleString('en-IN')}</td>
                 <td>${e.removable
-                    ? `<button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fca5a5; padding:3px 10px; font-size:0.74rem;" onclick='deleteRoomServiceItem(${bidArg}, ${sidArg})'>Delete</button>`
+                    ? `<div style="display:inline-flex; gap:6px; align-items:center;">
+                        <button type="button" class="btn btn-outline btn-sm" style="padding:3px 10px; font-size:0.74rem;" onclick='openEditRoomServiceModal(${bidArg}, ${sidArg})'>Edit</button>
+                        <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fca5a5; padding:3px 10px; font-size:0.74rem;" onclick='deleteRoomServiceItem(${bidArg}, ${sidArg})'>Delete</button>
+                       </div>`
                     : '<small class="ledger-muted">—</small>'
                 }</td>
             </tr>
@@ -5045,8 +5048,16 @@ function bindGlobalFunctions() {
             : '<option value="">No today bookings available</option>';
     }
 
+    let editingServiceContext = null;
+
     // Add Food / Service Charge Modal Controller
     window.openAddFoodServiceModal = (bookingId = '') => {
+        editingServiceContext = null;
+        const titleEl = document.getElementById('afs-modal-title');
+        if (titleEl) titleEl.textContent = 'Add Food / Service';
+        const submitBtn = document.getElementById('afs-submit-btn');
+        if (submitBtn) submitBtn.textContent = 'Add Charge';
+
         const idInput = document.getElementById('afs-booking-id');
         const pickerGroup = document.getElementById('afs-booking-picker-group');
         const catSelect = document.getElementById('afs-category');
@@ -5070,14 +5081,45 @@ function bindGlobalFunctions() {
         document.getElementById('add-food-service-modal')?.classList.remove('hidden');
     };
 
+    window.openEditRoomServiceModal = (bookingId, serviceId) => {
+        const b = (allBookings || []).find(item => item.id === bookingId);
+        if (!b) return;
+        const list = Array.isArray(b.extraServices) ? b.extraServices : [];
+        const target = list.find(item => item && item.id === serviceId);
+        if (!target) return;
+
+        editingServiceContext = { bookingId, serviceId };
+        const titleEl = document.getElementById('afs-modal-title');
+        if (titleEl) titleEl.textContent = 'Edit Food / Service';
+        const submitBtn = document.getElementById('afs-submit-btn');
+        if (submitBtn) submitBtn.textContent = 'Update Charge';
+
+        const idInput = document.getElementById('afs-booking-id');
+        const pickerGroup = document.getElementById('afs-booking-picker-group');
+        const catSelect = document.getElementById('afs-category');
+        const descInput = document.getElementById('afs-description');
+        const amtInput = document.getElementById('afs-amount');
+        const statusEl = document.getElementById('afs-save-status');
+
+        if (idInput) idInput.value = bookingId;
+        if (pickerGroup) pickerGroup.classList.add('hidden');
+        if (catSelect) catSelect.value = target.category || 'Room Service';
+        if (descInput) descInput.value = target.title || '';
+        if (amtInput) amtInput.value = target.amount ?? '';
+        if (statusEl) { statusEl.textContent = ''; statusEl.classList.remove('is-error'); }
+
+        document.getElementById('add-food-service-modal')?.classList.remove('hidden');
+    };
+
     window.closeAddFoodServiceModal = () => {
+        editingServiceContext = null;
         document.getElementById('add-food-service-modal')?.classList.add('hidden');
     };
 
     window.submitAddFoodServiceCharge = async () => {
         const idInputVal = document.getElementById('afs-booking-id')?.value;
         const pickerVal = document.getElementById('afs-booking-select')?.value;
-        const bookingId = idInputVal || pickerVal || '';
+        const bookingId = editingServiceContext?.bookingId || idInputVal || pickerVal || '';
         const category = document.getElementById('afs-category')?.value || 'Custom';
         const description = document.getElementById('afs-description')?.value?.trim() || '';
         const amountStr = document.getElementById('afs-amount')?.value;
@@ -5098,12 +5140,36 @@ function bindGlobalFunctions() {
             return;
         }
         try {
-            if (statusEl) { statusEl.textContent = 'Adding charge…'; statusEl.classList.remove('is-error'); }
-
             const currentOther = Number(b.otherChargeAmount) || 0;
             const currentTotal = Number(b.totalAmount) || 0;
             const existingServices = Array.isArray(b.extraServices) ? b.extraServices : [];
+            const hotelId = getHotelId();
 
+            if (editingServiceContext?.serviceId) {
+                const sid = editingServiceContext.serviceId;
+                const oldItem = existingServices.find(item => item && item.id === sid);
+                if (!oldItem) {
+                    if (statusEl) { statusEl.textContent = 'Service item not found.'; statusEl.classList.add('is-error'); }
+                    return;
+                }
+                if (statusEl) { statusEl.textContent = 'Updating charge…'; statusEl.classList.remove('is-error'); }
+                const diff = amount - (Number(oldItem.amount) || 0);
+                const updatedServices = existingServices.map(item =>
+                    item && item.id === sid
+                        ? { ...item, category, title: description || category, amount }
+                        : item
+                );
+                await db.ref(`hotels/${hotelId}/bookings/${bookingId}`).update({
+                    otherChargeAmount: Math.max(0, currentOther + diff),
+                    totalAmount: Math.max(0, currentTotal + diff),
+                    extraServices: updatedServices
+                });
+                showToast(`Updated ${category} charge to ₹${amount}.`);
+                window.closeAddFoodServiceModal();
+                return;
+            }
+
+            if (statusEl) { statusEl.textContent = 'Adding charge…'; statusEl.classList.remove('is-error'); }
             const newServiceItem = {
                 id: 'svc_' + Date.now(),
                 category: category,
@@ -5116,7 +5182,6 @@ function bindGlobalFunctions() {
             const updatedTotal = currentTotal + amount;
             const updatedServices = [...existingServices, newServiceItem];
 
-            const hotelId = getHotelId();
             await db.ref(`hotels/${hotelId}/bookings/${bookingId}`).update({
                 otherChargeAmount: updatedOther,
                 totalAmount: updatedTotal,

@@ -2128,7 +2128,7 @@
     <div id="add-food-service-modal" class="modal-overlay hidden">
         <div class="modal-container" style="max-width: 480px; border-radius: 14px;">
             <div class="modal-header">
-                <h2>Add Food / Service</h2>
+                <h2 id="afs-modal-title">Add Food / Service</h2>
                 <button type="button" class="modal-close" onclick="closeAddFoodServiceModal()" aria-label="Close modal">×</button>
             </div>
             <div class="modal-content" style="padding: 20px;">
@@ -2168,7 +2168,7 @@
             </div>
             <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:10px; padding:16px 20px;">
                 <button type="button" class="btn btn-outline" onclick="closeAddFoodServiceModal()">Cancel</button>
-                <button type="button" class="btn btn-primary" style="background:#1E3A8A; color:#ffffff; border-color:#1E3A8A;" onclick="submitAddFoodServiceCharge()">Add Charge</button>
+                <button type="button" id="afs-submit-btn" class="btn btn-primary" style="background:#1E3A8A; color:#ffffff; border-color:#1E3A8A;" onclick="submitAddFoodServiceCharge()">Add Charge</button>
             </div>
         </div>
     </div>
@@ -2592,7 +2592,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=ledger-print-icon-113"></script>
+    <script type="module" src="../js/admin_main.js?v=rs-edit-btn-114"></script>
 </body>
 
 </html>
