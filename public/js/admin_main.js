@@ -1207,13 +1207,7 @@ function renderFinanceTab() {
         return true;
     }).sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
 
-    let totalRevenue = 0;
-    let totalCollected = 0;
-    let totalPending = 0;
-    let totalGst = 0;
-    let totalCommission = 0;
-
-    filtered.forEach(b => {
+    const computeFinanceRow = b => {
         const nights = b.checkInDate && b.checkOutDate
             ? Math.max(1, Math.round((Number(b.checkOutDate) - Number(b.checkInDate)) / 86400000))
             : 1;
@@ -1239,11 +1233,22 @@ function renderFinanceTab() {
             }
         }
         const paid = Number(b.advancePaid) || 0;
-        totalRevenue += total;
-        totalCollected += paid;
-        totalPending += Math.max(0, total - paid);
-        totalGst += gstVal;
-        totalCommission += Math.max(0, commAmt);
+        return { total, gstVal, commAmt: Math.max(0, commAmt), commStr, paid, due: Math.max(0, total - paid) };
+    };
+
+    let totalRevenue = 0;
+    let totalCollected = 0;
+    let totalPending = 0;
+    let totalGst = 0;
+    let totalCommission = 0;
+
+    filtered.forEach(b => {
+        const row = computeFinanceRow(b);
+        totalRevenue += row.total;
+        totalCollected += row.paid;
+        totalPending += row.due;
+        totalGst += row.gstVal;
+        totalCommission += row.commAmt;
     });
 
     const filteredExpenses = (allExpenses || []).filter(exp => {
@@ -1305,22 +1310,30 @@ function renderFinanceTab() {
 
     if (!tbody) return;
     if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="ledger-empty-state">No transactions found for ${financeRange}.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="ledger-empty-state">No transactions found for ${financeRange}.</td></tr>`;
         return;
     }
     tbody.innerHTML = filtered.map(b => {
-        const total = Number(b.totalAmount) || 0;
-        const paid = Number(b.advancePaid) || 0;
-        const due = Math.max(0, total - paid);
+        const { total, gstVal, commAmt, commStr, paid, due } = computeFinanceRow(b);
         const dateStr = b.checkInDate ? new Date(Number(b.checkInDate)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
         const bid = esc(b.id || '');
+        const bkNo = esc(b.bookingNumber || (b.id ? b.id.slice(-8) : '—'));
+        const roomLabel = esc(b.roomType || b.roomCategoryId || 'Room');
+        const agentSource = String(b.bookingSource || b.bookingAgent || '').trim();
+        const commMeta = [agentSource, (commStr && commStr !== '0' && commStr !== '0%') ? commStr : ''].filter(Boolean).join(' · ');
         return `
             <tr>
-                <td><span class="booking-ref-row"><b>#${esc(b.bookingNumber || (b.id ? b.id.slice(-8) : '—'))}</b><button type="button" class="booking-edit-icon-btn" title="Edit booking" aria-label="Edit booking" onclick="window.openEditBooking('${bid}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path></svg></button></span></td>
-                <td><strong>${esc(b.guestName || 'Guest')}</strong><br><small class="ledger-muted">${esc(b.guestPhone || '')}</small></td>
-                <td>${esc(b.roomType || b.roomCategoryId || 'Room')}</td>
-                <td>${esc(dateStr)}</td>
+                <td>
+                    <div class="ledger-guest-name">${esc(b.guestName || 'Guest')}${b.guestPhone ? ` <small class="ledger-muted" style="display:inline; font-weight:500;">· ${esc(b.guestPhone)}</small>` : ''}</div>
+                    <small class="ledger-booking-ref ledger-booking-ref-row">
+                        <b>#${bkNo}</b>
+                        <button type="button" class="booking-edit-icon-btn" title="Edit booking" aria-label="Edit booking" onclick="window.openEditBooking('${bid}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path></svg></button>
+                    </small>
+                    <small class="ledger-muted">${roomLabel} · Check-in: ${esc(dateStr)}</small>
+                </td>
                 <td><strong>₹${Math.round(total).toLocaleString('en-IN')}</strong></td>
+                <td>₹${Math.round(gstVal).toLocaleString('en-IN')}</td>
+                <td><strong>₹${Math.round(commAmt).toLocaleString('en-IN')}</strong>${commMeta ? `<br><small class="ledger-muted">${esc(commMeta)}</small>` : ''}</td>
                 <td class="ledger-paid">₹${Math.round(paid).toLocaleString('en-IN')}</td>
                 <td class="${due > 0 ? 'ledger-due' : 'ledger-paid'}">₹${Math.round(due).toLocaleString('en-IN')}</td>
                 <td><span class="ledger-status ${due <= 0 ? 'ledger-status-confirmed' : 'ledger-status-pending'}">${due <= 0 ? 'Settled' : 'Pending'}</span></td>
