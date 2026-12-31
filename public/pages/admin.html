@@ -1834,13 +1834,7 @@
                             <h2>Hotel Expenses</h2>
                             <p>Monthly hotel operational expenses synced in real time.</p>
                         </div>
-                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                            <div class="finance-range-chips" role="group" aria-label="Expense date range">
-                                <button type="button" class="btn btn-outline btn-sm finance-range-btn" data-range="Month" onclick="setFinanceRange('Month')">Month</button>
-                                <button type="button" class="btn btn-primary btn-sm finance-range-btn is-active" data-range="This Financial Year" onclick="setFinanceRange('This Financial Year')">This Financial Year</button>
-                            </div>
-                            <button type="button" class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add Expense</button>
-                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add Expense</button>
                     </div>
                     <div class="ledger-table-wrap">
                         <table class="table-reservations ledger-table">
@@ -2534,7 +2528,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=finance-monthly-exp-107"></script>
+    <script type="module" src="../js/admin_main.js?v=finance-exp-edit-108"></script>
 </body>
 
 </html>

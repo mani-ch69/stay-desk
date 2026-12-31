@@ -1330,14 +1330,17 @@ function renderFinanceTab() {
     document.getElementById('finance-net-profit-row')?.classList.toggle('is-loss', isLoss);
     document.getElementById('finance-profit-box')?.classList.toggle('is-loss', isLoss);
 
+    const allSortedExpenses = [...(allExpenses || [])].sort((a, b) => {
+        const mkCmp = getExpMonthKey(b).localeCompare(getExpMonthKey(a));
+        return mkCmp !== 0 ? mkCmp : (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0);
+    });
     const expBody = document.getElementById('finance-expenses-body');
     const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     if (expBody) {
-        const expRangeLabel = isDayView ? 'This Month' : financeRange;
-        if (allRangeExpenses.length === 0) {
-            expBody.innerHTML = `<tr><td colspan="6" class="ledger-empty-state">No hotel expenses logged for ${expRangeLabel}.</td></tr>`;
+        if (allSortedExpenses.length === 0) {
+            expBody.innerHTML = `<tr><td colspan="6" class="ledger-empty-state">No hotel expenses logged yet.</td></tr>`;
         } else {
-            expBody.innerHTML = allRangeExpenses.map(exp => {
+            expBody.innerHTML = allSortedExpenses.map(exp => {
                 const eid = esc(exp.id || '');
                 const mk = getExpMonthKey(exp);
                 const monthLabel = mk
@@ -1353,7 +1356,12 @@ function renderFinanceTab() {
                         <td>${esc(exp.category || 'Other')}</td>
                         <td>${esc(exp.mode || 'Cash')}</td>
                         <td style="color:#be123c; font-weight:800;">₹ ${Math.round(Number(exp.amount) || 0).toLocaleString('en-IN')}</td>
-                        <td><button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fca5a5; padding:3px 10px; font-size:0.74rem;" onclick="deleteHotelExpense('${eid}')">Delete</button></td>
+                        <td>
+                            <div style="display:inline-flex; gap:6px; align-items:center;">
+                                <button type="button" class="btn btn-outline btn-sm" style="padding:3px 10px; font-size:0.74rem;" onclick="openExpenseModal('${eid}')">Edit</button>
+                                <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fca5a5; padding:3px 10px; font-size:0.74rem;" onclick="deleteHotelExpense('${eid}')">Delete</button>
+                            </div>
+                        </td>
                     </tr>
                 `;
             }).join('');
@@ -4509,22 +4517,41 @@ function bindGlobalFunctions() {
         renderFinanceTab();
     };
 
-    window.openExpenseModal = () => {
+    let editingExpenseId = null;
+
+    window.openExpenseModal = (expenseId = '') => {
         const modal = document.getElementById('expense-modal');
         if (!modal) return;
+        const existing = expenseId ? (allExpenses || []).find(e => e.id === expenseId) : null;
+        editingExpenseId = existing ? existing.id : null;
+
+        const headingEl = document.getElementById('expense-modal-title');
+        if (headingEl) headingEl.textContent = existing ? 'Edit Hotel Expense' : 'Add Hotel Expense';
+        const saveBtn = document.getElementById('exp-save-btn');
+        if (saveBtn) saveBtn.textContent = existing ? 'Update Expense' : 'Save Expense';
+
         const dateEl = document.getElementById('exp-date');
-        if (dateEl) dateEl.value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 7);
+        if (dateEl) {
+            const raw = existing ? String(existing.monthKey || existing.dateKey || '') : '';
+            const m = /^(\d{4}-\d{2})/.exec(raw);
+            dateEl.value = m ? m[1] : new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 7);
+        }
         const titleEl = document.getElementById('exp-title');
-        if (titleEl) titleEl.value = '';
+        if (titleEl) titleEl.value = existing ? (existing.title || '') : '';
         const amtEl = document.getElementById('exp-amount');
-        if (amtEl) amtEl.value = '';
+        if (amtEl) amtEl.value = existing ? (existing.amount ?? '') : '';
+        const catEl = document.getElementById('exp-category');
+        if (catEl && existing?.category) catEl.value = existing.category;
+        const modeEl = document.getElementById('exp-mode');
+        if (modeEl && existing?.mode) modeEl.value = existing.mode;
         const notesEl = document.getElementById('exp-notes');
-        if (notesEl) notesEl.value = '';
+        if (notesEl) notesEl.value = existing ? (existing.notes || '') : '';
         modal.classList.remove('hidden');
         setTimeout(() => titleEl?.focus(), 60);
     };
 
     window.closeExpenseModal = () => {
+        editingExpenseId = null;
         document.getElementById('expense-modal')?.classList.add('hidden');
     };
 
@@ -4549,7 +4576,9 @@ function bindGlobalFunctions() {
         const saveBtn = document.getElementById('exp-save-btn');
         if (saveBtn) saveBtn.disabled = true;
         try {
-            const id = `exp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            const isEdit = Boolean(editingExpenseId);
+            const id = isEdit ? editingExpenseId : `exp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            const existing = isEdit ? (allExpenses || []).find(e => e.id === id) : null;
             await db.ref(`hotels/${hotelId}/expenses/${id}`).set({
                 id,
                 monthKey,
@@ -4559,7 +4588,7 @@ function bindGlobalFunctions() {
                 mode,
                 amount,
                 notes,
-                timestamp: Date.now()
+                timestamp: existing?.timestamp || Date.now()
             });
             window.closeExpenseModal();
         } catch (err) {
