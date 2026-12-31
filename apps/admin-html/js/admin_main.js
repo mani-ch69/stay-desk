@@ -518,14 +518,19 @@ window.onload = () => {
             dateFormat: "Y-m-d",
             minDate: "today"
         });
+        const { firstDay, lastDay } = getCurrentMonthDateBounds();
         flatpickr("#res-from-date", {
             dateFormat: "Y-m-d",
+            defaultDate: firstDay,
             onChange: () => applyReservationFilters()
         });
         flatpickr("#res-to-date", {
             dateFormat: "Y-m-d",
+            defaultDate: lastDay,
             onChange: () => applyReservationFilters()
         });
+    } else {
+        setReservationMonthDefaults();
     }
 
     bindGlobalFunctions();
@@ -1559,6 +1564,29 @@ function renderDashboardFeed() {
 
     renderDashBookings(cardsEl, allBookings, allRooms, dashboardStayFilter, globalSearchQuery);
     renderUpcomingFirstBooking(document.getElementById('dash-upcoming-first-card'), allBookings, globalSearchQuery);
+}
+
+function getCurrentMonthDateBounds() {
+    const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const [year, month] = todayKey.split('-').map(Number);
+    const firstDay = `${year}-${String(month).padStart(2, '0')}-01`;
+    const lastDayNum = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const lastDay = `${year}-${String(month).padStart(2, '0')}-${String(lastDayNum).padStart(2, '0')}`;
+    return { firstDay, lastDay };
+}
+
+function setReservationMonthDefaults() {
+    const { firstDay, lastDay } = getCurrentMonthDateBounds();
+    const fromEl = document.getElementById('res-from-date');
+    const toEl = document.getElementById('res-to-date');
+    if (fromEl) {
+        if (fromEl._flatpickr) fromEl._flatpickr.setDate(firstDay, false);
+        else fromEl.value = firstDay;
+    }
+    if (toEl) {
+        if (toEl._flatpickr) toEl._flatpickr.setDate(lastDay, false);
+        else toEl.value = lastDay;
+    }
 }
 
 function formatDateKeyLocal(dateObj) {
@@ -4688,10 +4716,12 @@ function bindGlobalFunctions() {
         const search = document.getElementById('res-search-input')?.value || globalSearchQuery || '';
         const status = document.getElementById('res-status-select')?.value || 'ALL';
         const dateField = document.getElementById('res-date-type')?.value || 'checkInDate';
-        const fromStr = document.getElementById('res-from-date')?.value;
-        const toStr = document.getElementById('res-to-date')?.value;
-        const fromMs = fromStr ? Date.parse(fromStr) : 0;
-        const toMs = toStr ? (Date.parse(toStr) + 86399999) : 0;
+        const fromStr = document.getElementById('res-from-date')?.value?.trim() || '';
+        const toStr = document.getElementById('res-to-date')?.value?.trim() || '';
+        const parseIstStart = s => /^\d{4}-\d{2}-\d{2}$/.test(s) ? Date.parse(`${s}T00:00:00+05:30`) : (Date.parse(s) || 0);
+        const parseIstEnd = s => /^\d{4}-\d{2}-\d{2}$/.test(s) ? Date.parse(`${s}T23:59:59.999+05:30`) : ((Date.parse(s) || 0) + 86399999);
+        const fromMs = fromStr ? parseIstStart(fromStr) : 0;
+        const toMs = toStr ? parseIstEnd(toStr) : 0;
         const tbody = document.getElementById('reservations-table-body');
         renderReservationsTable(
             tbody,
@@ -4713,12 +4743,9 @@ function bindGlobalFunctions() {
     window.clearReservationFilters = () => {
         const search = document.getElementById('res-search-input');
         const status = document.getElementById('res-status-select');
-        const from = document.getElementById('res-from-date');
-        const to = document.getElementById('res-to-date');
         if (search) search.value = '';
         if (status) status.value = 'ALL';
-        if (from) from.value = '';
-        if (to) to.value = '';
+        setReservationMonthDefaults();
         globalSearchQuery = '';
         const globalInput = document.getElementById('global-search-input');
         if (globalInput) globalInput.value = '';
