@@ -36,8 +36,7 @@ fun NotificationsScreen(
     unreadCount: Int,
     onMarkAsRead: (String) -> Unit,
     onMarkAllAsRead: () -> Unit,
-    showHeaderTitle: Boolean = true,
-    isInboxMode: Boolean = false
+    showHeaderTitle: Boolean = true
 ) {
     val context = LocalContext.current
     val restoreRequests by RestoreRequestRepository.requests.collectAsState()
@@ -176,25 +175,21 @@ fun NotificationsScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            if (isInboxMode) Icons.Default.MailOutline else Icons.Default.NotificationsNone,
+                            Icons.Default.NotificationsNone,
                             contentDescription = null,
                             modifier = Modifier.size(56.dp),
                             tint = Color.LightGray
                         )
                         Text(
-                            text = if (isInboxMode) "No messages yet" else "No notifications yet",
+                            text = "No notifications yet",
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
-                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextSecondary
+                            color = Color.Gray
                         )
                         Text(
-                            text = if (isInboxMode) {
-                                "Guest messages, restore requests, calls, food orders, and booking alerts will appear here."
-                            } else {
-                                "Realtime notifications for restore requests, guest calls, food orders, and reservations will appear here."
-                            },
+                            text = "Realtime notifications for restore requests, guest calls, food orders, and reservations will appear here.",
                             fontSize = 12.sp,
-                            color = com.example.staydesk.ui.theme.StayDeskGlass.TextMuted,
+                            color = Color.Gray,
                             textAlign = TextAlign.Center
                         )
                     }

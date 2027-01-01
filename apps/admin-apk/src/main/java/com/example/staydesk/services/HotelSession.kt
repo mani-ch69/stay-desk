@@ -33,8 +33,6 @@ object HotelSession {
             PropertyConfigRepository.startListening(targetId)
             delay(30)
             LinkedPcRepository.startListening(targetId)
-            delay(30)
-            CrsConfigRepository.startListening(targetId)
         }
     }
 
@@ -48,6 +46,5 @@ object HotelSession {
         RestoreRequestRepository.clearData()
         PropertyConfigRepository.clearData()
         LinkedPcRepository.clearData()
-        CrsConfigRepository.clearData()
     }
 }
