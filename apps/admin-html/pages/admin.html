@@ -1118,29 +1118,8 @@
                     <label for="res-to-date">Until</label>
                     <input type="text" class="filter-input" id="res-to-date" placeholder="Check-out">
                 </div>
-                <button class="btn btn-outline" style="height:38px; padding:0 14px;" onclick="toggleMoreFilters()">More filters ⌄</button>
                 <button class="btn btn-outline" style="height:38px; padding:0 14px;" type="button" onclick="clearReservationFilters()">Reset</button>
                 <button class="btn btn-primary" style="height:38px; padding:0 20px;" onclick="applyReservationFilters()">Show</button>
-            </div>
-
-            <!-- EXPANDED FILTERS PANEL -->
-            <div id="filters-expanded-panel" class="filters-expanded-panel hidden">
-                <div class="filter-col">
-                    <h5>Date Field</h5>
-                    <select id="res-date-type" class="filter-input" onchange="applyReservationFilters()">
-                        <option value="checkInDate">Check-in Date</option>
-                        <option value="checkOutDate">Check-out Date</option>
-                        <option value="timestamp">Booked Date</option>
-                    </select>
-                </div>
-                <div class="filter-col">
-                    <h5>Quick Actions</h5>
-                    <button class="btn btn-outline btn-sm" type="button" onclick="clearReservationFilters()">Reset All Filters</button>
-                </div>
-                <div class="filter-col">
-                    <h5>Print / Export</h5>
-                    <button class="btn btn-outline btn-sm" type="button" onclick="window.print()">🖨️ Print List</button>
-                </div>
             </div>
 
             <!-- RESERVATIONS TABLE -->
