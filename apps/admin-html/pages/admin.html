@@ -1044,11 +1044,11 @@
                         <div class="form-row-flex booking-payment-row is-single">
                             <div class="form-group">
                                 <label for="mb-rent">Room Price (₹ / night)</label>
-                                <input type="number" id="mb-rent" class="form-input-text" value="1500" oninput="calculateBookingTotal()">
+                                <input type="number" id="mb-rent" class="form-input-text" value="" placeholder="Auto-filled from selected room" oninput="calculateBookingTotal()">
                             </div>
                         </div>
-                        <input type="hidden" id="mb-total" value="1500">
-                        <input type="hidden" id="mb-remaining" value="1500">
+                        <input type="hidden" id="mb-total" value="0">
+                        <input type="hidden" id="mb-remaining" value="0">
                         <div class="apk-pay-breakdown-card" style="margin-top:14px;">
                             <div class="apk-pay-bd-row">
                                 <div class="apk-pay-bd-left">
@@ -2616,7 +2616,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=payment-apk-exact-126"></script>
+    <script type="module" src="../js/admin_main.js?v=room-price-auto-127"></script>
 </body>
 
 </html>

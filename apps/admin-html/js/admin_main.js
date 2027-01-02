@@ -3995,6 +3995,14 @@ function populateRoomSelectModal(preserveManualRent = false) {
 
     if ([...select.options].some(option => option.value === selectedCategoryId)) {
         select.value = selectedCategoryId;
+    } else if (!editingBookingId) {
+        const firstAvail = [...select.options].find(opt => opt.value && !opt.disabled);
+        const fallbackOpt = [...select.options].find(opt => opt.value);
+        if (firstAvail) {
+            select.value = firstAvail.value;
+        } else if (fallbackOpt) {
+            select.value = fallbackOpt.value;
+        }
     }
 
     // Keep #mb-rent synced with the selected room's live Calendar rate unless manually overridden
@@ -4002,6 +4010,8 @@ function populateRoomSelectModal(preserveManualRent = false) {
     const activeOption = select.options[select.selectedIndex];
     if (rentInput && !preserveManualRent && activeOption?.dataset.rent) {
         rentInput.value = activeOption.dataset.rent;
+    } else if (rentInput && !preserveManualRent && (!activeOption || !activeOption.value)) {
+        rentInput.value = '';
     }
 
     select.onchange = () => {
