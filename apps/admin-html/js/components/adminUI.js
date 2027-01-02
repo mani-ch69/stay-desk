@@ -449,27 +449,41 @@ export function renderReservationsTable(container, bookings, searchFilter = '', 
     });
 
     if (filtered.length === 0) {
-        container.innerHTML = `<tr><td colspan="7" class="ledger-empty-state">No reservations matching criteria</td></tr>`;
+        container.innerHTML = `<tr><td colspan="9" class="ledger-empty-state">No reservations matching criteria</td></tr>`;
         return;
     }
 
     container.innerHTML = filtered.map(booking => {
         const { label: statusLabel, cssClass: statusClass } = getLedgerStatusInfo(booking);
         const total = Number(booking.totalAmount) || 0;
-        const serviceCharge = Number(booking.otherChargeAmount ?? booking.serviceCharge ?? booking.extraCharges ?? 0) || 0;
         const paid = Number(booking.advancePaid) || 0;
-        const due = Math.max(total - paid, 0);
-        const nights = booking.checkInDate && booking.checkOutDate
-            ? Math.max(1, Math.round((Number(booking.checkOutDate) - Number(booking.checkInDate)) / 86400000))
-            : null;
         const roomQty = Math.max(1, Number(booking.roomQuantity) || 1);
-        const rawRoomPrice = Number(booking.roomPrice ?? booking.pricePerNight ?? booking.basePrice ?? booking.rent);
-        const roomPrice = Number.isFinite(rawRoomPrice) && rawRoomPrice > 0
-            ? rawRoomPrice
-            : Math.round(Math.max(0, total - serviceCharge) / ((nights || 1) * roomQty));
+        const roomLabel = booking.roomNumber
+            ? `Room ${booking.roomNumber}${booking.roomType ? ` · ${booking.roomType}` : ''}`
+            : (booking.roomType || booking.roomCategoryId || '—');
+
+        // Commission calculated on taxable room amount (excl. GST), matching Finance & Admin APK
+        const nightlyRate = Number(booking.roomRent ?? booking.roomPrice ?? booking.pricePerNight ?? 0) || 0;
+        const gstRatePct = nightlyRate > 7500 ? 18 : 5;
+        const gstVal = Number(booking.gstAmount) > 0
+            ? Number(booking.gstAmount)
+            : (total * gstRatePct) / (100 + gstRatePct);
+        const taxableAmount = Math.max(0, total - gstVal);
+        const commStr = String(booking.commission || '').trim();
+        let commAmt = 0;
+        if (commStr && commStr !== '0' && commStr !== '0%') {
+            if (commStr.includes('%')) {
+                const pct = Number(commStr.replace('%', '').trim()) || 0;
+                commAmt = (taxableAmount * pct) / 100;
+            } else {
+                commAmt = Number(commStr.replace(/[^0-9.-]/g, '')) || 0;
+            }
+        }
+        const commSub = (commAmt > 0 && commStr.includes('%'))
+            ? `<small class="ledger-muted">${escapeRoomField(commStr)}</small>`
+            : '';
 
         const bkNumber = String(booking.bookingNumber || booking.id || '').trim();
-        const invNumber = String(booking.invoiceNumber || (bkNumber ? `INV-${bkNumber.slice(-6).toUpperCase()}` : '')).trim();
         const copyBtn = bkNumber
             ? `<button type="button" class="bk-copy-btn" title="Copy booking number" aria-label="Copy booking number" onclick='window.copyBookingRef(${escapeRoomField(JSON.stringify(bkNumber))}, this)'>${COPY_ICON_SVG}</button>`
             : '';
@@ -479,17 +493,29 @@ export function renderReservationsTable(container, bookings, searchFilter = '', 
                 <td>
                     <div class="ledger-guest-name">${escapeRoomField(booking.guestName || 'Guest')}</div>
                     <small class="ledger-muted">${escapeRoomField(booking.guestPhone || booking.guestEmail || 'No contact added')}</small>
-                    <small class="ledger-booking-ref ledger-booking-ref-row"><span>BK# ${escapeRoomField(bkNumber || '—')}</span>${copyBtn}<span>· INV# ${escapeRoomField(invNumber || '—')}</span></small>
                 </td>
                 <td>
-                    <div class="ledger-stay-dates">${formatDate(booking.checkInDate)} – ${formatDate(booking.checkOutDate)}</div>
-                    <small class="ledger-muted">${nights ? `${nights} night${nights === 1 ? '' : 's'}` : 'Dates not set'}${booking.checkInTimeLabel || booking.checkOutTimeLabel ? ` · ${escapeRoomField(booking.checkInTimeLabel || '12:00 PM')} → ${escapeRoomField(booking.checkOutTimeLabel || '12:00 PM')}` : ''}</small>
+                    <div class="ledger-stay-dates">${formatDate(booking.checkInDate)}</div>
+                    ${booking.checkInTimeLabel ? `<small class="ledger-muted">${escapeRoomField(booking.checkInTimeLabel)}</small>` : ''}
                 </td>
-                <td>${formatCurrency(roomPrice)}</td>
-                <td>${formatCurrency(total)}</td>
-                <td>${formatCurrency(paid)}</td>
-                <td class="${due > 0 ? 'ledger-due' : 'ledger-paid'}">${formatCurrency(due)}</td>
+                <td>
+                    <div class="ledger-stay-dates">${formatDate(booking.checkOutDate)}</div>
+                    ${booking.checkOutTimeLabel ? `<small class="ledger-muted">${escapeRoomField(booking.checkOutTimeLabel)}</small>` : ''}
+                </td>
+                <td>
+                    <div>${escapeRoomField(roomLabel)}</div>
+                    <small class="ledger-muted">${roomQty} room${roomQty === 1 ? '' : 's'}</small>
+                </td>
+                <td>${formatDate(booking.timestamp)}</td>
                 <td><span class="ledger-status ledger-status-${statusClass}">${escapeRoomField(statusLabel)}</span></td>
+                <td>
+                    <div>${formatCurrency(Math.round(commAmt))}</div>
+                    ${commSub}
+                </td>
+                <td class="ledger-paid">${formatCurrency(paid)}</td>
+                <td>
+                    <div class="ledger-booking-ref-row"><span>${escapeRoomField(bkNumber || '—')}</span>${copyBtn}</div>
+                </td>
             </tr>
         `;
     }).join('');

@@ -22,7 +22,7 @@ import {
     renderRoomDetails,
     getNoShowEligibility,
     getDashboardStayBuckets
-} from './components/adminUI.js?v=home-no-agent-131';
+} from './components/adminUI.js?v=bookings-cols-132';
 import {
     DEFAULT_TAX_SETTINGS,
     calculateBookingAmounts,
