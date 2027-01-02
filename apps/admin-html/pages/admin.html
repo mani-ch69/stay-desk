@@ -1025,22 +1025,13 @@
                         <div class="form-row-flex" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; align-items:end;">
                             <div class="form-group">
                                 <label for="mb-booking-source">Booking Source</label>
-                                <select id="mb-booking-source" class="form-select">
-                                    <option value="Direct / Walk-in" selected>Direct / Walk-in</option>
-                                    <option value="Website">Website</option>
-                                    <option value="Agoda">Agoda</option>
-                                    <option value="Booking.com">Booking.com</option>
-                                    <option value="MakeMyTrip">MakeMyTrip</option>
-                                    <option value="Goibibo">Goibibo</option>
-                                    <option value="Expedia">Expedia</option>
-                                    <option value="Travel Agent">Travel Agent</option>
-                                    <option value="Phone Booking">Phone Booking</option>
-                                    <option value="Other">Other</option>
+                                <select id="mb-booking-source" class="form-select" onchange="onBookingSourceChange()">
+                                    <option value="">Loading agents...</option>
                                 </select>
                             </div>
                             <div class="form-group">
-                                <label for="mb-commission">Commission (% or ₹)</label>
-                                <input type="text" id="mb-commission" class="form-input-text" placeholder="e.g. 10% or ₹200" value="0%">
+                                <label for="mb-commission">Commission (% or ₹) <small style="font-weight:500; color:#64748b;">(Auto)</small></label>
+                                <input type="text" id="mb-commission" class="form-input-text" value="0%" readonly aria-readonly="true" style="background:#f1f5f9; color:#334155; cursor:not-allowed; font-weight:600;" title="Auto-set from selected agent in Channel Manager → Agents">
                             </div>
                         </div>
                     </section>
@@ -2617,7 +2608,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=restore-fix-121"></script>
+    <script type="module" src="../js/admin_main.js?v=agent-auto-comm-122"></script>
 </body>
 
 </html>

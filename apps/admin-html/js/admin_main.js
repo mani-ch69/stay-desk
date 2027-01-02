@@ -2625,6 +2625,8 @@ function startRealtimeSync() {
         renderPropertyPoliciesForm();
         renderCancellationPolicies();
         renderFacilitiesServices();
+        renderAgentsTab();
+        populateBookingSourceSelect(null, editingBookingId ? (allBookings || []).find(b => b.id === editingBookingId) || null : null);
         populateRoomSelectModal(mbRentManuallyEdited);
         calculateBookingTotal();
     });
@@ -2973,6 +2975,87 @@ function configToArray(raw, fallback) {
 
 function getActiveAgentsList() {
     return configToArray(propertyConfigData?.agents, DEFAULT_AGENTS);
+}
+
+function getSelectableBookingAgents() {
+    return getActiveAgentsList().filter(a => a && a.isActive !== false && String(a.name || '').trim());
+}
+
+function resolveAgentCommission(sourceName, existingBooking = null) {
+    const target = String(sourceName || '').trim().toLowerCase();
+    const matched = target
+        ? getSelectableBookingAgents().find(a => String(a.name || '').trim().toLowerCase() === target)
+        : null;
+    if (matched) {
+        const comm = String(matched.commission ?? '').trim();
+        return comm || '0%';
+    }
+    if (existingBooking && target && String(existingBooking.bookingSource || '').trim().toLowerCase() === target) {
+        return String(existingBooking.commission || '0%').trim() || '0%';
+    }
+    return '0%';
+}
+
+function syncBookingCommissionFromAgent(existingBooking = null) {
+    const srcEl = document.getElementById('mb-booking-source');
+    const commEl = document.getElementById('mb-commission');
+    if (!commEl) return;
+    commEl.value = resolveAgentCommission(srcEl?.value || '', existingBooking);
+    commEl.readOnly = true;
+}
+
+function populateBookingSourceSelect(preferredValue = null, existingBooking = null) {
+    const srcEl = document.getElementById('mb-booking-source');
+    if (!srcEl) return;
+
+    const agents = getSelectableBookingAgents();
+    const names = [];
+    const seen = new Set();
+    agents.forEach(a => {
+        const n = String(a.name || '').trim();
+        const key = n.toLowerCase();
+        if (n && !seen.has(key)) {
+            seen.add(key);
+            names.push(n);
+        }
+    });
+
+    const editSource = existingBooking
+        ? String(existingBooking.bookingSource || existingBooking.bookingAgent || '').trim()
+        : '';
+    if (editSource && !seen.has(editSource.toLowerCase())) {
+        names.unshift(editSource);
+        seen.add(editSource.toLowerCase());
+    }
+
+    const desiredRaw = String(preferredValue ?? srcEl.value ?? '').trim();
+    const matchedDesired = desiredRaw
+        ? names.find(n => n.toLowerCase() === desiredRaw.toLowerCase())
+        : null;
+    const defaultFromSettings = String(getPortalSettings().defaultBookingSource || '').trim();
+    const matchedSetting = defaultFromSettings
+        ? names.find(n => n.toLowerCase() === defaultFromSettings.toLowerCase())
+        : null;
+    const selectedValue = matchedDesired || matchedSetting || names[0] || '';
+
+    srcEl.textContent = '';
+    if (names.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No agents added';
+        srcEl.appendChild(opt);
+    } else {
+        names.forEach(name => {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            if (name === selectedValue) opt.selected = true;
+            srcEl.appendChild(opt);
+        });
+        srcEl.value = selectedValue;
+    }
+
+    syncBookingCommissionFromAgent(existingBooking);
 }
 
 function renderAgentsTab() {
@@ -3611,7 +3694,7 @@ function renderSettingsSection() {
         setVal('mb-check-in-time', settings.defaultCheckInTime);
         setVal('mb-check-out-time', settings.defaultCheckOutTime);
         setVal('mb-country-code', settings.defaultCountryCode);
-        setVal('mb-booking-source', settings.defaultBookingSource);
+        populateBookingSourceSelect(settings.defaultBookingSource, null);
     }
 }
 
@@ -3751,11 +3834,10 @@ function resetManualBookingForm() {
     setVal('mb-country-code', settings.defaultCountryCode);
     setVal('mb-guest-contact', '');
     setVal('mb-id-number', '');
-    setVal('mb-booking-source', settings.defaultBookingSource);
+    populateBookingSourceSelect(settings.defaultBookingSource, null);
     setVal('mb-discount', '0');
     setVal('mb-advance', '0');
     setVal('mb-remaining', '0');
-    setVal('mb-commission', '0%');
     setVal('mb-check-in-time', settings.defaultCheckInTime);
     setVal('mb-check-out-time', settings.defaultCheckOutTime);
     const fullPay = document.getElementById('mb-full-pay');
@@ -4377,7 +4459,7 @@ function bindGlobalFunctions() {
                 if (ciTimeEl) ciTimeEl.value = payload.defaultCheckInTime;
                 if (coTimeEl) coTimeEl.value = payload.defaultCheckOutTime;
                 if (codeEl) codeEl.value = payload.defaultCountryCode;
-                if (srcEl) srcEl.value = payload.defaultBookingSource;
+                populateBookingSourceSelect(payload.defaultBookingSource, null);
             }
             if (statusEl) statusEl.textContent = 'Settings saved and applied to New Booking defaults.';
         } catch (err) {
@@ -6051,6 +6133,7 @@ function bindGlobalFunctions() {
             }
         }
         mbRentManuallyEdited = false;
+        populateBookingSourceSelect(wasEditing ? getPortalSettings().defaultBookingSource : null, null);
         populateRoomSelectModal(false);
         calculateBookingTotal();
         window.switchTab('new-booking');
@@ -6107,8 +6190,7 @@ function bindGlobalFunctions() {
         setVal('mb-guest-contact', phoneNum);
         setVal('mb-id-type', booking.idType || 'Aadhaar Card');
         setVal('mb-id-number', booking.idNumber || '');
-        setVal('mb-booking-source', booking.bookingSource || 'Direct / Walk-in');
-        setVal('mb-commission', booking.commission || '0%');
+        populateBookingSourceSelect(booking.bookingSource || booking.bookingAgent || '', booking);
 
         const adults = Math.max(1, Number(booking.numberOfAdults) || Number(booking.numberOfGuests) || 1);
         const children = Math.max(0, Number(booking.numberOfChildren) || 0);
@@ -6206,7 +6288,7 @@ function bindGlobalFunctions() {
         const idType = document.getElementById('mb-id-type')?.value || 'Aadhaar Card';
         const idNumber = document.getElementById('mb-id-number')?.value.trim() || '';
         const bookingSource = document.getElementById('mb-booking-source')?.value || 'Direct / Walk-in';
-        const commission = document.getElementById('mb-commission')?.value.trim() || '0%';
+        const commission = resolveAgentCommission(bookingSource, editingBookingId ? (allBookings || []).find(b => b.id === editingBookingId) || null : null);
 
         if (!guestName) {
             alert("Please enter guest name.");
@@ -7203,6 +7285,11 @@ function bindGlobalFunctions() {
         renderRatePlansEditor();
     };
 
+    window.onBookingSourceChange = () => {
+        const existing = editingBookingId ? (allBookings || []).find(b => b.id === editingBookingId) || null : null;
+        syncBookingCommissionFromAgent(existing);
+    };
+
     window.renderAgentsTab = renderAgentsTab;
 
     window.openAddAgentModal = () => {
@@ -7240,6 +7327,7 @@ function bindGlobalFunctions() {
         if (commInput) commInput.value = '';
         closeAddAgentModal();
         renderAgentsTab();
+        populateBookingSourceSelect(null, editingBookingId ? (allBookings || []).find(b => b.id === editingBookingId) || null : null);
     };
 
     window.removeAgentPartner = async (idx) => {
@@ -7248,6 +7336,7 @@ function bindGlobalFunctions() {
         const updated = agents.filter((_, i) => i !== idx);
         await savePropertyConfigNode('agents', updated, 'ag-save-status', 'Agent removed.');
         renderAgentsTab();
+        populateBookingSourceSelect(null, editingBookingId ? (allBookings || []).find(b => b.id === editingBookingId) || null : null);
     };
 
     window.addValueAddItem = async () => {
