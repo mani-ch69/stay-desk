@@ -4065,12 +4065,9 @@ function populateRoomSelectModal(preserveManualRent = false) {
 
     select.onchange = () => {
         mbRentManuallyEdited = false;
-        const selected = select.options[select.selectedIndex];
-        if (selected?.dataset.rent && rentInput) {
-            rentInput.value = selected.dataset.rent;
-        }
-        if (ppgLabelEl) ppgLabelEl.textContent = selected?.dataset.ppgLabel || '';
         updateManualRoomQuantityOptions();
+        syncManualPeopleOptions();
+        populateRoomSelectModal(false);
         calculateBookingTotal();
     };
 
@@ -4091,6 +4088,43 @@ function populateRoomSelectModal(preserveManualRent = false) {
     }
 
     updateManualRoomQuantityOptions();
+    syncManualPeopleOptions();
+}
+
+function syncManualPeopleOptions(preferredAdults = null, preferredChildren = null) {
+    const adultsEl = document.getElementById('mb-adults');
+    const childrenEl = document.getElementById('mb-children');
+    if (!adultsEl && !childrenEl) return;
+
+    const roomCatId = document.getElementById('mb-room-type')?.value || '';
+    const selectedRoom = allRooms.find(r => getRoomCategoryId(r) === roomCatId) || allRooms[0] || null;
+    if (!selectedRoom) return;
+
+    const qty = Math.max(1, Number(document.getElementById('mb-room-quantity')?.value) || 1);
+    const perRoomAdults = Math.max(1, Number(selectedRoom.maxAdults ?? selectedRoom.maxGuests ?? 2) || 2);
+    const perRoomChildren = Math.max(0, Number(selectedRoom.maxChildren ?? 0) || 0);
+    const maxAdults = perRoomAdults * qty;
+    const maxChildren = perRoomChildren * qty;
+
+    if (adultsEl) {
+        const rawCurrent = preferredAdults !== null ? Number(preferredAdults) : Number(adultsEl.value);
+        const clampedAdults = Math.min(maxAdults, Math.max(1, Number.isFinite(rawCurrent) && rawCurrent >= 1 ? Math.floor(rawCurrent) : Math.min(2, maxAdults)));
+        adultsEl.replaceChildren();
+        for (let a = 1; a <= maxAdults; a += 1) {
+            adultsEl.add(new Option(`${a} ${a === 1 ? 'Adult' : 'Adults'}`, String(a)));
+        }
+        adultsEl.value = String(clampedAdults);
+    }
+
+    if (childrenEl) {
+        const rawCurrent = preferredChildren !== null ? Number(preferredChildren) : Number(childrenEl.value);
+        const clampedChildren = Math.min(maxChildren, Math.max(0, Number.isFinite(rawCurrent) && rawCurrent >= 0 ? Math.floor(rawCurrent) : 0));
+        childrenEl.replaceChildren();
+        for (let c = 0; c <= maxChildren; c += 1) {
+            childrenEl.add(new Option(`${c} ${c === 1 ? 'Child' : 'Children'}`, String(c)));
+        }
+        childrenEl.value = String(clampedChildren);
+    }
 }
 
 function refreshManualRoomAvailability() {
@@ -6336,6 +6370,7 @@ function bindGlobalFunctions() {
             }
             qtySelect.value = String(desiredQty);
         }
+        syncManualPeopleOptions(adults, children);
 
         if (Number.isFinite(savedRent) && savedRent >= 0) {
             setVal('mb-rent', String(savedRent));
