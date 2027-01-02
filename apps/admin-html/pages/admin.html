@@ -1012,7 +1012,7 @@
                             </div>
                             <div class="form-group">
                                 <label for="mb-room-quantity">No. of Rooms</label>
-                                <select id="mb-room-quantity" class="form-select" onchange="calculateBookingTotal()">
+                                <select id="mb-room-quantity" class="form-select" onchange="onManualRoomQtyChange()">
                                     <option value="">Select</option>
                                 </select>
                             </div>
@@ -1043,8 +1043,8 @@
                         <h3><span class="booking-section-number">05</span><span>Payment Details<small>Room price, GST (included) &amp; agent commission</small></span></h3>
                         <div class="form-row-flex booking-payment-row is-single">
                             <div class="form-group">
-                                <label for="mb-rent">Room Price (₹ / night)</label>
-                                <input type="number" id="mb-rent" class="form-input-text" value="" placeholder="Auto-filled from selected room" oninput="calculateBookingTotal()">
+                                <label for="mb-rent">Room Price (₹ / night) <small id="mb-ppg-label" style="font-weight:500; color:#1d4ed8;"></small></label>
+                                <input type="number" id="mb-rent" class="form-input-text" value="" placeholder="Auto-filled from Price per Guest" oninput="calculateBookingTotal()">
                             </div>
                         </div>
                         <input type="hidden" id="mb-total" value="0">
@@ -2616,7 +2616,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=room-price-auto-127"></script>
+    <script type="module" src="../js/admin_main.js?v=ppg-booking-sync-128"></script>
 </body>
 
 </html>

@@ -3854,8 +3854,13 @@ function getRoomCategoryId(room) {
 }
 
 function getEffectiveRoomCalendarRate(room, stayRange = null, adults = 1) {
-    const roomKey = getRoomCategoryId(room);
-    const rawFallback = room.basePrice ?? room.price;
+    const roomKey = String(room?.roomCategoryId || room?.id || room?.roomNumber || '');
+    const roomKeys = [
+        room?.roomCategoryId,
+        room?.id,
+        room?.roomNumber
+    ].map(v => String(v || '').trim()).filter(Boolean);
+    const rawFallback = room?.basePrice ?? room?.price;
     const fallbackNum = Number(rawFallback);
     const hasFallback = rawFallback !== undefined && rawFallback !== null && rawFallback !== '' &&
         Number.isFinite(fallbackNum) && fallbackNum >= 0;
@@ -3879,25 +3884,46 @@ function getEffectiveRoomCalendarRate(room, stayRange = null, adults = 1) {
         dates.push(formatDateKeyLocal(new Date()));
     }
 
-    // Read Pricing per Guest rule for Standard rate of this room
+    // Match Pricing per Guest rule for Standard rate of this room (exact parity with ratesAvailability.js)
     const gpConfig = propertyConfigData?.guestPricing || {};
-    const gpRule = gpConfig?.byRoomRate?.[roomKey]?.['standard'];
+    let gpRule = null;
+    for (const k of roomKeys) {
+        const found = gpConfig?.byRoomRate?.[k]?.['standard'];
+        if (found && typeof found === 'object') {
+            gpRule = found;
+            break;
+        }
+    }
     const gpUpdatedAt = Number(gpRule?.updatedAt || gpConfig?.updatedAt || 0);
-    const gpMode = gpRule?.mode === 'recommended' || String(room?.pricingMode || '').toLowerCase() === 'recommended'
-        ? 'recommended'
-        : 'custom';
+    const hasStoredRule = Boolean(gpRule && typeof gpRule === 'object');
+    const gpMode = hasStoredRule
+        ? (gpRule.mode === 'recommended' ? 'recommended' : 'custom')
+        : (String(room?.pricingMode || '').toLowerCase() === 'recommended' ? 'recommended' : 'custom');
+    const maxOcc = Math.max(1, Number(room?.maxGuests || room?.maxOccupancy || room?.capacity) || 4);
+    const baseOcc = gpMode === 'recommended'
+        ? 1
+        : Math.max(1, Math.min(maxOcc, Number(gpRule?.baseOccupancy || room?.baseOccupancy) || 1));
     const ppgBasePrice = Number(gpRule?.basePrice);
+    const guestCount = Math.max(1, Number(adults) || 1);
+
     const applyGuestPricing = (base) => {
         if (!Number.isFinite(base)) return base;
-        const guestCount = Math.max(1, Number(adults) || 1);
         if (gpMode === 'recommended') {
             if (guestCount <= 1) return base;
             return base * (1 + (guestCount * 10) / 100);
         }
-        if (!gpRule) return base;
-        const baseOcc = Math.max(1, Number(gpRule.baseOccupancy) || Number(room?.baseOccupancy) || 1);
         if (guestCount === baseOcc) return base;
-        const tier = gpRule.tiers?.[guestCount];
+        let tier = null;
+        if (hasStoredRule && gpRule.tiers?.[guestCount]) {
+            tier = gpRule.tiers[guestCount];
+        } else {
+            // Legacy fallback from flat twoGuestsPct/threeGuestsPct/fourGuestsPct
+            let fallbackPct = Math.max(1, Math.abs(guestCount - baseOcc)) * 10;
+            if (guestCount === 2 && gpConfig.twoGuestsPct !== undefined) fallbackPct = Number(gpConfig.twoGuestsPct) || 10;
+            else if (guestCount === 3 && gpConfig.threeGuestsPct !== undefined) fallbackPct = Number(gpConfig.threeGuestsPct) || 20;
+            else if (guestCount === 4 && gpConfig.fourGuestsPct !== undefined) fallbackPct = Number(gpConfig.fourGuestsPct) || 30;
+            tier = { value: fallbackPct, unit: '%', enabled: true };
+        }
         if (!tier || tier.enabled === false) return base;
         const val = Number(tier.value) || 0;
         if (guestCount > baseOcc) {
@@ -3913,23 +3939,34 @@ function getEffectiveRoomCalendarRate(room, stayRange = null, adults = 1) {
 
     dates.forEach(dateKey => {
         const cfg = calendarDatesConfig?.[dateKey] || {};
-        if (cfg.isOpen === false || cfg.closedRooms?.[roomKey] === true) {
+        if (cfg.isOpen === false || roomKeys.some(k => cfg.closedRooms?.[k] === true)) {
             isClosedAnyNight = true;
         }
-        const limitRaw = cfg.roomsToSellByRoom?.[roomKey] ?? cfg.roomsToSell;
+        let limitRaw = cfg.roomsToSell;
+        for (const k of roomKeys) {
+            if (cfg.roomsToSellByRoom?.[k] !== undefined) {
+                limitRaw = cfg.roomsToSellByRoom[k];
+                break;
+            }
+        }
         if (limitRaw !== undefined && limitRaw !== null && limitRaw !== '' && Number.isFinite(Number(limitRaw))) {
             const lim = Math.max(0, Number(limitRaw));
             minConfiguredLimit = minConfiguredLimit === null ? lim : Math.min(minConfiguredLimit, lim);
         }
 
-        const calPriceCandidates = [
-            cfg.ratePlanPricesByRoom?.[roomKey]?.['standard'],
+        const calPriceCandidates = [];
+        roomKeys.forEach(k => calPriceCandidates.push(cfg.ratePlanPricesByRoom?.[k]?.['standard']));
+        calPriceCandidates.push(
             cfg.ratePlanPrices?.['Standard Rate'],
             cfg.ratePlanPrices?.['Standard rate'],
             cfg.basePrice
-        ];
+        );
         const foundCalPrice = calPriceCandidates.find(v => v !== undefined && v !== null && v !== '' && Number(v) > 0);
-        const calUpdatedAt = Number(cfg.ratePlanPriceUpdatedAt?.[roomKey]?.['standard'] || cfg.priceUpdatedAt || 0);
+        let calUpdatedAt = Number(cfg.priceUpdatedAt || 0);
+        for (const k of roomKeys) {
+            const ts = Number(cfg.ratePlanPriceUpdatedAt?.[k]?.['standard'] || 0);
+            if (ts > calUpdatedAt) calUpdatedAt = ts;
+        }
         const hasPpgBase = Number.isFinite(ppgBasePrice) && ppgBasePrice > 0;
         const calIsNewer = calUpdatedAt > 0 && calUpdatedAt >= gpUpdatedAt;
         const nightlyBase = (hasPpgBase && !calIsNewer)
@@ -3945,14 +3982,16 @@ function getEffectiveRoomCalendarRate(room, stayRange = null, adults = 1) {
 
     const avgPrice = validNights > 0
         ? Math.round((sumPrice / validNights) * 100) / 100
-        : (hasFallback ? fallbackNum : null);
+        : (hasFallback ? Math.round(applyGuestPricing(fallbackNum) * 100) / 100 : null);
 
     return {
         price: avgPrice,
         hasPrice: avgPrice !== null && Number.isFinite(avgPrice) && avgPrice >= 0,
         isClosedAnyNight,
         minConfiguredLimit,
-        nightsChecked: dates.length
+        nightsChecked: dates.length,
+        ppgMode: gpMode,
+        guestsApplied: guestCount
     };
 }
 
@@ -3962,7 +4001,9 @@ function populateRoomSelectModal(preserveManualRent = false) {
 
     const selectedCategoryId = select.value;
     const stay = getManualStayRange();
-    const adults = Number(document.getElementById('mb-adults')?.value) || 1;
+    const totalAdults = Math.max(1, Number(document.getElementById('mb-adults')?.value) || 1);
+    const selectedQty = Math.max(1, Number(document.getElementById('mb-room-quantity')?.value) || 1);
+    const adultsPerRoom = Math.max(1, Math.ceil(totalAdults / selectedQty));
     select.replaceChildren(new Option('Select room category', ''));
 
     const editingRecord = editingBookingId ? allBookings.find(b => b.id === editingBookingId) : null;
@@ -3974,7 +4015,7 @@ function populateRoomSelectModal(preserveManualRent = false) {
     allRooms.forEach(r => {
         const categoryId = getRoomCategoryId(r);
         const name = r.roomType || 'Standard Room';
-        const effective = getEffectiveRoomCalendarRate(r, stay, adults);
+        const effective = getEffectiveRoomCalendarRate(r, stay, adultsPerRoom);
         const totalUnits = Math.max(0, Number(r.totalUnits) || 1);
         const baseAvail = stay
             ? getRoomAvailableUnits(r, bookingsForAvailability, stay.checkInTime, stay.checkOutTime)
@@ -3989,6 +4030,9 @@ function populateRoomSelectModal(preserveManualRent = false) {
         const option = new Option(`${name} · ${availLabel}${priceLabel}`, categoryId);
         option.dataset.rent = effective.hasPrice ? String(effective.price) : '';
         option.dataset.available = String(maxSelectable);
+        option.dataset.ppgLabel = effective.hasPrice
+            ? `· Price per Guest (${effective.guestsApplied} ${effective.guestsApplied === 1 ? 'guest' : 'guests'}/room · ${effective.ppgMode === 'recommended' ? 'Recommended' : 'Custom'})`
+            : '';
         option.disabled = maxSelectable < 1;
         select.add(option);
     });
@@ -4005,13 +4049,17 @@ function populateRoomSelectModal(preserveManualRent = false) {
         }
     }
 
-    // Keep #mb-rent synced with the selected room's live Calendar rate unless manually overridden
+    // Keep #mb-rent synced with the selected room's live Price per Guest rate unless manually overridden
     const rentInput = document.getElementById('mb-rent');
+    const ppgLabelEl = document.getElementById('mb-ppg-label');
     const activeOption = select.options[select.selectedIndex];
     if (rentInput && !preserveManualRent && activeOption?.dataset.rent) {
         rentInput.value = activeOption.dataset.rent;
     } else if (rentInput && !preserveManualRent && (!activeOption || !activeOption.value)) {
         rentInput.value = '';
+    }
+    if (ppgLabelEl) {
+        ppgLabelEl.textContent = (!preserveManualRent && activeOption?.dataset.ppgLabel) ? activeOption.dataset.ppgLabel : '';
     }
 
     select.onchange = () => {
@@ -4020,6 +4068,7 @@ function populateRoomSelectModal(preserveManualRent = false) {
         if (selected?.dataset.rent && rentInput) {
             rentInput.value = selected.dataset.rent;
         }
+        if (ppgLabelEl) ppgLabelEl.textContent = selected?.dataset.ppgLabel || '';
         updateManualRoomQuantityOptions();
         calculateBookingTotal();
     };
@@ -6313,6 +6362,12 @@ function bindGlobalFunctions() {
 
     window.calculateBookingTotal = calculateBookingTotal;
     window.refreshManualRoomAvailability = refreshManualRoomAvailability;
+    window.onManualRoomQtyChange = () => {
+        if (!mbRentManuallyEdited) {
+            populateRoomSelectModal(false);
+        }
+        calculateBookingTotal();
+    };
 
     window.toggleFullPay = () => {
         calculateBookingTotal();
