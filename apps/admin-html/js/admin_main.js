@@ -30,7 +30,7 @@ import {
 } from './utils/taxUtils.js?v=rates-suite-35';
 import { ROOM_AMENITIES, normalizeRoomAmenities } from './utils/roomAmenities.js?v=room-amenities';
 import { bookingsFromValue, getRoomAvailableUnits, getBlockingBookingsForRoom, isBookingInactive, getEffectiveBookingStatus, hasActiveCancelFlag } from './utils/availabilityUtils.js?v=restore-fix-121';
-import { createRatesAvailabilityController } from './components/ratesAvailability.js?v=cal-ppg-ts-64';
+import { createRatesAvailabilityController } from './components/ratesAvailability.js?v=ppg-save-fix-129';
 
 let allRooms = [];
 let allBookings = [];
@@ -2463,6 +2463,7 @@ function startRealtimeSync() {
                 if (!key) return;
                 nextRooms.push({
                     ...raw,
+                    firebaseKey: key,
                     roomCategoryId: raw.roomCategoryId || raw.roomNumber || key,
                     roomNumber: raw.roomNumber || raw.roomCategoryId || key,
                     roomType: raw.roomType || `Room ${raw.roomNumber || key}`,
@@ -7660,6 +7661,23 @@ ratesAvailabilityController = createRatesAvailabilityController({
     getDb: () => db,
     getDefaultRoomBasePrice: () => getDefaultRoomBasePrice(),
     renderMonthlyCalendar: () => renderMonthlyCalendar(),
+    onPpgSaved: (nextGuestPricing, roomKey, planId, basePrice, baseOcc, isRec) => {
+        propertyConfigData = { ...(propertyConfigData || {}), guestPricing: nextGuestPricing };
+        if (planId === 'standard') {
+            const target = (allRooms || []).find(r =>
+                String(r?.roomCategoryId || r?.id || r?.roomNumber || '') === roomKey
+            );
+            if (target) {
+                target.basePrice = basePrice;
+                target.price = basePrice;
+                target.baseOccupancy = baseOcc;
+                target.pricingMode = isRec ? 'Recommended' : 'Custom';
+            }
+        }
+        renderMonthlyCalendar();
+        populateRoomSelectModal(mbRentManuallyEdited);
+        calculateBookingTotal();
+    },
     jumpToMonthlyDate: (dateObj, dateKey) => {
         calBaseMonth = new Date(dateObj.getFullYear(), dateObj.getMonth(), 1);
         calSelectedStart = dateKey;

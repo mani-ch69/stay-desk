@@ -1693,7 +1693,8 @@ export function createRatesAvailabilityController(ctx) {
                                         <input type="number" min="0" step="1" class="ra-ppg-price-input"
                                             value="${escapeHtml(Math.round(planSampleBase))}"
                                             placeholder="e.g. 2000"
-                                            oninput="raUpdatePpgBasePrice('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}', this.value)">
+                                            oninput="raUpdatePpgBasePrice('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}', this.value)"
+                                            onchange="raUpdatePpgBasePrice('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}', this.value)">
                                     </div>
                                 </div>
                             </div>
@@ -1731,13 +1732,14 @@ export function createRatesAvailabilityController(ctx) {
                             ${occRows.join('')}
                         </div>
 
-                        <div class="ra-ppg-card-footer">
+                        <div class="ra-ppg-card-footer" style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
                             <button type="button" class="ra-ppg-save-btn ${rule.dirty ? 'is-active' : ''}"
                                 data-ppg-save-btn="${escapeHtml(cardKey)}"
                                 ${rule.dirty ? '' : 'disabled'}
                                 onclick="raSavePpgRule('${escapeHtml(activeRoomKey)}', '${escapeHtml(plan.id)}')">
                                 Save changes
                             </button>
+                            <span class="ra-ppg-inline-status" data-ppg-status="${escapeHtml(cardKey)}" style="font-size:0.8rem; color:#475569;"></span>
                         </div>
                     </div>` : ''}
                 </div>`;
@@ -1756,65 +1758,137 @@ export function createRatesAvailabilityController(ctx) {
         return state.ppgDrafts[key];
     };
 
+    const sanitizePpgTiers = (rawTiers, maxOcc, baseOcc, isRec) => {
+        const clean = {};
+        for (let g = 1; g <= maxOcc; g++) {
+            if (g === baseOcc) continue;
+            const src = rawTiers?.[g] ?? rawTiers?.[String(g)];
+            if (isRec) {
+                clean[String(g)] = {
+                    value: g > baseOcc ? g * 10 : 0,
+                    unit: '%',
+                    enabled: true
+                };
+            } else {
+                const defaultVal = Math.max(1, Math.abs(g - baseOcc)) * 10;
+                const numVal = Number(src?.value);
+                clean[String(g)] = {
+                    value: Number.isFinite(numVal) && numVal >= 0 ? numVal : defaultVal,
+                    unit: src?.unit === '₹' ? '₹' : '%',
+                    enabled: src ? src.enabled !== false : true
+                };
+            }
+        }
+        return clean;
+    };
+
+    const setInlinePpgStatus = (cardKey, message, isError = false) => {
+        document.querySelectorAll('[data-ppg-status]').forEach(el => {
+            if (el.dataset.ppgStatus === cardKey) {
+                el.textContent = message;
+                el.style.color = isError ? '#dc2626' : '#15803d';
+                el.style.fontWeight = message ? '600' : '400';
+            }
+        });
+        const statusEl = document.getElementById('ppg-save-status');
+        if (statusEl) {
+            statusEl.textContent = message;
+            statusEl.style.color = isError ? '#dc2626' : '#15803d';
+        }
+    };
+
     const savePpgRule = async (roomKey, planId) => {
-        const key = `${roomKey}::${planId}`;
-        const draft = state.ppgDrafts[key];
-        if (!draft) return;
+        const cardKey = `${roomKey}::${planId}`;
+        const draft = ensurePpgDraft(roomKey, planId);
+        if (!draft) {
+            setInlinePpgStatus(cardKey, 'Could not read pricing draft.', true);
+            return;
+        }
 
         const hotelId = ctx.getHotelId?.();
         const db = ctx.getDb?.();
-        if (!hotelId || !db) return;
-
-        const existingGp = getPropertyConfig()?.guestPricing || {};
-        const byRoomRate = { ...(existingGp.byRoomRate || {}) };
-        const cleanBasePrice = Math.max(0, Math.round(Number(draft.basePrice) || 0));
-        const nowTs = Date.now();
-        byRoomRate[roomKey] = {
-            ...(byRoomRate[roomKey] || {}),
-            [planId]: {
-                baseOccupancy: draft.baseOccupancy,
-                basePrice: cleanBasePrice,
-                mode: draft.mode,
-                tiers: draft.tiers,
-                updatedAt: nowTs
-            }
-        };
-
-        // Also sync flat legacy fields if saving standard rate
-        const patchPayload = {
-            ...existingGp,
-            byRoomRate,
-            updatedAt: nowTs
-        };
-        if (planId === 'standard') {
-            patchPayload.twoGuestsPct = Number(draft.tiers?.[2]?.value ?? existingGp.twoGuestsPct ?? 20);
-            patchPayload.threeGuestsPct = Number(draft.tiers?.[3]?.value ?? existingGp.threeGuestsPct ?? 30);
-            patchPayload.fourGuestsPct = Number(draft.tiers?.[4]?.value ?? existingGp.fourGuestsPct ?? 40);
+        if (!hotelId || !db) {
+            setInlinePpgStatus(cardKey, 'Please sign in first.', true);
+            showToast('Please sign in first.', true);
+            return;
         }
 
-        const statusEl = document.getElementById('ppg-save-status');
-        if (statusEl) statusEl.textContent = 'Saving…';
+        const room = getRooms().find((r, i) => getRoomIdKey(r, i) === roomKey);
+        const maxOcc = Math.max(1, getRoomMaxOccupancy(room || {}));
+        const isRec = draft.mode === 'recommended';
+        const cleanBaseOcc = isRec ? 1 : Math.max(1, Math.min(maxOcc, Number(draft.baseOccupancy) || 1));
+        const cleanBasePrice = Math.max(0, Math.round((Number(draft.basePrice) || 0) * 100) / 100);
+        const cleanTiers = sanitizePpgTiers(draft.tiers, maxOcc, cleanBaseOcc, isRec);
+
+        const existingGp = getPropertyConfig()?.guestPricing || {};
+        const byRoomRate = {};
+        if (existingGp.byRoomRate && typeof existingGp.byRoomRate === 'object') {
+            Object.entries(existingGp.byRoomRate).forEach(([rk, val]) => {
+                if (val && typeof val === 'object') byRoomRate[rk] = { ...val };
+            });
+        }
+        const nowTs = Date.now();
+        const savedEntry = {
+            baseOccupancy: cleanBaseOcc,
+            basePrice: cleanBasePrice,
+            mode: isRec ? 'recommended' : 'custom',
+            tiers: cleanTiers,
+            updatedAt: nowTs
+        };
+        byRoomRate[roomKey] = {
+            ...(byRoomRate[roomKey] || {}),
+            [planId]: savedEntry
+        };
+
+        const patchPayload = {
+            byRoomRate,
+            updatedAt: nowTs,
+            twoGuestsPct: Number(planId === 'standard' ? (cleanTiers['2']?.value ?? 20) : (existingGp.twoGuestsPct ?? 20)),
+            threeGuestsPct: Number(planId === 'standard' ? (cleanTiers['3']?.value ?? 30) : (existingGp.threeGuestsPct ?? 30)),
+            fourGuestsPct: Number(planId === 'standard' ? (cleanTiers['4']?.value ?? 40) : (existingGp.fourGuestsPct ?? 40))
+        };
+
+        document.querySelectorAll('[data-ppg-save-btn]').forEach(btn => {
+            if (btn.dataset.ppgSaveBtn === cardKey) {
+                btn.disabled = true;
+                btn.textContent = 'Saving…';
+            }
+        });
+        setInlinePpgStatus(cardKey, 'Saving…', false);
 
         try {
             await db.ref(`hotels/${hotelId}/property_config/guestPricing`).set(patchPayload);
             if (planId === 'standard') {
-                const room = getRooms().find((r, i) => getRoomIdKey(r, i) === roomKey);
-                const dbRoomKey = room?.roomCategoryId || room?.roomNumber || roomKey;
+                const dbRoomKey = room?.firebaseKey || room?.roomCategoryId || room?.roomNumber || roomKey;
                 if (dbRoomKey) {
-                    await db.ref(`hotels/${hotelId}/rooms/${dbRoomKey}`).update({
-                        basePrice: cleanBasePrice,
-                        price: cleanBasePrice,
-                        baseOccupancy: draft.baseOccupancy,
-                        pricingMode: draft.mode === 'recommended' ? 'Recommended' : 'Custom'
-                    });
+                    try {
+                        await db.ref(`hotels/${hotelId}/rooms/${dbRoomKey}`).update({
+                            basePrice: cleanBasePrice,
+                            price: cleanBasePrice,
+                            baseOccupancy: cleanBaseOcc,
+                            pricingMode: isRec ? 'Recommended' : 'Custom'
+                        });
+                    } catch (roomErr) {
+                        console.warn('Room node price mirror warning:', roomErr);
+                    }
                 }
             }
-            draft.dirty = false;
-            if (statusEl) statusEl.textContent = `Pricing rules saved: ₹${formatPriceNum(cleanBasePrice)} / night.`;
+            delete state.ppgDrafts[cardKey];
+            ctx.onPpgSaved?.(patchPayload, roomKey, planId, cleanBasePrice, cleanBaseOcc, isRec);
+            setInlinePpgStatus(cardKey, `Saved: ₹${formatPriceNum(cleanBasePrice)} / night (${isRec ? 'Recommended' : 'Custom'})`, false);
             showToast(`Pricing saved: ₹${formatPriceNum(cleanBasePrice)} / night`);
             renderPricingPerGuest();
+            setInlinePpgStatus(cardKey, `Saved: ₹${formatPriceNum(cleanBasePrice)} / night (${isRec ? 'Recommended' : 'Custom'})`, false);
         } catch (err) {
-            if (statusEl) statusEl.textContent = `Save failed: ${err.message}`;
+            console.error('savePpgRule failed:', err);
+            document.querySelectorAll('[data-ppg-save-btn]').forEach(btn => {
+                if (btn.dataset.ppgSaveBtn === cardKey) {
+                    btn.disabled = false;
+                    btn.classList.add('is-active');
+                    btn.textContent = 'Save changes';
+                }
+            });
+            setInlinePpgStatus(cardKey, `Save failed: ${err.message}`, true);
             showToast(`Save failed: ${err.message}`, true);
         }
     };
@@ -2277,21 +2351,29 @@ export function createRatesAvailabilityController(ctx) {
         };
         const refreshPpgPreviewsLive = (roomKey, planId, draft, room) => {
             const cardKey = `${roomKey}::${planId}`;
-            const saveBtn = document.querySelector(`[data-ppg-save-btn="${CSS.escape(cardKey)}"]`);
-            if (saveBtn) {
-                saveBtn.classList.add('is-active');
-                saveBtn.removeAttribute('disabled');
-            }
+            document.querySelectorAll('[data-ppg-save-btn]').forEach(btn => {
+                if (btn.dataset.ppgSaveBtn === cardKey) {
+                    btn.classList.add('is-active');
+                    btn.disabled = false;
+                    btn.removeAttribute('disabled');
+                }
+            });
             const parsed = Math.max(0, Number(draft.basePrice) || 0);
-            const basePreview = document.querySelector(`[data-ppg-preview-base="${CSS.escape(cardKey)}"]`);
-            if (basePreview) basePreview.textContent = `(Base: ₹${formatPriceNum(parsed)} / night)`;
+            document.querySelectorAll('[data-ppg-preview-base]').forEach(el => {
+                if (el.dataset.ppgPreviewBase === cardKey) {
+                    el.textContent = `(Base: ₹${formatPriceNum(parsed)} / night)`;
+                }
+            });
 
             const isRec = draft.mode === 'recommended';
             const currentBase = isRec ? 1 : (Number(draft.baseOccupancy) || 1);
             const maxOcc = Math.max(1, getRoomMaxOccupancy(room));
             for (let g = 1; g <= maxOcc; g++) {
                 if (g === currentBase) continue;
-                const el = document.querySelector(`[data-ppg-preview-card="${CSS.escape(cardKey)}"][data-ppg-preview-guest="${g}"]`);
+                let el = null;
+                document.querySelectorAll('[data-ppg-preview-card][data-ppg-preview-guest]').forEach(cand => {
+                    if (cand.dataset.ppgPreviewCard === cardKey && Number(cand.dataset.ppgPreviewGuest) === g) el = cand;
+                });
                 if (!el) continue;
                 const isAbove = g > currentBase;
                 const tier = isRec
