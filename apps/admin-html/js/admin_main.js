@@ -4070,12 +4070,18 @@ function calculateBookingTotal() {
     const rent = Number(document.getElementById('mb-rent')?.value);
     const discount = Number(document.getElementById('mb-discount')?.value);
     const roomQuantity = Number(document.getElementById('mb-room-quantity')?.value);
+    const subtotalEl = document.getElementById('mb-subtotal');
+    const taxEl = document.getElementById('mb-tax');
+    const taxLabelEl = document.getElementById('mb-tax-label');
     const totalEl = document.getElementById('mb-total');
     const breakdownEl = document.getElementById('mb-tax-breakdown');
     const confirmButton = document.getElementById('mb-confirm-booking');
     if (!document.getElementById('mb-room-type')?.value ||
         !Number.isInteger(roomQuantity) || roomQuantity < 1 ||
         !Number.isFinite(rent) || rent < 0 || !Number.isFinite(discount) || discount < 0 || discount > 100) {
+        if (subtotalEl) subtotalEl.value = '';
+        if (taxEl) taxEl.value = '';
+        if (taxLabelEl) taxLabelEl.textContent = 'Tax (GST ₹)';
         if (totalEl) totalEl.value = '';
         if (breakdownEl) breakdownEl.textContent = 'Select a room category and quantity, then enter a valid room rent and discount (0–100%).';
         if (confirmButton) confirmButton.disabled = true;
@@ -4093,13 +4099,20 @@ function calculateBookingTotal() {
         });
     } catch (error) {
         console.error('Booking amount calculation failed:', error);
+        if (subtotalEl) subtotalEl.value = '';
+        if (taxEl) taxEl.value = '';
+        if (taxLabelEl) taxLabelEl.textContent = 'Tax (GST ₹)';
         if (totalEl) totalEl.value = '';
         if (breakdownEl) breakdownEl.textContent = `Unable to calculate booking total: ${error.message}`;
         if (confirmButton) confirmButton.disabled = true;
         return null;
     }
 
-    if (totalEl) totalEl.value = String(amounts.totalAmount);
+    const roundDisplay = v => String(Math.round((Number(v) + Number.EPSILON) * 100) / 100);
+    if (subtotalEl) subtotalEl.value = roundDisplay(amounts.taxableAmount);
+    if (taxEl) taxEl.value = roundDisplay(amounts.gstAmount);
+    if (taxLabelEl) taxLabelEl.textContent = `Tax (${amounts.gstRate}% GST ₹)`;
+    if (totalEl) totalEl.value = roundDisplay(amounts.totalAmount);
     const formatCurrency = amount => `₹${Number(amount).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
     if (breakdownEl) {
         const halfRate = amounts.gstRate / 2;
@@ -4109,7 +4122,7 @@ function calculateBookingTotal() {
             : '';
         const itcText = amounts.itcEligible ? 'ITC available.' : 'ITC not available.';
         breakdownEl.textContent =
-            `Total includes ${amounts.gstRate}% GST (${formatCurrency(amounts.gstAmount)} — CGST ${halfRate}%: ${formatCurrency(halfAmt)} + SGST ${halfRate}%: ${formatCurrency(halfAmt)}). Taxable value: ${formatCurrency(amounts.taxableAmount)}. ${serviceChargeText} ${itcText}`.trim();
+            `CGST ${halfRate}%: ${formatCurrency(halfAmt)} + SGST ${halfRate}%: ${formatCurrency(halfAmt)}. ${serviceChargeText} ${itcText}`.trim();
         if (!taxSettingsLoaded) breakdownEl.textContent = `Loading saved tax settings. ${breakdownEl.textContent}`;
     }
     if (confirmButton) confirmButton.disabled = !taxSettingsLoaded;
