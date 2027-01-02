@@ -1276,6 +1276,10 @@ body {
     margin-top: 14px;
 }
 
+.booking-payment-row.is-single {
+    grid-template-columns: 1fr;
+}
+
 @media (max-width: 720px) {
     .booking-payment-row {
         grid-template-columns: 1fr;

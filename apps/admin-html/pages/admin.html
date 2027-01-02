@@ -13,7 +13,7 @@
     <title>StayDesk | Hotel Admin Portal</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles/portal_style.css?v=payment-apk-card-125">
+    <link rel="stylesheet" href="../styles/portal_style.css?v=payment-apk-exact-126">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1040,24 +1040,11 @@
                 <!-- FULL WIDTH: 05 PAYMENT DETAILS -->
                 <div class="booking-col-full">
                     <section class="form-section-card booking-section booking-payment-section">
-                        <h3><span class="booking-section-number">05</span><span>Payment Details<small>Room price, GST included total &amp; advance</small></span></h3>
-                        <div class="form-row-flex booking-payment-row">
+                        <h3><span class="booking-section-number">05</span><span>Payment Details<small>Room price, GST (included) &amp; agent commission</small></span></h3>
+                        <div class="form-row-flex booking-payment-row is-single">
                             <div class="form-group">
                                 <label for="mb-rent">Room Price (₹ / night)</label>
                                 <input type="number" id="mb-rent" class="form-input-text" value="1500" oninput="calculateBookingTotal()">
-                            </div>
-                            <div class="form-group">
-                                <label for="mb-discount">Discount (%)</label>
-                                <input type="number" id="mb-discount" class="form-input-text" value="0" oninput="calculateBookingTotal()">
-                            </div>
-                            <div class="form-group">
-                                <div class="booking-remaining-head">
-                                    <label for="mb-advance" style="margin:0;">Advance Pay (₹)</label>
-                                    <label class="checkbox-item booking-full-pay-inline" for="mb-full-pay">
-                                        <input type="checkbox" id="mb-full-pay" onchange="toggleFullPay()"> Full Pay (Pay now)
-                                    </label>
-                                </div>
-                                <input type="number" id="mb-advance" class="form-input-text" value="0" oninput="calculateBookingTotal()" style="background:#ffffff; border:1px solid #dfe5ef; color:#0f172a; font-weight:700;">
                             </div>
                         </div>
                         <input type="hidden" id="mb-total" value="1500">
@@ -1090,10 +1077,6 @@
                         <div class="apk-pay-total-box">
                             <span class="apk-pay-total-label">Total (GST Tax Included)</span>
                             <span id="mb-bd-total-val" class="apk-pay-total-val">₹0</span>
-                        </div>
-                        <div class="apk-pay-remaining-box" id="mb-bd-remaining-box">
-                            <span class="apk-pay-remaining-label">Remaining Balance</span>
-                            <span id="mb-bd-remaining-val" class="apk-pay-remaining-val">₹0</span>
                         </div>
                         <small id="mb-tax-breakdown" class="booking-tax-breakdown" role="status" aria-live="polite" style="margin-top:8px; display:block; color:#475569;"></small>
                     </section>
@@ -2633,7 +2616,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=payment-apk-card-125"></script>
+    <script type="module" src="../js/admin_main.js?v=payment-apk-exact-126"></script>
 </body>
 
 </html>

@@ -4067,9 +4067,16 @@ function calculateBookingTotal() {
     const nightsEl = document.getElementById('mb-nights');
     if (nightsEl) nightsEl.value = nights;
 
-    const rent = Number(document.getElementById('mb-rent')?.value);
-    const discount = Number(document.getElementById('mb-discount')?.value);
-    const roomQuantity = Number(document.getElementById('mb-room-quantity')?.value);
+    const rentRaw = document.getElementById('mb-rent')?.value;
+    const rent = Number(rentRaw);
+    const existingBooking = editingBookingId ? (allBookings || []).find(b => b.id === editingBookingId) || null : null;
+    const discountEl = document.getElementById('mb-discount');
+    const discount = discountEl ? (Number(discountEl.value) || 0) : (Number(existingBooking?.discount) || 0);
+    const roomTypeVal = document.getElementById('mb-room-type')?.value || '';
+    const roomQtyRaw = Number(document.getElementById('mb-room-quantity')?.value);
+    const hasValidRoom = Boolean(roomTypeVal && Number.isInteger(roomQtyRaw) && roomQtyRaw >= 1);
+    const roomQuantity = hasValidRoom ? roomQtyRaw : 1;
+
     const totalEl = document.getElementById('mb-total');
     const remEl = document.getElementById('mb-remaining');
     const breakdownEl = document.getElementById('mb-tax-breakdown');
@@ -4084,8 +4091,6 @@ function calculateBookingTotal() {
     const bdCommSub = document.getElementById('mb-bd-comm-sub');
     const bdCommVal = document.getElementById('mb-bd-comm-val');
     const bdTotalVal = document.getElementById('mb-bd-total-val');
-    const bdRemBox = document.getElementById('mb-bd-remaining-box');
-    const bdRemVal = document.getElementById('mb-bd-remaining-val');
 
     const clearBreakdown = msg => {
         if (totalEl) totalEl.value = '';
@@ -4094,16 +4099,12 @@ function calculateBookingTotal() {
         if (bdGstVal) bdGstVal.textContent = '₹0';
         if (bdCommVal) bdCommVal.textContent = '₹0';
         if (bdTotalVal) bdTotalVal.textContent = '₹0';
-        if (bdRemVal) bdRemVal.textContent = '₹0';
-        if (bdRemBox) bdRemBox.classList.remove('is-paid');
         if (breakdownEl) breakdownEl.textContent = msg;
         if (confirmButton) confirmButton.disabled = true;
     };
 
-    if (!document.getElementById('mb-room-type')?.value ||
-        !Number.isInteger(roomQuantity) || roomQuantity < 1 ||
-        !Number.isFinite(rent) || rent < 0 || !Number.isFinite(discount) || discount < 0 || discount > 100) {
-        clearBreakdown('Select a room category and quantity, then enter a valid room rent and discount (0–100%).');
+    if (rentRaw === '' || !Number.isFinite(rent) || rent < 0 || !Number.isFinite(discount) || discount < 0 || discount > 100) {
+        clearBreakdown('Enter a valid room price to calculate GST and total.');
         return null;
     }
 
@@ -4130,7 +4131,6 @@ function calculateBookingTotal() {
 
     // Agent commission calculated strictly on taxable room amount (excl. GST), matching Admin APK
     const activeSource = document.getElementById('mb-booking-source')?.value || '';
-    const existingBooking = editingBookingId ? (allBookings || []).find(b => b.id === editingBookingId) || null : null;
     const rawCommStr = resolveAgentCommission(activeSource, existingBooking);
     const trimmedComm = String(rawCommStr || '').trim();
     const isPercentComm = trimmedComm.includes('%');
@@ -4155,30 +4155,27 @@ function calculateBookingTotal() {
     if (bdTotalVal) bdTotalVal.textContent = formatCurrency(amounts.totalAmount);
     if (totalEl) totalEl.value = roundDisplay(amounts.totalAmount);
 
+    const advanceEl = document.getElementById('mb-advance');
+    const fullPay = document.getElementById('mb-full-pay')?.checked;
+    if (fullPay && advanceEl) {
+        advanceEl.value = String(amounts.totalAmount);
+    }
+    const advance = advanceEl ? (Number(advanceEl.value) || 0) : (Number(existingBooking?.advancePaid) || 0);
+    const remaining = Math.max(0, Math.round(((amounts.totalAmount - advance) + Number.EPSILON) * 100) / 100);
+    if (remEl) remEl.value = String(remaining);
+
     if (breakdownEl) {
         const serviceChargeText = amounts.otherChargePercent > 0
             ? ` Service charge ${amounts.otherChargePercent}%: ${formatCurrency(amounts.otherChargeAmount)}.`
             : '';
         const itcText = amounts.itcEligible ? 'ITC available.' : 'ITC not available.';
+        const roomHint = hasValidRoom ? '' : ' (Select room category & quantity before confirming.)';
         breakdownEl.textContent =
-            `GST is included in the Total (not added separately). Agent commission is calculated only on the room amount after removing GST.${serviceChargeText} ${itcText}`;
+            `GST is included in the Total (not added separately). Agent commission is calculated only on the room amount after removing GST.${serviceChargeText} ${itcText}${roomHint}`;
         if (!taxSettingsLoaded) breakdownEl.textContent = `Loading saved tax settings. ${breakdownEl.textContent}`;
     }
-    if (confirmButton) confirmButton.disabled = !taxSettingsLoaded;
-
-    const fullPay = document.getElementById('mb-full-pay')?.checked;
-    const advanceEl = document.getElementById('mb-advance');
-    if (fullPay && advanceEl) {
-        advanceEl.value = String(amounts.totalAmount);
-    }
-
-    const advance = Number(advanceEl?.value || 0);
-    const remaining = Math.max(0, Math.round(((amounts.totalAmount - advance) + Number.EPSILON) * 100) / 100);
-
-    if (remEl) remEl.value = String(remaining);
-    if (bdRemVal) bdRemVal.textContent = formatCurrency(remaining);
-    if (bdRemBox) bdRemBox.classList.toggle('is-paid', remaining <= 0);
-    return amounts;
+    if (confirmButton) confirmButton.disabled = !taxSettingsLoaded || !hasValidRoom;
+    return hasValidRoom ? amounts : null;
 }
 
 function setRoomFormStatus(message, isError = false) {
@@ -6390,8 +6387,10 @@ function bindGlobalFunctions() {
             const checkInTimeLabel = formatTime12h(checkInTimeRaw);
             const checkOutTimeLabel = formatTime12h(checkOutTimeRaw);
             const rent = Number(document.getElementById('mb-rent')?.value || 0);
-            const advance = Number(document.getElementById('mb-advance')?.value || 0);
-            const discount = Number(document.getElementById('mb-discount')?.value || 0);
+            const advInput = document.getElementById('mb-advance');
+            const discInput = document.getElementById('mb-discount');
+            const advance = advInput ? (Number(advInput.value) || 0) : (isEdit ? (Number(existingBooking.advancePaid) || 0) : 0);
+            const discount = discInput ? (Number(discInput.value) || 0) : (isEdit ? (Number(existingBooking.discount) || 0) : 0);
 
             const bookingPayload = {
                 ...(isEdit ? existingBooking : {}),
