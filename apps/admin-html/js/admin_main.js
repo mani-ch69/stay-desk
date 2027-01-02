@@ -30,7 +30,7 @@ import {
 } from './utils/taxUtils.js?v=rates-suite-35';
 import { ROOM_AMENITIES, normalizeRoomAmenities } from './utils/roomAmenities.js?v=room-amenities';
 import { bookingsFromValue, getRoomAvailableUnits, getBlockingBookingsForRoom, isBookingInactive, getEffectiveBookingStatus, hasActiveCancelFlag } from './utils/availabilityUtils.js?v=restore-fix-121';
-import { createRatesAvailabilityController } from './components/ratesAvailability.js?v=ppg-save-fix-129';
+import { createRatesAvailabilityController } from './components/ratesAvailability.js?v=ppg-spinner-130';
 
 let allRooms = [];
 let allBookings = [];

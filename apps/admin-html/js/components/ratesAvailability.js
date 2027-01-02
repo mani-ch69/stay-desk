@@ -1851,7 +1851,8 @@ export function createRatesAvailabilityController(ctx) {
         document.querySelectorAll('[data-ppg-save-btn]').forEach(btn => {
             if (btn.dataset.ppgSaveBtn === cardKey) {
                 btn.disabled = true;
-                btn.textContent = 'Saving…';
+                btn.classList.add('is-saving');
+                btn.innerHTML = `<span class="ra-btn-spinner" aria-hidden="true"></span><span>Saving…</span>`;
             }
         });
         setInlinePpgStatus(cardKey, 'Saving…', false);
@@ -1875,7 +1876,6 @@ export function createRatesAvailabilityController(ctx) {
             }
             delete state.ppgDrafts[cardKey];
             ctx.onPpgSaved?.(patchPayload, roomKey, planId, cleanBasePrice, cleanBaseOcc, isRec);
-            setInlinePpgStatus(cardKey, `Saved: ₹${formatPriceNum(cleanBasePrice)} / night (${isRec ? 'Recommended' : 'Custom'})`, false);
             showToast(`Pricing saved: ₹${formatPriceNum(cleanBasePrice)} / night`);
             renderPricingPerGuest();
             setInlinePpgStatus(cardKey, `Saved: ₹${formatPriceNum(cleanBasePrice)} / night (${isRec ? 'Recommended' : 'Custom'})`, false);
@@ -1884,6 +1884,7 @@ export function createRatesAvailabilityController(ctx) {
             document.querySelectorAll('[data-ppg-save-btn]').forEach(btn => {
                 if (btn.dataset.ppgSaveBtn === cardKey) {
                     btn.disabled = false;
+                    btn.classList.remove('is-saving');
                     btn.classList.add('is-active');
                     btn.textContent = 'Save changes';
                 }

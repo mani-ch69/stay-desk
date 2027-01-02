@@ -6672,6 +6672,10 @@ body.apk-shell-active .calendar-header-v2.apk-glass-card {
 .ra-switch-text { font-size: 0.78rem; color: #334155; font-weight: 600; min-width: 24px; }
 
 .ra-ppg-save-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     border: none;
     border-radius: 4px;
     padding: 9px 18px;
@@ -6687,6 +6691,24 @@ body.apk-shell-active .calendar-header-v2.apk-glass-card {
     cursor: pointer;
 }
 .ra-ppg-save-btn.is-active:hover { background: #005999; }
+.ra-ppg-save-btn.is-saving {
+    background: #0071C2;
+    opacity: 0.88;
+    cursor: wait;
+}
+.ra-btn-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #FFFFFF;
+    border-radius: 50%;
+    animation: ra-spin 0.7s linear infinite;
+    display: inline-block;
+    flex-shrink: 0;
+}
+@keyframes ra-spin {
+    to { transform: rotate(360deg); }
+}
 
 /* ---- MODALS & TOAST ---- */
 .ra-modal-box {
