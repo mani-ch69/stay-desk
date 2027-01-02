@@ -307,7 +307,6 @@ function renderHomeBookingCard(b, formatShortDate, showAddService = false) {
             <div class="apk-booking-card-top">
                 <div class="apk-bk-meta">
                     <span class="apk-bk-chip">BK# ${bkNum}</span>
-                    ${UI.sourceBadge(b)}
                     <span class="apk-bk-date">Booked: ${bookedDate}</span>
                 </div>
                 <div class="apk-card-top-right">
