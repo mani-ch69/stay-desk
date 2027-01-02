@@ -13,7 +13,7 @@
     <title>StayDesk | Hotel Admin Portal</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles/portal_style.css?v=payment-subtotal-123">
+    <link rel="stylesheet" href="../styles/portal_style.css?v=payment-row-124">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1050,6 +1050,15 @@
                                 <label for="mb-discount">Discount (%)</label>
                                 <input type="number" id="mb-discount" class="form-input-text" value="0" oninput="calculateBookingTotal()">
                             </div>
+                            <div class="form-group">
+                                <div class="booking-remaining-head">
+                                    <label for="mb-advance" style="margin:0;">Advance Pay (₹)</label>
+                                    <label class="checkbox-item booking-full-pay-inline" for="mb-full-pay">
+                                        <input type="checkbox" id="mb-full-pay" onchange="toggleFullPay()"> Full Pay (Pay now)
+                                    </label>
+                                </div>
+                                <input type="number" id="mb-advance" class="form-input-text" value="0" oninput="calculateBookingTotal()" style="background:#ffffff; border:1px solid #dfe5ef; color:#0f172a; font-weight:700;">
+                            </div>
                         </div>
                         <div class="booking-payment-summary" style="margin-top:14px;">
                             <div class="booking-price-breakdown-row">
@@ -1065,19 +1074,8 @@
                                     <label for="mb-total" style="color:#1e40af;">Total Room Price (₹)</label>
                                     <input type="text" id="mb-total" class="form-input-text" readonly value="1500" style="background:#ffffff; border:1px solid #93c5fd; color:#1d4ed8; font-weight:700; font-size:1.05rem;">
                                 </div>
-                            </div>
-                            <div class="booking-payment-pay-row">
                                 <div class="form-group">
-                                    <label for="mb-advance">Advance Pay (₹)</label>
-                                    <input type="number" id="mb-advance" class="form-input-text" value="0" oninput="calculateBookingTotal()" style="background:#ffffff; border:1px solid #dfe5ef; color:#0f172a; font-weight:700;">
-                                </div>
-                                <div class="form-group">
-                                    <div class="booking-remaining-head">
-                                        <label for="mb-remaining" style="color:#991b1b; margin:0;">Remaining Balance (₹)</label>
-                                        <label class="checkbox-item booking-full-pay-inline" for="mb-full-pay">
-                                            <input type="checkbox" id="mb-full-pay" onchange="toggleFullPay()"> Full Pay (Pay now)
-                                        </label>
-                                    </div>
+                                    <label for="mb-remaining" style="color:#991b1b;">Remaining Balance (₹)</label>
                                     <input type="text" id="mb-remaining" class="form-input-text" readonly value="1500" style="background:#ffffff; border:1px solid #fca5a5; color:#dc2626; font-weight:700; font-size:1.05rem;">
                                 </div>
                             </div>
