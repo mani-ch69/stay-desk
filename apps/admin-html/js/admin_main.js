@@ -4070,21 +4070,40 @@ function calculateBookingTotal() {
     const rent = Number(document.getElementById('mb-rent')?.value);
     const discount = Number(document.getElementById('mb-discount')?.value);
     const roomQuantity = Number(document.getElementById('mb-room-quantity')?.value);
-    const subtotalEl = document.getElementById('mb-subtotal');
-    const taxEl = document.getElementById('mb-tax');
-    const taxLabelEl = document.getElementById('mb-tax-label');
     const totalEl = document.getElementById('mb-total');
+    const remEl = document.getElementById('mb-remaining');
     const breakdownEl = document.getElementById('mb-tax-breakdown');
     const confirmButton = document.getElementById('mb-confirm-booking');
+
+    const bdRoomSub = document.getElementById('mb-bd-room-sub');
+    const bdRoomVal = document.getElementById('mb-bd-room-val');
+    const bdGstLabel = document.getElementById('mb-bd-gst-label');
+    const bdGstSub = document.getElementById('mb-bd-gst-sub');
+    const bdGstVal = document.getElementById('mb-bd-gst-val');
+    const bdCommLabel = document.getElementById('mb-bd-comm-label');
+    const bdCommSub = document.getElementById('mb-bd-comm-sub');
+    const bdCommVal = document.getElementById('mb-bd-comm-val');
+    const bdTotalVal = document.getElementById('mb-bd-total-val');
+    const bdRemBox = document.getElementById('mb-bd-remaining-box');
+    const bdRemVal = document.getElementById('mb-bd-remaining-val');
+
+    const clearBreakdown = msg => {
+        if (totalEl) totalEl.value = '';
+        if (remEl) remEl.value = '';
+        if (bdRoomVal) bdRoomVal.textContent = '₹0';
+        if (bdGstVal) bdGstVal.textContent = '₹0';
+        if (bdCommVal) bdCommVal.textContent = '₹0';
+        if (bdTotalVal) bdTotalVal.textContent = '₹0';
+        if (bdRemVal) bdRemVal.textContent = '₹0';
+        if (bdRemBox) bdRemBox.classList.remove('is-paid');
+        if (breakdownEl) breakdownEl.textContent = msg;
+        if (confirmButton) confirmButton.disabled = true;
+    };
+
     if (!document.getElementById('mb-room-type')?.value ||
         !Number.isInteger(roomQuantity) || roomQuantity < 1 ||
         !Number.isFinite(rent) || rent < 0 || !Number.isFinite(discount) || discount < 0 || discount > 100) {
-        if (subtotalEl) subtotalEl.value = '';
-        if (taxEl) taxEl.value = '';
-        if (taxLabelEl) taxLabelEl.textContent = 'Tax (GST ₹)';
-        if (totalEl) totalEl.value = '';
-        if (breakdownEl) breakdownEl.textContent = 'Select a room category and quantity, then enter a valid room rent and discount (0–100%).';
-        if (confirmButton) confirmButton.disabled = true;
+        clearBreakdown('Select a room category and quantity, then enter a valid room rent and discount (0–100%).');
         return null;
     }
 
@@ -4099,30 +4118,50 @@ function calculateBookingTotal() {
         });
     } catch (error) {
         console.error('Booking amount calculation failed:', error);
-        if (subtotalEl) subtotalEl.value = '';
-        if (taxEl) taxEl.value = '';
-        if (taxLabelEl) taxLabelEl.textContent = 'Tax (GST ₹)';
-        if (totalEl) totalEl.value = '';
-        if (breakdownEl) breakdownEl.textContent = `Unable to calculate booking total: ${error.message}`;
-        if (confirmButton) confirmButton.disabled = true;
+        clearBreakdown(`Unable to calculate booking total: ${error.message}`);
         return null;
     }
 
     const roundDisplay = v => String(Math.round((Number(v) + Number.EPSILON) * 100) / 100);
-    if (subtotalEl) subtotalEl.value = roundDisplay(amounts.taxableAmount);
-    if (taxEl) taxEl.value = roundDisplay(amounts.gstAmount);
-    if (taxLabelEl) taxLabelEl.textContent = `Tax (${amounts.gstRate}% GST ₹)`;
-    if (totalEl) totalEl.value = roundDisplay(amounts.totalAmount);
     const formatCurrency = amount => `₹${Number(amount).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+    const halfRate = amounts.gstRate / 2;
+    const cgstAmt = Math.round((amounts.gstAmount / 2) * 100) / 100;
+    const sgstAmt = Math.round(Math.max(0, amounts.gstAmount - cgstAmt) * 100) / 100;
+
+    // Agent commission calculated strictly on taxable room amount (excl. GST), matching Admin APK
+    const activeSource = document.getElementById('mb-booking-source')?.value || '';
+    const existingBooking = editingBookingId ? (allBookings || []).find(b => b.id === editingBookingId) || null : null;
+    const rawCommStr = resolveAgentCommission(activeSource, existingBooking);
+    const trimmedComm = String(rawCommStr || '').trim();
+    const isPercentComm = trimmedComm.includes('%');
+    const commPct = isPercentComm
+        ? Math.max(0, Math.min(100, Number(trimmedComm.replace('%', '').trim()) || 0))
+        : 0;
+    const commAmt = isPercentComm
+        ? Math.round((amounts.taxableAmount * commPct / 100) * 100) / 100
+        : Math.round((Number(trimmedComm.replace(/[^0-9.-]/g, '')) || 0) * 100) / 100;
+    const commLabelText = (isPercentComm && commPct > 0)
+        ? `Agent Commission (${commPct % 1 === 0 ? commPct : commPct.toFixed(1)}% on Room)`
+        : 'Agent Commission';
+
+    if (bdRoomSub) bdRoomSub.textContent = `${nights} night${nights === 1 ? '' : 's'} × ${roomQuantity} room${roomQuantity === 1 ? '' : 's'}${discount > 0 ? ` · ${discount}% off` : ''}`;
+    if (bdRoomVal) bdRoomVal.textContent = formatCurrency(amounts.taxableAmount);
+    if (bdGstLabel) bdGstLabel.textContent = `GST (${amounts.gstRate}% Included)`;
+    if (bdGstSub) bdGstSub.textContent = `CGST ${halfRate}%: ${formatCurrency(cgstAmt)} + SGST ${halfRate}%: ${formatCurrency(sgstAmt)}`;
+    if (bdGstVal) bdGstVal.textContent = formatCurrency(amounts.gstAmount);
+    if (bdCommLabel) bdCommLabel.textContent = commLabelText;
+    if (bdCommSub) bdCommSub.textContent = `Calculated on ${formatCurrency(amounts.taxableAmount)} (excl. GST)`;
+    if (bdCommVal) bdCommVal.textContent = formatCurrency(commAmt);
+    if (bdTotalVal) bdTotalVal.textContent = formatCurrency(amounts.totalAmount);
+    if (totalEl) totalEl.value = roundDisplay(amounts.totalAmount);
+
     if (breakdownEl) {
-        const halfRate = amounts.gstRate / 2;
-        const halfAmt = Math.round((amounts.gstAmount / 2) * 100) / 100;
         const serviceChargeText = amounts.otherChargePercent > 0
-            ? `Service charge ${amounts.otherChargePercent}%: ${formatCurrency(amounts.otherChargeAmount)}.`
+            ? ` Service charge ${amounts.otherChargePercent}%: ${formatCurrency(amounts.otherChargeAmount)}.`
             : '';
         const itcText = amounts.itcEligible ? 'ITC available.' : 'ITC not available.';
         breakdownEl.textContent =
-            `CGST ${halfRate}%: ${formatCurrency(halfAmt)} + SGST ${halfRate}%: ${formatCurrency(halfAmt)}. ${serviceChargeText} ${itcText}`.trim();
+            `GST is included in the Total (not added separately). Agent commission is calculated only on the room amount after removing GST.${serviceChargeText} ${itcText}`;
         if (!taxSettingsLoaded) breakdownEl.textContent = `Loading saved tax settings. ${breakdownEl.textContent}`;
     }
     if (confirmButton) confirmButton.disabled = !taxSettingsLoaded;
@@ -4134,10 +4173,11 @@ function calculateBookingTotal() {
     }
 
     const advance = Number(advanceEl?.value || 0);
-    const remaining = Math.max(0, amounts.totalAmount - advance);
+    const remaining = Math.max(0, Math.round(((amounts.totalAmount - advance) + Number.EPSILON) * 100) / 100);
 
-    const remEl = document.getElementById('mb-remaining');
-    if (remEl) remEl.value = String(Math.round((remaining + Number.EPSILON) * 100) / 100);
+    if (remEl) remEl.value = String(remaining);
+    if (bdRemVal) bdRemVal.textContent = formatCurrency(remaining);
+    if (bdRemBox) bdRemBox.classList.toggle('is-paid', remaining <= 0);
     return amounts;
 }
 
@@ -7301,6 +7341,7 @@ function bindGlobalFunctions() {
     window.onBookingSourceChange = () => {
         const existing = editingBookingId ? (allBookings || []).find(b => b.id === editingBookingId) || null : null;
         syncBookingCommissionFromAgent(existing);
+        calculateBookingTotal();
     };
 
     window.renderAgentsTab = renderAgentsTab;

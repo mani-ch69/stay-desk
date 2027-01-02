@@ -1347,6 +1347,132 @@ body {
     }
 }
 
+.apk-pay-breakdown-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.apk-pay-bd-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.apk-pay-bd-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.apk-pay-bd-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.apk-pay-bd-title.is-muted {
+    color: #334155;
+}
+
+.apk-pay-bd-title.is-amber {
+    color: #92400e;
+}
+
+.apk-pay-bd-sub {
+    font-size: 0.72rem;
+    color: #64748b;
+}
+
+.apk-pay-bd-val {
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+}
+
+.apk-pay-bd-val.is-blue {
+    color: #1d4ed8;
+}
+
+.apk-pay-bd-val.is-amber {
+    color: #b45309;
+}
+
+.apk-pay-bd-divider {
+    height: 1px;
+    background: #e2e8f0;
+}
+
+.apk-pay-total-box {
+    margin-top: 12px;
+    background: #ffffff;
+    border: 1.5px solid #93c5fd;
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.apk-pay-total-label {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #1e40af;
+}
+
+.apk-pay-total-val {
+    font-size: 1.2rem;
+    font-weight: 900;
+    color: #1d4ed8;
+    white-space: nowrap;
+}
+
+.apk-pay-remaining-box {
+    margin-top: 8px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.apk-pay-remaining-box.is-paid {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+}
+
+.apk-pay-remaining-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #991b1b;
+}
+
+.apk-pay-remaining-box.is-paid .apk-pay-remaining-label {
+    color: #065f46;
+}
+
+.apk-pay-remaining-val {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #dc2626;
+    white-space: nowrap;
+}
+
+.apk-pay-remaining-box.is-paid .apk-pay-remaining-val {
+    color: #047857;
+}
+
 .booking-payment-summary .form-group {
     margin: 0;
 }

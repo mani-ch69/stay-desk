@@ -13,7 +13,7 @@
     <title>StayDesk | Hotel Admin Portal</title>
     <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles/portal_style.css?v=payment-row-124">
+    <link rel="stylesheet" href="../styles/portal_style.css?v=payment-apk-card-125">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1060,25 +1060,40 @@
                                 <input type="number" id="mb-advance" class="form-input-text" value="0" oninput="calculateBookingTotal()" style="background:#ffffff; border:1px solid #dfe5ef; color:#0f172a; font-weight:700;">
                             </div>
                         </div>
-                        <div class="booking-payment-summary" style="margin-top:14px;">
-                            <div class="booking-price-breakdown-row">
-                                <div class="form-group">
-                                    <label for="mb-subtotal">Subtotal (₹)</label>
-                                    <input type="text" id="mb-subtotal" class="form-input-text" readonly value="0" style="background:#ffffff; border:1px solid #cbd5e1; color:#0f172a; font-weight:700;">
+                        <input type="hidden" id="mb-total" value="1500">
+                        <input type="hidden" id="mb-remaining" value="1500">
+                        <div class="apk-pay-breakdown-card" style="margin-top:14px;">
+                            <div class="apk-pay-bd-row">
+                                <div class="apk-pay-bd-left">
+                                    <div class="apk-pay-bd-title">Room Price (Excl. GST)</div>
+                                    <div id="mb-bd-room-sub" class="apk-pay-bd-sub">1 night × 1 room</div>
                                 </div>
-                                <div class="form-group">
-                                    <label for="mb-tax" id="mb-tax-label">Tax (GST ₹)</label>
-                                    <input type="text" id="mb-tax" class="form-input-text" readonly value="0" style="background:#ffffff; border:1px solid #cbd5e1; color:#0f172a; font-weight:700;">
-                                </div>
-                                <div class="form-group booking-total-field">
-                                    <label for="mb-total" style="color:#1e40af;">Total Room Price (₹)</label>
-                                    <input type="text" id="mb-total" class="form-input-text" readonly value="1500" style="background:#ffffff; border:1px solid #93c5fd; color:#1d4ed8; font-weight:700; font-size:1.05rem;">
-                                </div>
-                                <div class="form-group">
-                                    <label for="mb-remaining" style="color:#991b1b;">Remaining Balance (₹)</label>
-                                    <input type="text" id="mb-remaining" class="form-input-text" readonly value="1500" style="background:#ffffff; border:1px solid #fca5a5; color:#dc2626; font-weight:700; font-size:1.05rem;">
-                                </div>
+                                <div id="mb-bd-room-val" class="apk-pay-bd-val">₹0</div>
                             </div>
+                            <div class="apk-pay-bd-divider"></div>
+                            <div class="apk-pay-bd-row">
+                                <div class="apk-pay-bd-left">
+                                    <div id="mb-bd-gst-label" class="apk-pay-bd-title is-muted">GST (5% Included)</div>
+                                    <div id="mb-bd-gst-sub" class="apk-pay-bd-sub">CGST 2.5%: ₹0 + SGST 2.5%: ₹0</div>
+                                </div>
+                                <div id="mb-bd-gst-val" class="apk-pay-bd-val is-blue">₹0</div>
+                            </div>
+                            <div class="apk-pay-bd-divider"></div>
+                            <div class="apk-pay-bd-row">
+                                <div class="apk-pay-bd-left">
+                                    <div id="mb-bd-comm-label" class="apk-pay-bd-title is-amber">Agent Commission</div>
+                                    <div id="mb-bd-comm-sub" class="apk-pay-bd-sub">Calculated on ₹0 (excl. GST)</div>
+                                </div>
+                                <div id="mb-bd-comm-val" class="apk-pay-bd-val is-amber">₹0</div>
+                            </div>
+                        </div>
+                        <div class="apk-pay-total-box">
+                            <span class="apk-pay-total-label">Total (GST Tax Included)</span>
+                            <span id="mb-bd-total-val" class="apk-pay-total-val">₹0</span>
+                        </div>
+                        <div class="apk-pay-remaining-box" id="mb-bd-remaining-box">
+                            <span class="apk-pay-remaining-label">Remaining Balance</span>
+                            <span id="mb-bd-remaining-val" class="apk-pay-remaining-val">₹0</span>
                         </div>
                         <small id="mb-tax-breakdown" class="booking-tax-breakdown" role="status" aria-live="polite" style="margin-top:8px; display:block; color:#475569;"></small>
                     </section>
@@ -2618,7 +2633,7 @@
         </div>
     </div>
 
-    <script type="module" src="../js/admin_main.js?v=payment-subtotal-123"></script>
+    <script type="module" src="../js/admin_main.js?v=payment-apk-card-125"></script>
 </body>
 
 </html>
