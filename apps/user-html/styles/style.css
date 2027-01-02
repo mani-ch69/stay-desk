@@ -112,6 +112,7 @@ body { background-color: var(--bg-light); color: var(--text-dark); overflow-x: h
 /* --- HERO --- */
 .hero {
     height: 85vh;
+    min-height: 540px;
     background: url('../assets/Varanasi87.jpg') center 43%/cover no-repeat;
     position: relative;
     display: flex;
@@ -120,6 +121,7 @@ body { background-color: var(--bg-light); color: var(--text-dark); overflow-x: h
     align-items: center;
     text-align: center;
     margin-top: 70px;
+    padding: 40px 20px;
 }
 
 .hero-overlay {
@@ -127,30 +129,80 @@ body { background-color: var(--bg-light); color: var(--text-dark); overflow-x: h
     background: rgba(0,0,0,0.4);
 }
 
-.hero-content { position: relative; z-index: 10; color: rgba(255, 255, 255, 0.7); max-width: 800px; padding: 0 20px; }
-.hero-welcome { font-size: 0.9rem; letter-spacing: 4px; margin-bottom: 15px; position: relative; display: inline-block; }
+.hero-content {
+    position: relative;
+    z-index: 20;
+    color: rgba(255, 255, 255, 0.85);
+    width: 100%;
+    max-width: 1140px;
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.hero-welcome { font-size: 0.9rem; letter-spacing: 4px; margin-bottom: 24px; position: relative; display: inline-block; }
 .hero-welcome::before, .hero-welcome::after { content: ''; position: absolute; top: 50%; width: 30px; height: 1px; background: white; }
 .hero-welcome::before { left: -40px; } .hero-welcome::after { right: -40px; }
 
 .hero-title { font-family: var(--font-serif); font-size: 4rem; font-weight: 700; line-height: 1.1; margin-bottom: 20px; }
 /* --- AVAILABILITY BAR --- */
 .availability-bar {
-    position: absolute; bottom: -45px;
-    background: white; width: 90%; max-width: 1000px;
-    padding: 25px; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.15);
-    display: flex; align-items: center; justify-content: space-between; z-index: 20;
+    position: relative;
+    background: white;
+    width: 100%;
+    max-width: 1120px;
+    padding: 18px 22px;
+    border-radius: 8px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.22);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    z-index: 20;
+    color: var(--text-dark);
 }
 
-.avail-item { flex: 1; text-align: left; padding: 0 20px; }
+.avail-item { flex: 1; min-width: 0; text-align: left; padding: 0 14px; }
 .avail-item label { display: block; font-size: 0.75rem; color: var(--text-light); margin-bottom: 8px; font-weight: 600; }
 .avail-item > input, .avail-item > select { width: 100%; border: none; font-size: 0.95rem; font-weight: 700; color: var(--text-dark); cursor: pointer; outline: none; }
-.avail-divider { width: 1px; height: 40px; background: #EEE; }
+.avail-divider { width: 1px; height: 40px; flex-shrink: 0; background: #EEE; }
 
-.availability-dates { position: relative; }
+.availability-location { position: relative; }
+.nearby-places-field {
+    display: flex !important;
+    width: 100%;
+    min-width: 190px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 0 !important;
+    padding: 2px 0;
+    color: var(--text-dark);
+    text-align: left;
+    cursor: text;
+}
+.nearby-places-icon { width: 22px; height: 22px; flex: 0 0 22px; fill: none; stroke: #707782; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.nearby-places-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.nearby-places-label { color: #707782; font-size: 0.7rem; font-weight: 400; line-height: 1.2; }
+.nearby-places-input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--text-dark);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+.nearby-places-input::placeholder { color: #9CA3AF; font-weight: 500; }
+
+.availability-dates { position: relative; flex: 1.15; }
 .date-range-trigger {
     display: flex;
     width: 100%;
-    min-width: 240px;
+    min-width: 220px;
     align-items: center;
     gap: 12px;
     padding: 2px 0;
@@ -166,9 +218,10 @@ body { background-color: var(--bg-light); color: var(--text-dark); overflow-x: h
 .date-range-copy strong { overflow: hidden; font-size: 0.78rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .date-range-popover {
     position: absolute;
-    top: auto;
-    bottom: calc(100% + 17px);
-    left: 0;
+    top: calc(100% + 14px);
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 40;
     width: 590px;
     max-width: calc(100vw - 32px);
@@ -283,27 +336,31 @@ body { background-color: var(--bg-light); color: var(--text-dark); overflow-x: h
 .occupancy-done:hover { background: #F2F8FF; }
 
 .btn-check-avail {
-    background: var(--primary); color: white; border: none; padding: 15px 30px;
+    background: var(--primary); color: white; border: none; padding: 15px 28px;
     border-radius: 4px; font-weight: 700; cursor: pointer; transition: 0.3s;
+    white-space: nowrap; flex-shrink: 0;
 }
+.btn-check-avail:hover:not(:disabled) { background: var(--primary-dark); }
 .btn-check-avail:disabled { opacity: 0.65; cursor: wait; }
 .availability-message {
-    position: absolute;
-    bottom: -86px;
-    z-index: 19;
-    width: 90%;
-    max-width: 1000px;
-    min-height: 24px;
-    color: var(--text-dark);
+    position: relative;
+    z-index: 15;
+    width: 100%;
+    max-width: 1120px;
+    min-height: 22px;
+    margin-top: 14px;
+    color: rgba(255, 255, 255, 0.92);
     font-size: 0.9rem;
     font-weight: 600;
     text-align: center;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
 }
-.availability-message[data-state="error"] { color: #B42318; }
-.availability-message[data-state="success"] { color: #16794B; }
+.availability-message:empty { margin-top: 0; min-height: 0; }
+.availability-message[data-state="error"] { color: #FCA5A5; }
+.availability-message[data-state="success"] { color: #86EFAC; }
 
 /* --- SECTIONS --- */
-.rooms-section { padding: 120px 0 80px 0; }
+.rooms-section { padding: 80px 0 80px 0; }
 .section-header { text-align: center; margin-bottom: 60px; }
 .title-with-line {
     font-family: var(--font-serif); font-size: 2.2rem; font-weight: 700;
@@ -533,13 +590,16 @@ body { background-color: var(--bg-light); color: var(--text-dark); overflow-x: h
 /* --- MOBILE --- */
 @media (max-width: 900px) {
     .nav-links { display: none; }
-    .hero { height: auto; min-height: 85vh; padding-top: 24px; }
+    .hero { height: auto; min-height: 85vh; padding: 40px 16px; }
+    .hero-content { padding: 0; }
     .hero-title { font-size: 2.5rem; }
-    .availability-bar { position: relative; bottom: 0; width: 100%; margin: 20px auto; flex-direction: column; gap: 20px; }
-    .availability-message { position: relative; bottom: auto; margin: 0 auto 16px; padding: 0 16px; }
+    .availability-bar { width: 100%; margin: 12px auto 0; flex-direction: column; align-items: stretch; gap: 16px; padding: 20px; }
+    .availability-message { margin: 12px auto 0; padding: 0 8px; }
+    .avail-item { padding: 0; }
     .avail-divider { display: none; }
-    .availability-dates, .availability-guests { width: 100%; }
-    .date-range-trigger, .guest-selector-trigger { min-width: 0; }
+    .availability-location, .availability-dates, .availability-guests { width: 100%; flex: none; }
+    .nearby-places-field, .date-range-trigger, .guest-selector-trigger { min-width: 0; }
+    .btn-check-avail { width: 100%; }
     .date-range-popover { position: fixed; top: 50%; right: auto; bottom: auto; left: 50%; max-height: calc(100vh - 24px); overflow-y: auto; transform: translate(-50%, -50%); }
     .date-range-calendars { grid-template-columns: minmax(0, 1fr); }
     .date-range-month:nth-child(2) { display: none; }

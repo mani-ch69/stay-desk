@@ -12,7 +12,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Stay Desk - Home Stay's Chain</title>
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-    <link rel="stylesheet" href="styles/style.css?v=guest-date-range-picker">
+    <link rel="stylesheet" href="styles/style.css?v=hero-search-nearby">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
@@ -68,98 +68,110 @@
             <div class="hero-overlay"></div>
             <div class="hero-content">
                 <p class="hero-welcome">WELCOME TO <span id="hero-hotel-name">Stay Desk</span></p>
-                <h2 class="hero-title">Home Stay</h2>
-            </div>
 
-            <!-- AVAILABILITY BAR -->
-            <div class="availability-bar">
-                <div class="avail-item availability-dates">
-                    <button id="hero-dates-trigger" class="date-range-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="availability-date-popover">
-                        <svg class="date-range-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <rect x="3" y="5" width="18" height="16" rx="2"></rect>
-                            <path d="M16 3v4M8 3v4M3 10h18"></path>
-                        </svg>
-                        <span class="date-range-copy">
-                            <span class="date-range-label">Select dates</span>
-                            <strong id="hero-dates-summary">Check-in date — Check-out date</strong>
-                        </span>
-                    </button>
-                    <input type="hidden" id="hero-check-in">
-                    <input type="hidden" id="hero-check-out">
-                    <div id="availability-date-popover" class="date-range-popover hidden" role="dialog" aria-label="Select check-in and check-out dates">
-                        <div class="date-range-calendar-wrap">
-                            <button id="calendar-prev-month" class="date-range-month-nav" type="button" aria-label="Show previous month">‹</button>
-                            <div id="date-range-calendars" class="date-range-calendars"></div>
-                            <button id="calendar-next-month" class="date-range-month-nav" type="button" aria-label="Show next month">›</button>
-                        </div>
-                        <div id="date-range-selection-summary" class="date-range-selection-summary" aria-live="polite">
-                            Check-in date — Check-out date
+                <!-- AVAILABILITY BAR -->
+                <div class="availability-bar">
+                    <div class="avail-item availability-location">
+                        <label class="nearby-places-field" for="hero-nearby-places">
+                            <svg class="nearby-places-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"></path>
+                                <circle cx="12" cy="11" r="2.2"></circle>
+                            </svg>
+                            <span class="nearby-places-copy">
+                                <span class="nearby-places-label">Nearby places</span>
+                                <input id="hero-nearby-places" class="nearby-places-input" type="text" placeholder="Enter nearby places" autocomplete="off">
+                            </span>
+                        </label>
+                    </div>
+                    <div class="avail-divider"></div>
+                    <div class="avail-item availability-dates">
+                        <button id="hero-dates-trigger" class="date-range-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="availability-date-popover">
+                            <svg class="date-range-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+                                <path d="M16 3v4M8 3v4M3 10h18"></path>
+                            </svg>
+                            <span class="date-range-copy">
+                                <span class="date-range-label">Select dates</span>
+                                <strong id="hero-dates-summary">Check-in date — Check-out date</strong>
+                            </span>
+                        </button>
+                        <input type="hidden" id="hero-check-in">
+                        <input type="hidden" id="hero-check-out">
+                        <div id="availability-date-popover" class="date-range-popover hidden" role="dialog" aria-label="Select check-in and check-out dates">
+                            <div class="date-range-calendar-wrap">
+                                <button id="calendar-prev-month" class="date-range-month-nav" type="button" aria-label="Show previous month">‹</button>
+                                <div id="date-range-calendars" class="date-range-calendars"></div>
+                                <button id="calendar-next-month" class="date-range-month-nav" type="button" aria-label="Show next month">›</button>
+                            </div>
+                            <div id="date-range-selection-summary" class="date-range-selection-summary" aria-live="polite">
+                                Check-in date — Check-out date
+                            </div>
                         </div>
                     </div>
-                </div>
-                <div class="avail-divider"></div>
-                <div class="avail-item availability-guests">
-                    <button id="hero-guests-trigger" class="guest-selector-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="guest-occupancy-popover">
-                        <svg class="guest-selector-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <circle cx="12" cy="8" r="4"></circle>
-                            <path d="M5 21v-1a7 7 0 0 1 14 0v1"></path>
-                        </svg>
-                        <span class="guest-selector-copy">
-                            <span class="guest-selector-label">Select occupancy</span>
-                            <strong id="hero-guests-summary">2 adults · 0 children · 1 room</strong>
-                        </span>
-                        <svg class="guest-selector-chevron" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="m6 9 6 6 6-6"></path>
-                        </svg>
-                    </button>
-                    <div id="guest-occupancy-popover" class="guest-occupancy-popover hidden" role="dialog" aria-label="Select occupancy">
-                        <div class="occupancy-row">
-                            <span>Adults</span>
-                            <div class="occupancy-stepper">
-                                <button type="button" data-count-target="adults" data-adjust="-1" aria-label="Remove one adult">−</button>
-                                <span id="adults-count" aria-live="polite">2</span>
-                                <button type="button" data-count-target="adults" data-adjust="1" aria-label="Add one adult">+</button>
+                    <div class="avail-divider"></div>
+                    <div class="avail-item availability-guests">
+                        <button id="hero-guests-trigger" class="guest-selector-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="guest-occupancy-popover">
+                            <svg class="guest-selector-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="12" cy="8" r="4"></circle>
+                                <path d="M5 21v-1a7 7 0 0 1 14 0v1"></path>
+                            </svg>
+                            <span class="guest-selector-copy">
+                                <span class="guest-selector-label">Select occupancy</span>
+                                <strong id="hero-guests-summary">2 adults · 0 children · 1 room</strong>
+                            </span>
+                            <svg class="guest-selector-chevron" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6"></path>
+                            </svg>
+                        </button>
+                        <div id="guest-occupancy-popover" class="guest-occupancy-popover hidden" role="dialog" aria-label="Select occupancy">
+                            <div class="occupancy-row">
+                                <span>Adults</span>
+                                <div class="occupancy-stepper">
+                                    <button type="button" data-count-target="adults" data-adjust="-1" aria-label="Remove one adult">−</button>
+                                    <span id="adults-count" aria-live="polite">2</span>
+                                    <button type="button" data-count-target="adults" data-adjust="1" aria-label="Add one adult">+</button>
+                                </div>
                             </div>
-                        </div>
-                        <div class="occupancy-row">
-                            <span>Children</span>
-                            <div class="occupancy-stepper">
-                                <button type="button" data-count-target="children" data-adjust="-1" aria-label="Remove one child" disabled>−</button>
-                                <span id="children-count" aria-live="polite">0</span>
-                                <button type="button" data-count-target="children" data-adjust="1" aria-label="Add one child">+</button>
+                            <div class="occupancy-row">
+                                <span>Children</span>
+                                <div class="occupancy-stepper">
+                                    <button type="button" data-count-target="children" data-adjust="-1" aria-label="Remove one child" disabled>−</button>
+                                    <span id="children-count" aria-live="polite">0</span>
+                                    <button type="button" data-count-target="children" data-adjust="1" aria-label="Add one child">+</button>
+                                </div>
                             </div>
-                        </div>
-                        <div class="occupancy-row">
-                            <span>Rooms</span>
-                            <div class="occupancy-stepper">
-                                <button type="button" data-count-target="rooms" data-adjust="-1" aria-label="Remove one room" disabled>−</button>
-                                <span id="rooms-count" aria-live="polite">1</span>
-                                <button type="button" data-count-target="rooms" data-adjust="1" aria-label="Add one room">+</button>
+                            <div class="occupancy-row">
+                                <span>Rooms</span>
+                                <div class="occupancy-stepper">
+                                    <button type="button" data-count-target="rooms" data-adjust="-1" aria-label="Remove one room" disabled>−</button>
+                                    <span id="rooms-count" aria-live="polite">1</span>
+                                    <button type="button" data-count-target="rooms" data-adjust="1" aria-label="Add one room">+</button>
+                                </div>
                             </div>
+                            <div class="occupancy-options">
+                                <label class="occupancy-toggle-row" for="travelling-for-work">
+                                    <span>Travelling for work?</span>
+                                    <span class="occupancy-switch">
+                                        <input id="travelling-for-work" type="checkbox">
+                                        <span aria-hidden="true"></span>
+                                    </span>
+                                </label>
+                                <label class="occupancy-toggle-row" for="travelling-with-pets">
+                                    <span>Travelling with pets?</span>
+                                    <span class="occupancy-switch">
+                                        <input id="travelling-with-pets" type="checkbox">
+                                        <span aria-hidden="true"></span>
+                                    </span>
+                                </label>
+                            </div>
+                            <p class="assistance-animal-note">Assistance animals aren’t considered pets.</p>
+                            <button id="guest-occupancy-done" class="occupancy-done" type="button">Done</button>
                         </div>
-                        <div class="occupancy-options">
-                            <label class="occupancy-toggle-row" for="travelling-for-work">
-                                <span>Travelling for work?</span>
-                                <span class="occupancy-switch">
-                                    <input id="travelling-for-work" type="checkbox">
-                                    <span aria-hidden="true"></span>
-                                </span>
-                            </label>
-                            <label class="occupancy-toggle-row" for="travelling-with-pets">
-                                <span>Travelling with pets?</span>
-                                <span class="occupancy-switch">
-                                    <input id="travelling-with-pets" type="checkbox">
-                                    <span aria-hidden="true"></span>
-                                </span>
-                            </label>
-                        </div>
-                        <p class="assistance-animal-note">Assistance animals aren’t considered pets.</p>
-                        <button id="guest-occupancy-done" class="occupancy-done" type="button">Done</button>
                     </div>
+                    <button id="btn-check-availability" class="btn-check-avail" type="button">Check Availability</button>
                 </div>
-                <button id="btn-check-availability" class="btn-check-avail" type="button">Check Availability</button>
+                <p id="availability-message" class="availability-message" role="status" aria-live="polite"></p>
             </div>
-            <p id="availability-message" class="availability-message" role="status" aria-live="polite"></p>
         </header>
 
         <main>
@@ -357,7 +369,7 @@
             </div>
         </div>
     </div>
-    <script type="module" src="js/user_main.js?v=category-inventory"></script>
+    <script type="module" src="js/user_main.js?v=hero-search-nearby"></script>
     <script>
         function scrollToRooms() {
             const el = document.getElementById('section-rooms');

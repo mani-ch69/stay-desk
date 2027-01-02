@@ -65,10 +65,59 @@ function setAvailabilityMessage(message, state = '') {
     else delete messageElement.dataset.state;
 }
 
+function normalizeNearbyText(value) {
+    if (!value) return '';
+    if (typeof value === 'string') return value.trim();
+    if (Array.isArray(value)) return value.map(normalizeNearbyText).filter(Boolean).join(' ');
+    if (typeof value === 'object') {
+        return Object.values(value).map(normalizeNearbyText).filter(Boolean).join(' ');
+    }
+    return String(value);
+}
+
+function getNearbyPlacesQuery() {
+    return (document.getElementById('hero-nearby-places')?.value || '').trim().toLowerCase();
+}
+
+function matchesNearbyQuery(room, query) {
+    if (!query) return true;
+    const hotel = hotelsById[room?.hotelId] || {};
+    const searchable = [
+        room?.hotelName,
+        room?.hotelAddress,
+        room?.nearbyPlaces,
+        room?.landmarks,
+        room?.city,
+        room?.state,
+        room?.address,
+        room?.roomType,
+        room?.description,
+        hotel?.hotelName,
+        hotel?.hotelAddress,
+        hotel?.nearbyPlaces,
+        hotel?.landmarks,
+        hotel?.city,
+        hotel?.state,
+        hotel?.address
+    ].map(normalizeNearbyText).filter(Boolean).join(' ').toLowerCase();
+    const terms = query.split(/\s+/).filter(Boolean);
+    return terms.every(term => searchable.includes(term));
+}
+
 function refreshRoomResults() {
     if (!roomsLoaded) return;
+    const nearbyQuery = getNearbyPlacesQuery();
     if (!availabilitySearch) {
-        renderUserRooms(availableRooms, document.getElementById('rooms-grid'), currentRoomAmenities, propertyPhotos);
+        const filtered = availableRooms.filter(room => matchesNearbyQuery(room, nearbyQuery));
+        renderUserRooms(filtered, document.getElementById('rooms-grid'), currentRoomAmenities, propertyPhotos);
+        if (nearbyQuery) {
+            setAvailabilityMessage(
+                filtered.length
+                    ? `${filtered.length} room ${filtered.length === 1 ? 'listing' : 'listings'} matching "${nearbyQuery}".`
+                    : `No rooms found near "${nearbyQuery}".`,
+                filtered.length ? 'success' : 'error'
+            );
+        }
         return;
     }
 
@@ -83,13 +132,23 @@ function refreshRoomResults() {
         return;
     }
 
+    const filteredRooms = (availabilityResults.rooms || []).filter(room => matchesNearbyQuery(room, nearbyQuery));
     renderUserRooms(
-        availabilityResults.rooms,
+        filteredRooms,
         document.getElementById('rooms-grid'),
         currentRoomAmenities,
         propertyPhotos
     );
-    setAvailabilityMessage(availabilityResults.message, availabilityResults.state);
+    if (nearbyQuery && filteredRooms.length === 0) {
+        setAvailabilityMessage(`No available rooms found near "${nearbyQuery}" for your selected dates.`, 'error');
+    } else if (nearbyQuery) {
+        setAvailabilityMessage(
+            `${filteredRooms.length} room ${filteredRooms.length === 1 ? 'listing' : 'listings'} available near "${nearbyQuery}".`,
+            'success'
+        );
+    } else {
+        setAvailabilityMessage(availabilityResults.message, availabilityResults.state);
+    }
 }
 
 window.onload = async () => {
@@ -140,6 +199,9 @@ function buildHotelsFromRtdbSnapshot(hotelsRaw) {
             .filter(p => typeof p === 'string' && p.trim())
             .map(p => p.trim())
             .join(', ');
+        const nearbyPlaces = normalizeNearbyText(
+            details.nearbyPlaces || details.nearbyAttractions || details.landmarks || rawHotel.nearby_places || rawHotel.nearbyPlaces
+        );
         const taxSettings = normalizeTaxSettings(details);
         const photosRaw = rawHotel.property_photos?.main_gallery || {};
         const hotelPhotos = Object.values(photosRaw)
@@ -156,6 +218,7 @@ function buildHotelsFromRtdbSnapshot(hotelsRaw) {
                 hotelId: hId,
                 hotelName,
                 hotelAddress,
+                nearbyPlaces,
                 hotelIsOpen: isPropertyOpen,
                 hotelPhotos,
                 taxSettings
@@ -165,6 +228,7 @@ function buildHotelsFromRtdbSnapshot(hotelsRaw) {
             hotelId: hId,
             hotelName,
             hotelAddress,
+            nearbyPlaces,
             isPropertyOpen,
             taxSettings,
             hotelPhotos,
@@ -524,6 +588,25 @@ function bindUserFunctions() {
         }
     });
 
+    const nearbyPlacesInput = document.getElementById('hero-nearby-places');
+    nearbyPlacesInput?.addEventListener('input', () => {
+        if (!roomsLoaded) return;
+        if (!getNearbyPlacesQuery() && !availabilitySearch) {
+            setAvailabilityMessage('');
+        }
+        refreshRoomResults();
+    });
+    nearbyPlacesInput?.addEventListener('keydown', event => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        if (checkInInput?.value && checkOutInput?.value) {
+            document.getElementById('btn-check-availability')?.click();
+        } else {
+            refreshRoomResults();
+            window.scrollToRooms?.();
+        }
+    });
+
     updateDateSummary();
     renderDateCalendars();
     updateOccupancy();
@@ -562,7 +645,8 @@ function bindUserFunctions() {
             checkOutDate,
             adults: occupancy.adults,
             children: occupancy.children,
-            rooms: occupancy.rooms
+            rooms: occupancy.rooms,
+            nearbyPlaces: (nearbyPlacesInput?.value || '').trim()
         };
         availabilityResults = null;
         availabilityLoading = true;
